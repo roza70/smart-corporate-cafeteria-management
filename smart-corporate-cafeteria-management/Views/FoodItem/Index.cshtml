@@ -2,7 +2,11 @@
 
 @{
     ViewData["Title"] = "Food Items";
+
     var categories = ViewBag.Categories as Microsoft.AspNetCore.Mvc.Rendering.SelectList;
+
+    // Check whether the logged-in user is Admin
+    var isAdmin = User.IsInRole("Admin");
 }
 
 <div class="container-fluid py-4 food-page">
@@ -22,11 +26,15 @@
                 </p>
             </div>
 
-            <a asp-action="Create"
-               class="btn btn-success px-4 py-3">
-                <i class="bi bi-plus-circle me-2"></i>
-                Add Food Item
-            </a>
+            @* Only Admin can add food items *@
+            @if (isAdmin)
+            {
+                <a asp-action="Create"
+                   class="btn btn-success px-4 py-3">
+                    <i class="bi bi-plus-circle me-2"></i>
+                    Add Food Item
+                </a>
+            }
         </div>
     </div>
 
@@ -58,9 +66,14 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <div class="text-muted small fw-semibold">TOTAL FOOD ITEMS</div>
-                            <h2 class="fw-bold mt-2 mb-1" id="totalCount">@Model.Count()</h2>
+
+                            <h2 class="fw-bold mt-2 mb-1" id="totalCount">
+                                @Model.Count()
+                            </h2>
+
                             <small class="text-muted">Matching records</small>
                         </div>
+
                         <div class="food-summary-icon food-icon-green">
                             <i class="bi bi-egg-fried"></i>
                         </div>
@@ -75,11 +88,16 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <div class="text-muted small fw-semibold">ACTIVE ITEMS</div>
+
                             <h2 class="fw-bold text-success mt-2 mb-1" id="activeCount">
                                 @Model.Count(f => f.IsActive)
                             </h2>
-                            <small class="text-muted">Available for menu selection</small>
+
+                            <small class="text-muted">
+                                Available for menu selection
+                            </small>
                         </div>
+
                         <div class="food-summary-icon food-icon-orange">
                             <i class="bi bi-check-circle"></i>
                         </div>
@@ -94,11 +112,16 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <div class="text-muted small fw-semibold">INACTIVE ITEMS</div>
+
                             <h2 class="fw-bold text-secondary mt-2 mb-1" id="inactiveCount">
                                 @Model.Count(f => !f.IsActive)
                             </h2>
-                            <small class="text-muted">Currently unavailable</small>
+
+                            <small class="text-muted">
+                                Currently unavailable
+                            </small>
                         </div>
+
                         <div class="food-summary-icon food-icon-gray">
                             <i class="bi bi-pause-circle"></i>
                         </div>
@@ -118,6 +141,7 @@
                     <i class="bi bi-sliders me-2 text-success"></i>
                     Search & Filters
                 </h6>
+
                 <small class="text-muted">
                     Find food items instantly.
                 </small>
@@ -133,7 +157,9 @@
         <div class="row g-3 align-items-end">
 
             <div class="col-lg-5 col-md-6">
-                <label class="form-label small fw-semibold">Search Food Items</label>
+                <label class="form-label small fw-semibold">
+                    Search Food Items
+                </label>
 
                 <div class="food-search-wrap">
                     <i class="bi bi-search food-search-icon"></i>
@@ -151,7 +177,9 @@
             </div>
 
             <div class="col-lg-3 col-md-6">
-                <label class="form-label small fw-semibold">Food Category</label>
+                <label class="form-label small fw-semibold">
+                    Food Category
+                </label>
 
                 <select id="categoryFilter" class="form-select">
                     <option value="">All Categories</option>
@@ -160,14 +188,18 @@
                     {
                         foreach (var category in categories)
                         {
-                            <option value="@category.Value">@category.Text</option>
+                            <option value="@category.Value">
+                                @category.Text
+                            </option>
                         }
                     }
                 </select>
             </div>
 
             <div class="col-lg-2 col-md-6">
-                <label class="form-label small fw-semibold">Status</label>
+                <label class="form-label small fw-semibold">
+                    Status
+                </label>
 
                 <select id="statusFilter" class="form-select">
                     <option value="">All Status</option>
@@ -180,6 +212,7 @@
                 <button type="button"
                         id="clearFilters"
                         class="btn btn-outline-success w-100 py-2">
+
                     <i class="bi bi-arrow-counterclockwise me-1"></i>
                     Reset
                 </button>
@@ -194,7 +227,10 @@
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-4 py-3 border-bottom">
 
             <div>
-                <h5 class="fw-bold mb-1">Food Item Directory</h5>
+                <h5 class="fw-bold mb-1">
+                    Food Item Directory
+                </h5>
+
                 <small class="text-muted">
                     View and manage your cafeteria food collection.
                 </small>
@@ -234,16 +270,21 @@
 
                             <td>
                                 <div class="food-name-cell">
+
                                     <div class="food-name-icon">
                                         <i class="bi bi-egg-fried"></i>
                                     </div>
 
                                     <div>
-                                        <div class="fw-bold">@item.FoodName</div>
+                                        <div class="fw-bold">
+                                            @item.FoodName
+                                        </div>
+
                                         <small class="text-muted">
                                             ID: @item.FoodItemId
                                         </small>
                                     </div>
+
                                 </div>
                             </td>
 
@@ -278,44 +319,61 @@
                                 }
                             </td>
 
+                            <!-- ROLE-BASED ACTION BUTTONS -->
                             <td class="text-end pe-4">
+
                                 <div class="d-flex justify-content-end gap-2">
 
+                                    @* Details: Admin and Kitchen Staff *@
                                     <a asp-action="Details"
                                        asp-route-id="@item.FoodItemId"
                                        class="btn btn-sm btn-outline-info food-action-btn"
                                        title="View Details">
+
                                         <i class="bi bi-eye"></i>
                                     </a>
 
-                                    <a asp-action="Edit"
-                                       asp-route-id="@item.FoodItemId"
-                                       class="btn btn-sm btn-outline-primary food-action-btn"
-                                       title="Edit">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
+                                    @* Management actions: Admin only *@
+                                    @if (isAdmin)
+                                    {
+                                        <!-- Edit -->
+                                        <a asp-action="Edit"
+                                           asp-route-id="@item.FoodItemId"
+                                           class="btn btn-sm btn-outline-primary food-action-btn"
+                                           title="Edit">
 
-                                    <form asp-action="ToggleStatus"
-                                          asp-route-id="@item.FoodItemId"
-                                          method="post"
-                                          class="d-inline">
-                                        @Html.AntiForgeryToken()
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
 
-                                        <button type="submit"
-                                                class="btn btn-sm @(item.IsActive ? "btn-outline-warning" : "btn-outline-success") food-action-btn"
-                                                title="@(item.IsActive ? "Deactivate" : "Activate")">
-                                            <i class="bi @(item.IsActive ? "bi-pause-circle" : "bi-play-circle")"></i>
-                                        </button>
-                                    </form>
+                                        <!-- Toggle Status -->
+                                        <form asp-action="ToggleStatus"
+                                              asp-route-id="@item.FoodItemId"
+                                              method="post"
+                                              class="d-inline">
 
-                                    <a asp-action="Delete"
-                                       asp-route-id="@item.FoodItemId"
-                                       class="btn btn-sm btn-outline-danger food-action-btn"
-                                       title="Delete">
-                                        <i class="bi bi-trash"></i>
-                                    </a>
+                                            @Html.AntiForgeryToken()
+
+                                            <button type="submit"
+                                                    class="btn btn-sm @(item.IsActive ? "btn-outline-warning" : "btn-outline-success") food-action-btn"
+                                                    title="@(item.IsActive ? "Deactivate" : "Activate")">
+
+                                                <i class="bi @(item.IsActive ? "bi-pause-circle" : "bi-play-circle")"></i>
+                                            </button>
+
+                                        </form>
+
+                                        <!-- Delete -->
+                                        <a asp-action="Delete"
+                                           asp-route-id="@item.FoodItemId"
+                                           class="btn btn-sm btn-outline-danger food-action-btn"
+                                           title="Delete">
+
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    }
 
                                 </div>
+
                             </td>
 
                         </tr>
@@ -324,15 +382,23 @@
                     <!-- NO RESULTS -->
                     <tr id="noResults" style="display:none;">
                         <td colspan="6">
+
                             <div class="food-empty-state">
+
                                 <div class="food-empty-icon">
                                     <i class="bi bi-search"></i>
                                 </div>
-                                <h6 class="fw-bold">No Food Items Found</h6>
+
+                                <h6 class="fw-bold">
+                                    No Food Items Found
+                                </h6>
+
                                 <p class="text-muted small mb-0">
                                     Try another search term or change your filters.
                                 </p>
+
                             </div>
+
                         </td>
                     </tr>
 
@@ -340,24 +406,40 @@
                     {
                         <tr>
                             <td colspan="6">
+
                                 <div class="food-empty-state">
+
                                     <div class="food-empty-icon">
                                         <i class="bi bi-egg-fried"></i>
                                     </div>
-                                    <h6 class="fw-bold">No Food Items Available</h6>
+
+                                    <h6 class="fw-bold">
+                                        No Food Items Available
+                                    </h6>
+
                                     <p class="text-muted small mb-3">
                                         Start by adding your first food item.
                                     </p>
-                                    <a asp-action="Create" class="btn btn-success">
-                                        <i class="bi bi-plus-lg me-1"></i>
-                                        Add Food Item
-                                    </a>
+
+                                    @* Only Admin can add the first food item *@
+                                    @if (isAdmin)
+                                    {
+                                        <a asp-action="Create"
+                                           class="btn btn-success">
+
+                                            <i class="bi bi-plus-lg me-1"></i>
+                                            Add Food Item
+                                        </a>
+                                    }
+
                                 </div>
+
                             </td>
                         </tr>
                     }
 
                 </tbody>
+
             </table>
 
         </div>
@@ -406,7 +488,8 @@
                 const category = row.dataset.category;
                 const status = row.dataset.status;
 
-                const matchesSearch = searchableText.includes(searchText);
+                const matchesSearch =
+                    searchableText.includes(searchText);
 
                 const matchesCategory =
                     selectedCategory === "" ||
@@ -417,7 +500,9 @@
                     status === selectedStatus;
 
                 const isVisible =
-                    matchesSearch && matchesCategory && matchesStatus;
+                    matchesSearch &&
+                    matchesCategory &&
+                    matchesStatus;
 
                 row.style.display = isVisible ? "" : "none";
 
@@ -427,7 +512,8 @@
 
                     if (status === "Active") {
                         visibleActive++;
-                    } else {
+                    }
+                    else {
                         visibleInactive++;
                     }
 
@@ -448,13 +534,17 @@
         }
 
         searchInput.addEventListener("input", filterFoodItems);
+
         categoryFilter.addEventListener("change", filterFoodItems);
+
         statusFilter.addEventListener("change", filterFoodItems);
 
         clearButton.addEventListener("click", function() {
+
             searchInput.value = "";
             categoryFilter.value = "";
             statusFilter.value = "";
+
             filterFoodItems();
         });
 

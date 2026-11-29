@@ -1,4 +1,5 @@
 ﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using smart_corporate_cafeteria_management.Data;
@@ -6,6 +7,8 @@ using smart_corporate_cafeteria_management.Models;
 
 namespace smart_corporate_cafeteria_management.Controllers
 {
+    // Only Admin can access Food Category Management
+    [Authorize(Roles = "Admin")]
     public class FoodCategoryController : Controller
     {
         private readonly CafeteriaDbContext _context;

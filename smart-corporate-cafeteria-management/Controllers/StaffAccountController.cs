@@ -95,11 +95,12 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return View(model);
             }
 
-            // Determine Identity Login Role
-            var designation = staffAssignment.StaffRole.RoleName;
+            // Map staff designation to Identity login role
+            var designation = staffAssignment.StaffRole.RoleName.Trim();
 
             string? loginRole = designation switch
             {
+                "Cafeteria Manager" => "Kitchen Staff",
                 "Chef" => "Kitchen Staff",
                 "Cook" => "Kitchen Staff",
                 "Kitchen Assistant" => "Kitchen Staff",
@@ -159,7 +160,7 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return View(model);
             }
 
-            // Assign role according to staff designation
+            // Assign login role according to designation
             var roleResult = await _userManager.AddToRoleAsync(
                 user,
                 loginRole);
@@ -181,7 +182,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             }
 
             TempData["SuccessMessage"] =
-                $"{loginRole} login account created successfully.";
+                $"{designation} login account created successfully with {loginRole} access.";
 
             return RedirectToAction(nameof(Create));
         }

@@ -1,4 +1,5 @@
 ﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using smart_corporate_cafeteria_management.Data;
@@ -7,6 +8,7 @@ using smart_corporate_cafeteria_management.ViewModels;
 
 namespace smart_corporate_cafeteria_management.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class DailyMenuController : Controller
     {
         private readonly CafeteriaDbContext _context;
@@ -20,6 +22,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         public async Task<IActionResult> Index()
         {
             var menus = await _context.DailyMenus
+                .AsNoTracking()
                 .OrderByDescending(m => m.MenuDate)
                 .ToListAsync();
 
@@ -91,7 +94,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             if (!hasFoodItems)
             {
                 TempData["ErrorMessage"] =
-                    "Cannot publish an empty menu. Please add food items first.";
+                    "Cannot publish an empty menu. Please add at least one food item first.";
 
                 return RedirectToAction(nameof(Index));
             }
@@ -173,10 +176,8 @@ namespace smart_corporate_cafeteria_management.Controllers
             }
 
             var existingSelections = menu.DailyMenuItems
-                .ToDictionary(
-                    item => item.FoodItemID,
-                    item => item.FoodItemID
-                );
+                .Select(item => item.FoodItemID)
+                .ToHashSet();
 
             var categories = await _context.FoodCategories
                 .Include(c => c.FoodItems)
@@ -191,7 +192,8 @@ namespace smart_corporate_cafeteria_management.Controllers
                 CategorySelections = categories.Select(category =>
                 {
                     var selectedFoodItemId = category.FoodItems
-                        .Where(food => existingSelections.ContainsKey(food.FoodItemId))
+                        .Where(food =>
+                            existingSelections.Contains(food.FoodItemId))
                         .Select(food => (int?)food.FoodItemId)
                         .FirstOrDefault();
 
@@ -212,7 +214,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             return View(viewModel);
         }
 
-        // Save one selected food item from each category
+        // Save selected food items - Category selection is optional
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AddFoodItems(
@@ -226,16 +228,17 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return NotFound();
             }
 
-            // Load actual categories and active food items from database
+            // Load categories and their food items
             var categories = await _context.FoodCategories
                 .Include(c => c.FoodItems)
+                .OrderBy(c => c.CategoryName)
                 .ToListAsync();
 
             var categoryIds = categories
                 .Select(c => c.CategoryID)
                 .ToHashSet();
 
-            // Prevent invalid or altered category submissions
+            // Validate category submissions
             if (viewModel.CategorySelections == null ||
                 viewModel.CategorySelections.Count != categories.Count ||
                 viewModel.CategorySelections.Any(
@@ -245,39 +248,35 @@ namespace smart_corporate_cafeteria_management.Controllers
                     .Distinct()
                     .Count() != categories.Count)
             {
-                return BadRequest(
-                    "Invalid food category selection."
-                );
+                return BadRequest("Invalid food category selection.");
             }
 
             var selectedFoodItemIds = new List<int>();
 
-            foreach (var category in categories)
+            // Validate only the food items that were selected
+            foreach (var selection in viewModel.CategorySelections)
             {
-                var selection = viewModel.CategorySelections
-                    .First(s => s.CategoryID == category.CategoryID);
-
+                // Category is optional. Skip if no food was selected.
                 if (!selection.SelectedFoodItemId.HasValue)
                 {
-                    ModelState.AddModelError(
-                        $"CategorySelections[{categories.IndexOf(category)}].SelectedFoodItemId",
-                        $"Please select one food item for {category.CategoryName}."
-                    );
-
                     continue;
                 }
+
+                var category = categories.First(
+                    c => c.CategoryID == selection.CategoryID);
 
                 int selectedId = selection.SelectedFoodItemId.Value;
 
                 bool validSelection = category.FoodItems.Any(
                     food => food.FoodItemId == selectedId &&
-                            food.IsActive
-                );
+                            food.IsActive);
 
                 if (!validSelection)
                 {
+                    var index = viewModel.CategorySelections.IndexOf(selection);
+
                     ModelState.AddModelError(
-                        $"CategorySelections[{categories.IndexOf(category)}].SelectedFoodItemId",
+                        $"CategorySelections[{index}].SelectedFoodItemId",
                         $"Invalid food item selected for {category.CategoryName}."
                     );
 
@@ -287,22 +286,31 @@ namespace smart_corporate_cafeteria_management.Controllers
                 selectedFoodItemIds.Add(selectedId);
             }
 
-            if (!ModelState.IsValid ||
-                selectedFoodItemIds.Count != categories.Count)
+            // At least one food item is required
+            if (selectedFoodItemIds.Count == 0)
             {
-                // Rebuild the ViewModel so validation errors can be displayed
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Please select at least one food item for the daily menu."
+                );
+            }
+
+            if (!ModelState.IsValid)
+            {
+                // Rebuild the ViewModel for displaying validation errors
                 viewModel.CategorySelections = categories
-                    .OrderBy(c => c.CategoryName)
                     .Select(category =>
                     {
                         var postedSelection = viewModel.CategorySelections
-                            .FirstOrDefault(s => s.CategoryID == category.CategoryID);
+                            .FirstOrDefault(
+                                s => s.CategoryID == category.CategoryID);
 
                         return new FoodCategorySelectionViewModel
                         {
                             CategoryID = category.CategoryID,
                             CategoryName = category.CategoryName,
-                            SelectedFoodItemId = postedSelection?.SelectedFoodItemId,
+                            SelectedFoodItemId =
+                                postedSelection?.SelectedFoodItemId,
 
                             AvailableFoodItems = category.FoodItems
                                 .Where(f => f.IsActive)
@@ -314,28 +322,68 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return View(viewModel);
             }
 
-            // Replace existing menu items with the new selections
+            // Replace existing menu items with new selections
             var existingMenuItems = await _context.DailyMenuItems
                 .Where(item => item.MenuID == viewModel.MenuID)
                 .ToListAsync();
 
-            _context.DailyMenuItems.RemoveRange(existingMenuItems);
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
 
-            foreach (var foodItemId in selectedFoodItemIds)
+            try
             {
-                _context.DailyMenuItems.Add(new DailyMenuItem
+                _context.DailyMenuItems.RemoveRange(existingMenuItems);
+
+                foreach (var foodItemId in selectedFoodItemIds)
                 {
-                    MenuID = viewModel.MenuID,
-                    FoodItemID = foodItemId
-                });
+                    _context.DailyMenuItems.Add(new DailyMenuItem
+                    {
+                        MenuID = viewModel.MenuID,
+                        FoodItemID = foodItemId
+                    });
+                }
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                TempData["SuccessMessage"] =
+                    "Daily menu food items updated successfully.";
+
+                return RedirectToAction(nameof(Index));
             }
+            catch
+            {
+                await transaction.RollbackAsync();
 
-            await _context.SaveChangesAsync();
+                ModelState.AddModelError(
+                    string.Empty,
+                    "Unable to update menu items. Please try again."
+                );
 
-            TempData["SuccessMessage"] =
-                "Daily menu food items updated successfully.";
+                viewModel.CategorySelections = categories
+                    .Select(category =>
+                    {
+                        var postedSelection = viewModel.CategorySelections
+                            .FirstOrDefault(
+                                s => s.CategoryID == category.CategoryID);
 
-            return RedirectToAction(nameof(Index));
+                        return new FoodCategorySelectionViewModel
+                        {
+                            CategoryID = category.CategoryID,
+                            CategoryName = category.CategoryName,
+                            SelectedFoodItemId =
+                                postedSelection?.SelectedFoodItemId,
+
+                            AvailableFoodItems = category.FoodItems
+                                .Where(f => f.IsActive)
+                                .OrderBy(f => f.FoodName)
+                                .ToList()
+                        };
+                    }).ToList();
+
+                return View(viewModel);
+            }
         }
 
         // Display daily menu details with food items
@@ -343,6 +391,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         public async Task<IActionResult> Details(int id)
         {
             var menu = await _context.DailyMenus
+                .AsNoTracking()
                 .Include(m => m.DailyMenuItems)
                     .ThenInclude(mi => mi.FoodItem)
                 .FirstOrDefaultAsync(m => m.MenuID == id);

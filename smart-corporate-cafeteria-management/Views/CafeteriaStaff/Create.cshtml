@@ -4,175 +4,185 @@
     ViewData["Title"] = "Add New Staff";
 }
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-4">
 
+    <!-- Page Header -->
     <div class="mb-4">
-        <a asp-controller="CafeteriaStaff"
-           asp-action="Index"
-           class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left me-2"></i>Back to Staff List
-        </a>
-
-        <h2 class="fw-bold mt-3 mb-1">Add New Staff</h2>
+        <h2 class="fw-bold">Add New Staff</h2>
         <p class="text-muted">
-            Enter the staff member's personal and employment information.
+            Add a new cafeteria staff member and assign their designation.
         </p>
     </div>
 
     <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-body p-4 p-lg-5">
+        <div class="card-body p-4">
 
-            <form asp-action="Create" method="post">
+            <form asp-controller="CafeteriaStaff"
+                  asp-action="Create"
+                  method="post">
 
                 @Html.AntiForgeryToken()
 
+                <!-- Validation Summary -->
                 <div asp-validation-summary="ModelOnly"
-                     class="alert alert-danger">
+                     class="text-danger mb-3">
                 </div>
-
-                <h5 class="fw-bold mb-3">
-                    <i class="bi bi-person me-2"></i>
-                    Personal Information
-                </h5>
 
                 <div class="row g-3">
 
+                    <!-- Staff Name -->
                     <div class="col-md-6">
-                        <label asp-for="StaffName" class="form-label">
-                            Staff Name *
+                        <label asp-for="StaffName" class="form-label fw-semibold">
+                            Staff Name
                         </label>
+
                         <input asp-for="StaffName"
                                class="form-control"
-                               placeholder="Enter full name" />
+                               placeholder="Enter staff name" />
+
                         <span asp-validation-for="StaffName"
                               class="text-danger"></span>
                     </div>
 
+                    <!-- NID Number -->
                     <div class="col-md-6">
-                        <label asp-for="NIDNumber" class="form-label">
-                            NID Number *
+                        <label asp-for="NIDNumber" class="form-label fw-semibold">
+                            NID Number
                         </label>
+
                         <input asp-for="NIDNumber"
                                class="form-control"
                                placeholder="Enter NID number" />
+
                         <span asp-validation-for="NIDNumber"
                               class="text-danger"></span>
                     </div>
 
+                    <!-- Gender -->
                     <div class="col-md-6">
-                        <label asp-for="Gender" class="form-label">
-                            Gender *
+                        <label asp-for="Gender" class="form-label fw-semibold">
+                            Gender
                         </label>
+
                         <select asp-for="Gender" class="form-select">
                             <option value="">Select Gender</option>
                             <option value="Male">Male</option>
                             <option value="Female">Female</option>
                             <option value="Other">Other</option>
                         </select>
+
                         <span asp-validation-for="Gender"
                               class="text-danger"></span>
                     </div>
 
+                    <!-- Date of Birth -->
                     <div class="col-md-6">
-                        <label asp-for="DateOfBirth" class="form-label">
-                            Date of Birth *
+                        <label asp-for="DateOfBirth" class="form-label fw-semibold">
+                            Date of Birth
                         </label>
+
                         <input asp-for="DateOfBirth"
                                type="date"
                                class="form-control" />
+
                         <span asp-validation-for="DateOfBirth"
                               class="text-danger"></span>
                     </div>
 
+                    <!-- Phone Number -->
                     <div class="col-md-6">
-                        <label asp-for="PhoneNumber" class="form-label">
+                        <label asp-for="PhoneNumber" class="form-label fw-semibold">
                             Phone Number
                         </label>
+
                         <input asp-for="PhoneNumber"
                                class="form-control"
-                               placeholder="Enter phone number" />
+                               placeholder="01XXXXXXXXX" />
+
                         <span asp-validation-for="PhoneNumber"
                               class="text-danger"></span>
                     </div>
 
+                    <!-- Staff Designation -->
                     <div class="col-md-6">
-                        <label asp-for="Address" class="form-label">
-                            Address
-                        </label>
-                        <input asp-for="Address"
-                               class="form-control"
-                               placeholder="Enter address" />
-                    </div>
-
-                </div>
-
-                <hr class="my-4" />
-
-                <h5 class="fw-bold mb-3">
-                    <i class="bi bi-briefcase me-2"></i>
-                    Employment Information
-                </h5>
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-                        <label asp-for="StaffRole" class="form-label">
-                            Staff Designation *
+                        <label asp-for="StaffRole" class="form-label fw-semibold">
+                            Staff Designation
                         </label>
 
                         <select asp-for="StaffRole"
                                 asp-items="ViewBag.AvailableRoles"
                                 class="form-select">
-                            <option value="">Select Designation</option>
                         </select>
 
                         <span asp-validation-for="StaffRole"
                               class="text-danger"></span>
                     </div>
 
-                    <div class="col-md-6">
-                        <label asp-for="JoiningDate" class="form-label">
-                            Joining Date *
+                    <!-- Address -->
+                    <div class="col-12">
+                        <label asp-for="Address" class="form-label fw-semibold">
+                            Address
                         </label>
+
+                        <textarea asp-for="Address"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Enter staff address"></textarea>
+
+                        <span asp-validation-for="Address"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- Joining Date -->
+                    <div class="col-md-6">
+                        <label asp-for="JoiningDate" class="form-label fw-semibold">
+                            Joining Date
+                        </label>
+
                         <input asp-for="JoiningDate"
                                type="date"
                                class="form-control" />
+
                         <span asp-validation-for="JoiningDate"
                               class="text-danger"></span>
                     </div>
 
+                    <!-- Salary -->
                     <div class="col-md-6">
-                        <label asp-for="Salary" class="form-label">
-                            Monthly Salary
+                        <label asp-for="Salary" class="form-label fw-semibold">
+                            Salary
                         </label>
+
                         <input asp-for="Salary"
                                type="number"
                                step="0.01"
                                class="form-control"
-                               placeholder="Enter monthly salary" />
+                               placeholder="Enter salary" />
+
                         <span asp-validation-for="Salary"
                               class="text-danger"></span>
                     </div>
 
-                    <div class="col-md-6">
-                        <label class="form-label d-block">Staff Status</label>
-
-                        <div class="form-check form-switch mt-2">
+                    <!-- Status -->
+                    <div class="col-12">
+                        <div class="form-check mt-2">
                             <input asp-for="Status"
-                                   class="form-check-input"
-                                   type="checkbox" />
+                                   class="form-check-input" />
+
                             <label asp-for="Status"
-                                   class="form-check-label">
+                                   class="form-check-label fw-semibold">
                                 Active Staff
                             </label>
                         </div>
+
+                        <span asp-validation-for="Status"
+                              class="text-danger"></span>
                     </div>
 
                 </div>
 
-                <hr class="my-4" />
-
-                <div class="d-flex justify-content-end gap-2">
+                <!-- Action Buttons -->
+                <div class="d-flex justify-content-end gap-2 mt-4">
 
                     <a asp-controller="CafeteriaStaff"
                        asp-action="Index"
@@ -182,7 +192,7 @@
 
                     <button type="submit"
                             class="btn btn-success px-4">
-                        <i class="bi bi-check-circle me-2"></i>
+                        <i class="bi bi-person-plus me-2"></i>
                         Save Staff
                     </button>
 
@@ -196,5 +206,7 @@
 </div>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
 }

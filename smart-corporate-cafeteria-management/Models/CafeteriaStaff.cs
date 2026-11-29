@@ -1,4 +1,8 @@
 ﻿
+using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+
 namespace smart_corporate_cafeteria_management.Models
 {
     public class CafeteriaStaff
@@ -13,7 +17,11 @@ namespace smart_corporate_cafeteria_management.Models
 
         public DateTime DateOfBirth { get; set; }
 
-        public string? PhoneNumber { get; set; }
+        [Required(ErrorMessage = "Phone number is required.")]
+        [RegularExpression(
+            @"^01[3-9]\d{8}$",
+            ErrorMessage = "Enter a valid 11-digit Bangladesh mobile number (e.g. 01712345678).")]
+        public string PhoneNumber { get; set; } = string.Empty;
 
         public string? Address { get; set; }
 

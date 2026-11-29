@@ -35,14 +35,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         public async Task<IActionResult> Create()
         {
             await LoadStaffRoles();
-
-            var model = new CafeteriaStaffViewModel
-            {
-                JoiningDate = DateTime.Today,
-                Status = true
-            };
-
-            return View(model);
+            return View();
         }
 
         // POST: Create Staff
@@ -52,6 +45,17 @@ namespace smart_corporate_cafeteria_management.Controllers
         {
             if (!ModelState.IsValid)
             {
+                await LoadStaffRoles();
+                return View(model);
+            }
+
+            // Procurement Officer is not allowed in this form
+            if (model.StaffRole == "Procurement Officer")
+            {
+                ModelState.AddModelError(
+                    nameof(model.StaffRole),
+                    "This designation cannot be selected here.");
+
                 await LoadStaffRoles();
                 return View(model);
             }
@@ -69,6 +73,7 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return View(model);
             }
 
+            // Check duplicate NID
             var existingNID = await _context.CafeteriaStaff
                 .AnyAsync(s => s.NIDNumber == model.NIDNumber);
 
@@ -100,9 +105,11 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             try
             {
+                // Save Staff Information
                 _context.CafeteriaStaff.Add(staff);
                 await _context.SaveChangesAsync();
 
+                // Save Staff Designation
                 var assignment = new StaffRoleAssignment
                 {
                     StaffID = staff.StaffID,
@@ -137,13 +144,15 @@ namespace smart_corporate_cafeteria_management.Controllers
         {
             var roles = await _context.StaffRoles
                 .AsNoTracking()
+                .Where(r => r.RoleName != "Procurement Officer")
                 .OrderBy(r => r.RoleName)
                 .ToListAsync();
 
             ViewBag.AvailableRoles = new SelectList(
                 roles,
                 "RoleName",
-                "RoleName");
+                "RoleName"
+            );
         }
     }
 }

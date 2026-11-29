@@ -1,4 +1,6 @@
 ﻿
+using System;
+using System.Collections.Generic;
 using smart_corporate_cafeteria_management.Models;
 
 namespace smart_corporate_cafeteria_management.ViewModels
@@ -10,7 +12,9 @@ namespace smart_corporate_cafeteria_management.ViewModels
         public DateTime MenuDate { get; set; }
 
         public List<FoodCategorySelectionViewModel> CategorySelections
-        { get; set; } = new List<FoodCategorySelectionViewModel>();
+        {
+            get; set;
+        } = new List<FoodCategorySelectionViewModel>();
     }
 
     public class FoodCategorySelectionViewModel

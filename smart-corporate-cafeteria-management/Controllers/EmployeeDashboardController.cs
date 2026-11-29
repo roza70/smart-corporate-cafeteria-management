@@ -8,7 +8,7 @@ using smart_corporate_cafeteria_management.Models;
 
 namespace smart_corporate_cafeteria_management.Controllers
 {
-    [Authorize(Roles = "Employee")]
+    [Authorize]
     public class EmployeeDashboardController : Controller
     {
         private readonly CafeteriaDbContext _context;
@@ -22,10 +22,10 @@ namespace smart_corporate_cafeteria_management.Controllers
             _userManager = userManager;
         }
 
-        // Employee Dashboard
+        // Employee Dashboard - Employee Only
+        [Authorize(Roles = "Employee")]
         public async Task<IActionResult> Index()
         {
-            // Get currently logged-in employee account
             var user = await _userManager.GetUserAsync(User);
 
             if (user == null || user.EmployeeId == null)
@@ -38,7 +38,6 @@ namespace smart_corporate_cafeteria_management.Controllers
             var today = DateTime.Today;
             var tomorrow = today.AddDays(1);
 
-            // Employee Information
             var employee = await _context.Employees
                 .AsNoTracking()
                 .Include(e => e.Department)
@@ -49,7 +48,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return Forbid();
             }
 
-            // Today's Published Menu Only
             var todayMenu = await _context.DailyMenus
                 .AsNoTracking()
                 .Include(m => m.DailyMenuItems)
@@ -61,7 +59,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                     m.MenuDate < tomorrow)
                 .FirstOrDefaultAsync();
 
-            // Today's Published Food Items with Category Names
             var todayMenuItems = todayMenu?.DailyMenuItems
                 .Where(mi =>
                     mi.FoodItem != null &&
@@ -76,7 +73,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                 })
                 .ToList();
 
-            // This Employee's Meal Collections Today
             var todayCollections = await _context.MealCollections
                 .AsNoTracking()
                 .CountAsync(mc =>
@@ -84,7 +80,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                     mc.CollectionDate >= today &&
                     mc.CollectionDate < tomorrow);
 
-            // This Employee's Meal Collection History
             var collectionHistory = await _context.MealCollections
                 .AsNoTracking()
                 .Where(mc => mc.EmployeeID == employeeId)
@@ -93,20 +88,17 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .Take(10)
                 .ToListAsync();
 
-            // Send Information to Employee Dashboard View
             ViewBag.Employee = employee;
             ViewBag.TodayMenuItems = todayMenuItems;
             ViewBag.TodayCollections = todayCollections;
             ViewBag.CollectionHistory = collectionHistory;
-
-            // Only Published Menu is considered available
             ViewBag.MenuAvailable = todayMenu != null;
 
             return View();
         }
 
-        // Employee Daily Food Menu
-        // Shows today's and previous Published Menus
+        // Daily Food Menu - Admin and Employee
+        [Authorize(Roles = "Admin,Employee")]
         public async Task<IActionResult> DailyFoodMenu()
         {
             var today = DateTime.Today;

@@ -19,6 +19,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // GET: FoodItem
+        // Admin and Kitchen Staff can view Food Items
         public async Task<IActionResult> Index(
             string? searchString,
             int? categoryId,
@@ -28,7 +29,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .Include(f => f.FoodCategory)
                 .AsQueryable();
 
-            // Search by Food Name OR Category Name
             if (!string.IsNullOrWhiteSpace(searchString))
             {
                 foodItems = foodItems.Where(f =>
@@ -37,14 +37,12 @@ namespace smart_corporate_cafeteria_management.Controllers
                      f.FoodCategory.CategoryName.Contains(searchString)));
             }
 
-            // Filter by Category
             if (categoryId.HasValue)
             {
                 foodItems = foodItems.Where(f =>
                     f.CategoryID == categoryId.Value);
             }
 
-            // Filter by Status
             if (status == "Active")
             {
                 foodItems = foodItems.Where(f => f.IsActive);
@@ -75,6 +73,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // GET: FoodItem/Details/5
+        // Admin and Kitchen Staff can view details
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -91,7 +90,8 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // GET: FoodItem/Create
-        // Supports category selection and return URL
+        // Only Admin can create
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create(
             int? categoryId,
             string? returnTo)
@@ -104,13 +104,14 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // POST: FoodItem/Create
+        // Only Admin can create
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
             [Bind("FoodName,CategoryID,Description,IsActive")] FoodItem foodItem,
             string? returnTo)
         {
-            // Validate Category
             if (!await _context.FoodCategories
                 .AnyAsync(c => c.CategoryID == foodItem.CategoryID))
             {
@@ -119,7 +120,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                     "Please select a valid category.");
             }
 
-            // Prevent duplicate food item in the same category
             if (!string.IsNullOrWhiteSpace(foodItem.FoodName) &&
                 await _context.FoodItems.AnyAsync(f =>
                     f.FoodName == foodItem.FoodName &&
@@ -139,7 +139,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                 TempData["SuccessMessage"] =
                     "New food item added successfully!";
 
-                // Return to Daily Menu page
                 if (!string.IsNullOrWhiteSpace(returnTo) &&
                     Url.IsLocalUrl(returnTo))
                 {
@@ -157,6 +156,8 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // GET: FoodItem/Edit/5
+        // Only Admin can edit
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -173,6 +174,8 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // POST: FoodItem/Edit/5
+        // Only Admin can edit
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
@@ -190,7 +193,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                     "Please select a valid category.");
             }
 
-            // Prevent duplicate food item in the same category
             if (!string.IsNullOrWhiteSpace(foodItem.FoodName) &&
                 await _context.FoodItems.AnyAsync(f =>
                     f.FoodName == foodItem.FoodName &&
@@ -233,6 +235,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // GET: FoodItem/Delete/5
+        // Only Admin can delete
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int? id)
         {
@@ -250,6 +253,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // POST: FoodItem/Delete/5
+        // Only Admin can delete
         [Authorize(Roles = "Admin")]
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
@@ -282,6 +286,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // POST: FoodItem/ToggleStatus/5
+        // Only Admin can activate or deactivate
         [Authorize(Roles = "Admin")]
         [HttpPost]
         [ValidateAntiForgeryToken]

@@ -1,0 +1,396 @@
+﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.CafeteriaStaff>
+
+@{
+    ViewData["Title"] = "Inactive Staff";
+    var staffList = Model?.ToList() ?? new List<smart_corporate_cafeteria_management.Models.CafeteriaStaff>();
+}
+
+<style>
+    .staff-page {
+        padding: 10px 0 30px;
+    }
+
+    .staff-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+        .staff-header h2 {
+            font-weight: 750;
+            color: #263b32;
+            margin: 0;
+        }
+
+        .staff-header p {
+            color: #84918b;
+            margin: 5px 0 0;
+        }
+
+    .staff-btn {
+        border-radius: 10px;
+        padding: 10px 17px;
+        font-weight: 600;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 42px;
+        transition: .2s;
+        white-space: nowrap;
+    }
+
+    .btn-active {
+        background: #e5f5eb;
+        color: #287653;
+        border: 1px solid #c9e8d4;
+    }
+
+        .btn-active:hover {
+            background: #287653;
+            color: white;
+        }
+
+    .btn-add {
+        background: #287653;
+        color: white;
+        border: 1px solid #287653;
+    }
+
+        .btn-add:hover {
+            background: #1e6042;
+            color: white;
+        }
+
+    .staff-stat {
+        background: white;
+        border: 1px solid #edf0ed;
+        border-radius: 15px;
+        padding: 20px;
+        height: 100%;
+        box-shadow: 0 3px 12px rgba(30,60,40,.04);
+    }
+
+    .staff-stat-label {
+        color: #84918b;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .staff-stat-number {
+        font-size: 27px;
+        font-weight: 750;
+        color: #263b32;
+        margin-top: 7px;
+    }
+
+    .staff-stat-icon {
+        width: 43px;
+        height: 43px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+
+    .staff-table-card {
+        background: white;
+        border: 1px solid #edf0ed;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 3px 12px rgba(30,60,40,.04);
+    }
+
+    .staff-table-title {
+        padding: 20px 22px;
+        border-bottom: 1px solid #edf0ed;
+    }
+
+        .staff-table-title h5 {
+            margin: 0;
+            font-weight: 700;
+            color: #263b32;
+        }
+
+    .staff-table thead th {
+        background: #f7f9f7;
+        color: #718078;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: .4px;
+        padding: 14px 16px;
+        white-space: nowrap;
+    }
+
+    .staff-table tbody td {
+        padding: 15px 16px;
+        vertical-align: middle;
+        color: #46564d;
+    }
+
+    .staff-table tbody tr:hover {
+        background: #fbfdfb;
+    }
+
+    .staff-name {
+        font-weight: 650;
+        color: #263b32;
+    }
+
+    .status-inactive {
+        background: #fff0ed;
+        color: #b84e3d;
+        border-radius: 20px;
+        padding: 6px 11px;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .action-btn {
+        min-width: 36px;
+        height: 35px;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 0 10px;
+        border: 1px solid;
+        transition: .2s;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .action-edit {
+        color: #2874b8;
+        border-color: #d6e7f6;
+        background: #eff7ff;
+    }
+
+        .action-edit:hover {
+            background: #2874b8;
+            color: white;
+        }
+
+    .action-activate {
+        color: #287653;
+        border-color: #c9e8d4;
+        background: #e5f5eb;
+    }
+
+        .action-activate:hover {
+            background: #287653;
+            color: white;
+        }
+
+    .action-delete {
+        color: #c0392b;
+        border-color: #f1c9c5;
+        background: #fff0ee;
+    }
+
+        .action-delete:hover {
+            background: #c0392b;
+            color: white;
+        }
+
+    .empty-state {
+        text-align: center;
+        padding: 55px 15px;
+        color: #84918b;
+    }
+
+        .empty-state i {
+            font-size: 38px;
+            color: #b7c5bc;
+            display: block;
+            margin-bottom: 12px;
+        }
+</style>
+
+<div class="staff-page">
+
+    <div class="staff-header">
+        <div>
+            <h2><i class="bi bi-person-x-fill me-2"></i>Inactive Staff</h2>
+            <p>View and reactivate previously deactivated staff members.</p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="staff-btn btn-active">
+                <i class="bi bi-people-fill"></i> Active Staff
+            </a>
+
+            <a asp-action="Create" class="staff-btn btn-add">
+                <i class="bi bi-plus-circle-fill"></i> Add New Staff
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="staff-stat">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="staff-stat-label">INACTIVE STAFF</div>
+                        <div class="staff-stat-number">@staffList.Count</div>
+                    </div>
+                    <div class="staff-stat-icon" style="background:#fff0ed;color:#b84e3d;">
+                        <i class="bi bi-person-x-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="staff-stat">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="staff-stat-label">STAFF STATUS</div>
+                        <div class="staff-stat-number" style="font-size:19px;">Inactive</div>
+                    </div>
+                    <div class="staff-stat-icon" style="background:#fff3e6;color:#c27b27;">
+                        <i class="bi bi-pause-circle-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="staff-stat">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="staff-stat-label">AVAILABLE ACTION</div>
+                        <div class="staff-stat-number" style="font-size:19px;">Reactivate</div>
+                    </div>
+                    <div class="staff-stat-icon" style="background:#e5f5eb;color:#287653;">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="staff-table-card">
+        <div class="staff-table-title d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h5><i class="bi bi-archive-fill me-2"></i>Inactive Staff Members</h5>
+                <small class="text-muted">Staff members who are currently deactivated</small>
+            </div>
+            <span class="badge rounded-pill text-bg-danger">@staffList.Count Inactive</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table staff-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Staff ID</th>
+                        <th>Staff Name</th>
+                        <th>Phone</th>
+                        <th>Gender</th>
+                        <th>Joining Date</th>
+                        <th>Salary</th>
+                        <th>Status</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (staffList.Any())
+                    {
+                        @foreach (var staff in staffList)
+                        {
+                            <tr>
+                                <td>#@staff.StaffID</td>
+                                <td><span class="staff-name">@staff.StaffName</span></td>
+                                <td>@staff.PhoneNumber</td>
+                                <td>@staff.Gender</td>
+                                <td>@staff.JoiningDate.ToString("dd MMM yyyy")</td>
+                                <td>@(staff.Salary?.ToString("N2") ?? "—")</td>
+                                <td>
+                                    <span class="status-inactive">
+                                        <i class="bi bi-x-circle-fill me-1"></i>Inactive
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div class="d-flex justify-content-center gap-2">
+
+                                        <a asp-action="Edit"
+                                           asp-route-id="@staff.StaffID"
+                                           class="action-btn action-edit"
+                                           title="Edit Staff">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+
+                                        <form asp-action="Activate"
+                                              asp-route-id="@staff.StaffID"
+                                              method="post"
+                                              onsubmit="return confirm('Activate this staff member?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit"
+                                                    class="action-btn action-activate"
+                                                    title="Activate Staff">
+                                                <i class="bi bi-person-check-fill"></i>
+                                                Activate
+                                            </button>
+                                        </form>
+
+                                        <a asp-action="Delete"
+                                           asp-route-id="@staff.StaffID"
+                                           class="action-btn action-delete"
+                                           title="Delete Staff">
+                                            <i class="bi bi-trash3-fill"></i>
+                                        </a>
+
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <i class="bi bi-person-check"></i>
+                                    <h5 class="text-dark">No Inactive Staff Found</h5>
+                                    <p class="mb-3">All staff members are currently active.</p>
+                                    <a asp-action="Index" class="staff-btn btn-active">
+                                        <i class="bi bi-people-fill"></i> View Active Staff
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

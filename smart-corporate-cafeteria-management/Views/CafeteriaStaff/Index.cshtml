@@ -1,153 +1,147 @@
 ﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.CafeteriaStaff>
 
 @{
-    ViewData["Title"] = "Staff Management";
-
-    var staffList = Model?.ToList()
-        ?? new List<smart_corporate_cafeteria_management.Models.CafeteriaStaff>();
-
-    var totalStaff = staffList.Count;
-    var activeStaff = staffList.Count(s => s.Status);
-    var inactiveStaff = staffList.Count(s => !s.Status);
+    ViewData["Title"] = "Staff List";
+    var staffList = Model?.ToList() ?? new List<smart_corporate_cafeteria_management.Models.CafeteriaStaff>();
 }
 
-<div class="container-fluid py-3">
+<div class="container-fluid py-4">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
             <h2 class="fw-bold mb-1">Staff Management</h2>
-            <p class="text-muted mb-0">
-                Manage cafeteria staff members and their information.
-            </p>
+            <p class="text-muted mb-0">Manage cafeteria staff members and their information.</p>
         </div>
 
-        <a asp-controller="CafeteriaStaff"
-           asp-action="Create"
-           class="btn btn-success px-4 py-2">
-            <i class="bi bi-person-plus me-2"></i>
-            Add New Staff
-        </a>
+        <div class="d-flex gap-2">
+            <a asp-controller="CafeteriaStaff"
+               asp-action="Inactive"
+               class="btn btn-outline-secondary">
+                <i class="bi bi-person-x"></i> Inactive Staff
+            </a>
+
+            <a asp-controller="CafeteriaStaff"
+               asp-action="Create"
+               class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Add New Staff
+            </a>
+        </div>
     </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
 
     <div class="row g-3 mb-4">
-
         <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4">
+            <div class="card border-0 shadow-sm h-100">
                 <div class="card-body">
-                    <p class="text-muted mb-1">Total Staff</p>
-                    <h3 class="fw-bold mb-0">@totalStaff</h3>
+                    <p class="text-muted mb-2">Active Staff Members</p>
+                    <h3 class="fw-bold mb-0">@staffList.Count</h3>
                 </div>
             </div>
         </div>
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4">
-                <div class="card-body">
-                    <p class="text-muted mb-1">Active Staff</p>
-                    <h3 class="fw-bold text-success mb-0">@activeStaff</h3>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4">
-                <div class="card-body">
-                    <p class="text-muted mb-1">Inactive Staff</p>
-                    <h3 class="fw-bold text-danger mb-0">@inactiveStaff</h3>
-                </div>
-            </div>
-        </div>
-
     </div>
 
-    <div class="card border-0 shadow-sm rounded-4">
-        <div class="card-body p-4">
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">Active Staff List</h5>
+        </div>
 
-            <h5 class="fw-bold mb-3">All Staff Members</h5>
+        <div class="card-body">
+            @if (staffList.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Staff ID</th>
+                                <th>Staff Name</th>
+                                <th>Phone</th>
+                                <th>Gender</th>
+                                <th>Joining Date</th>
+                                <th>Salary</th>
+                                <th>Status</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
 
-            <div class="table-responsive">
-                <table class="table table-hover align-middle">
-
-                    <thead class="table-light">
-                        <tr>
-                            <th>Staff ID</th>
-                            <th>Staff Name</th>
-                            <th>Phone Number</th>
-                            <th>Gender</th>
-                            <th>Joining Date</th>
-                            <th>Salary</th>
-                            <th>Status</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        @if (staffList.Any())
-                        {
+                        <tbody>
                             @foreach (var staff in staffList)
                             {
                                 <tr>
                                     <td>@staff.StaffID</td>
-
-                                    <td class="fw-semibold">
-                                        @staff.StaffName
-                                    </td>
-
-                                    <td>
-                                        @(staff.PhoneNumber ?? "N/A")
-                                    </td>
-
+                                    <td class="fw-semibold">@staff.StaffName</td>
+                                    <td>@staff.PhoneNumber</td>
                                     <td>@staff.Gender</td>
-
-                                    <td>@staff.JoiningDate</td>
-
+                                    <td>@staff.JoiningDate.ToString("dd MMM yyyy")</td>
                                     <td>
                                         @(staff.Salary.HasValue
                                             ? staff.Salary.Value.ToString("N2")
                                             : "N/A")
                                     </td>
-
                                     <td>
-                                        @if (staff.Status)
-                                        {
-                                            <span class="badge bg-success-subtle text-success">
-                                                Active
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-danger-subtle text-danger">
-                                                Inactive
-                                            </span>
-                                        }
+                                        <span class="badge bg-success">Active</span>
                                     </td>
-
                                     <td>
-                                        <a asp-controller="CafeteriaStaff"
-                                           asp-action="Edit"
-                                           asp-route-id="@staff.StaffID"
-                                           class="btn btn-sm btn-outline-primary">
-                                            Edit
-                                        </a>
+                                        <div class="d-flex justify-content-center gap-2 flex-wrap">
+
+                                            <a asp-action="Edit"
+                                               asp-route-id="@staff.StaffID"
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-pencil"></i> Edit
+                                            </a>
+
+                                            <a asp-action="Delete"
+                                               asp-route-id="@staff.StaffID"
+                                               class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash"></i> Delete
+                                            </a>
+
+                                            <form asp-action="Deactivate"
+                                                  asp-route-id="@staff.StaffID"
+                                                  method="post"
+                                                  onsubmit="return confirm('Are you sure you want to deactivate this staff member?');">
+                                                @Html.AntiForgeryToken()
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-warning">
+                                                    <i class="bi bi-person-dash"></i> Deactivate
+                                                </button>
+                                            </form>
+
+                                        </div>
                                     </td>
                                 </tr>
                             }
-                        }
-                        else
-                        {
-                            <tr>
-                                <td colspan="8"
-                                    class="text-center text-muted py-4">
-                                    No staff members found.
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-people display-4 text-muted"></i>
+                    <h5 class="mt-3">No Active Staff Found</h5>
+                    <p class="text-muted">Add a new staff member to get started.</p>
 
-                </table>
-            </div>
-
+                    <a asp-action="Create" class="btn btn-primary">
+                        Add New Staff
+                    </a>
+                </div>
+            }
         </div>
     </div>
-
 </div>

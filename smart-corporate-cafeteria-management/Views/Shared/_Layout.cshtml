@@ -9,11 +9,8 @@
 @{
     ViewData["Title"] ??= "Dashboard";
 
-    var currentController =
-        ViewContext.RouteData.Values["controller"]?.ToString();
-
-    var currentAction =
-        ViewContext.RouteData.Values["action"]?.ToString();
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
 
     var isAdmin = User.IsInRole("Admin");
     var isKitchenStaff = User.IsInRole("Kitchen Staff");
@@ -25,6 +22,10 @@
         : isEmployee ? "EmployeeDashboard"
         : isProcurementStaff ? "ProcurementStaff"
         : "Account";
+
+    var isStaffManagement = currentController == "CafeteriaStaff"
+        || currentController == "StaffAccount"
+        || currentController == "StaffRole";
 
     var profileName = User.Identity?.Name ?? "User";
     var profileRole = "User";
@@ -38,9 +39,9 @@
             profileName = "Administrator";
             profileRole = "System Admin";
         }
-        else if (isKitchenStaff)
+        else if (isKitchenStaff || isProcurementStaff)
         {
-            profileRole = "Kitchen Staff";
+            profileRole = isKitchenStaff ? "Kitchen Staff" : "Procurement Staff";
 
             if (appUser?.StaffID != null)
             {
@@ -66,21 +67,6 @@
                     .FirstOrDefaultAsync();
 
                 profileName = employeeName ?? profileName;
-            }
-        }
-        else if (isProcurementStaff)
-        {
-            profileRole = "Procurement Staff";
-
-            if (appUser?.StaffID != null)
-            {
-                var staffName = await DbContext.CafeteriaStaff
-                    .AsNoTracking()
-                    .Where(s => s.StaffID == appUser.StaffID.Value)
-                    .Select(s => s.StaffName)
-                    .FirstOrDefaultAsync();
-
-                profileName = staffName ?? profileName;
             }
         }
     }
@@ -137,8 +123,6 @@
             display: flex;
             min-height: 100vh;
         }
-
-        /* SIDEBAR */
 
         .sidebar {
             width: 255px;
@@ -241,15 +225,26 @@
             color: #F5C9B7;
         }
 
+        /* STAFF MANAGEMENT SUBMENU */
+
+        .staff-submenu {
+            margin: 2px 0 8px 18px;
+            padding-left: 10px;
+            border-left: 1px solid rgba(255,255,255,0.3);
+        }
+
+            .staff-submenu .sidebar-link {
+                font-size: 12px;
+                padding: 9px 10px;
+            }
+
         .sidebar-bottom {
             margin-top: auto;
             padding: 18px 10px 0;
-            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            border-top: 1px solid rgba(255,255,255,0.2);
             color: #F5D1C2;
             font-size: 11px;
         }
-
-        /* MAIN AREA */
 
         .main-area {
             flex: 1;
@@ -281,8 +276,6 @@
             font-size: 11px;
             margin-top: 3px;
         }
-
-        /* USER PROFILE */
 
         .admin-profile {
             display: flex;
@@ -316,8 +309,6 @@
             font-weight: 400;
         }
 
-        /* LOGOUT */
-
         .logout-form {
             margin-left: 12px;
         }
@@ -348,8 +339,6 @@
                 font-size: 15px;
             }
 
-        /* PAGE CONTENT */
-
         .page-content {
             width: 100%;
             max-width: 1600px;
@@ -365,8 +354,6 @@
             border-top: 1px solid #EEE8E2;
             background: white;
         }
-
-        /* RESPONSIVE DESIGN */
 
         @@media (max-width: 768px) {
             .app-wrapper {
@@ -384,8 +371,7 @@
                 padding: 0 5px 12px;
             }
 
-            .sidebar-label,
-            .sidebar-bottom {
+            .sidebar-label, .sidebar-bottom {
                 display: none;
             }
 
@@ -399,6 +385,12 @@
                 display: inline-flex;
                 padding: 9px 11px;
                 margin: 2px;
+            }
+
+            .staff-submenu {
+                display: flex;
+                flex-wrap: wrap;
+                margin-left: 5px;
             }
 
             .topbar {
@@ -467,7 +459,6 @@
         <!-- SIDEBAR -->
         <aside class="sidebar">
 
-            <!-- BRAND -->
             <a asp-controller="@dashboardController"
                asp-action="Index"
                class="brand">
@@ -482,7 +473,6 @@
                 </div>
             </a>
 
-            <!-- MAIN MENU -->
             <div class="sidebar-label">MAIN MENU</div>
 
             <nav>
@@ -499,26 +489,63 @@
                     <a asp-controller="Employee"
                        asp-action="Index"
                        class="sidebar-link @(currentController == "Employee" ? "active" : "")">
-
                         <i class="bi bi-people-fill"></i>
                         Employees
+                    </a>
+
+                    <a asp-controller="EmployeeAccount"
+                       asp-action="Create"
+                       class="sidebar-link @(currentController == "EmployeeAccount" ? "active" : "")">
+                        <i class="bi bi-person-lock"></i>
+                        Employee Account
                     </a>
 
                     <a asp-controller="Department"
                        asp-action="Index"
                        class="sidebar-link @(currentController == "Department" ? "active" : "")">
-
                         <i class="bi bi-diagram-3-fill"></i>
                         Departments
                     </a>
 
+                    <!-- STAFF MANAGEMENT -->
                     <a asp-controller="CafeteriaStaff"
-                       asp-action="Create"
-                       class="sidebar-link @(currentController == "CafeteriaStaff" ? "active" : "")">
-
-                        <i class="bi bi-person-plus-fill"></i>
-                        Create New Staff
+                       asp-action="Index"
+                       class="sidebar-link @(isStaffManagement ? "active" : "")">
+                        <i class="bi bi-people-fill"></i>
+                        Staff Management
                     </a>
+
+                    <div class="staff-submenu">
+
+                        <a asp-controller="CafeteriaStaff"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "CafeteriaStaff" && currentAction == "Index" ? "active" : "")">
+                            <i class="bi bi-list-ul"></i>
+                            Staff List
+                        </a>
+
+                        <a asp-controller="CafeteriaStaff"
+                           asp-action="Create"
+                           class="sidebar-link @(currentController == "CafeteriaStaff" && currentAction == "Create" ? "active" : "")">
+                            <i class="bi bi-person-plus"></i>
+                            Add New Staff
+                        </a>
+
+                        <a asp-controller="StaffAccount"
+                           asp-action="Create"
+                           class="sidebar-link @(currentController == "StaffAccount" && currentAction == "Create" ? "active" : "")">
+                            <i class="bi bi-person-lock"></i>
+                            Create Login Account
+                        </a>
+
+                        <a asp-controller="StaffAccount"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "StaffAccount" && currentAction == "Index" ? "active" : "")">
+                            <i class="bi bi-shield-lock"></i>
+                            View Staff Accounts
+                        </a>
+
+                    </div>
                 }
             </nav>
 
@@ -528,23 +555,16 @@
                 <div class="sidebar-label">CAFETERIA OPERATIONS</div>
 
                 <nav>
+                    <a asp-controller="FoodCategory"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "FoodCategory" ? "active" : "")">
+                        <i class="bi bi-tags-fill"></i>
+                        Food Categories
+                    </a>
 
-                    @if (isAdmin)
-                    {
-                        <a asp-controller="FoodCategory"
-                           asp-action="Index"
-                           class="sidebar-link @(currentController == "FoodCategory" ? "active" : "")">
-
-                            <i class="bi bi-tags-fill"></i>
-                            Food Categories
-                        </a>
-                    }
-
-                    @* Admin and Kitchen Staff can view Food Items *@
                     <a asp-controller="FoodItem"
                        asp-action="Index"
                        class="sidebar-link @(currentController == "FoodItem" ? "active" : "")">
-
                         <i class="bi bi-egg-fried"></i>
                         Food Items
                     </a>
@@ -554,7 +574,6 @@
                         <a asp-controller="KitchenStaff"
                            asp-action="Index"
                            class="sidebar-link @(currentController == "KitchenStaff" ? "active" : "")">
-
                             <i class="bi bi-speedometer2"></i>
                             Kitchen Staff Dashboard
                         </a>
@@ -562,40 +581,39 @@
                         <a asp-controller="DailyMenu"
                            asp-action="Index"
                            class="sidebar-link @(currentController == "DailyMenu" ? "active" : "")">
-
                             <i class="bi bi-calendar3"></i>
                             Daily Menu Management
                         </a>
+
+                        <a asp-controller="EmployeeMealToken"
+                           asp-action="CommonQrCode"
+                           class="sidebar-link @(currentController == "EmployeeMealToken" && currentAction == "CommonQrCode" ? "active" : "")">
+                            <i class="bi bi-qr-code"></i>
+                            Common QR Code
+                        </a>
                     }
-                    else if (isKitchenStaff)
+                    else
                     {
                         <a asp-controller="KitchenStaff"
                            asp-action="PublishedMenus"
                            class="sidebar-link @(currentController == "KitchenStaff" && currentAction == "PublishedMenus" ? "active" : "")">
-
                             <i class="bi bi-calendar-check"></i>
                             Published Daily Menu
                         </a>
                     }
 
-                    <span class="sidebar-link disabled">
-                        <i class="bi bi-clipboard-check"></i>
-                        Recipe Management
-                        <small class="coming-soon">Soon</small>
-                    </span>
-
-                    <span class="sidebar-link disabled">
-                        <i class="bi bi-qr-code"></i>
+                    <a asp-controller="MealCollection"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "MealCollection" ? "active" : "")">
+                        <i class="bi bi-qr-code-scan"></i>
                         Meal Collection
-                        <small class="coming-soon">Soon</small>
-                    </span>
+                    </a>
 
                     <span class="sidebar-link disabled">
                         <i class="bi bi-box-seam"></i>
                         Inventory
                         <small class="coming-soon">Soon</small>
                     </span>
-
                 </nav>
             }
 
@@ -633,11 +651,20 @@
                 <nav>
                     <a asp-controller="EmployeeDashboard"
                        asp-action="DailyFoodMenu"
-                       class="sidebar-link @(currentAction == "DailyFoodMenu" ? "active" : "")">
-
+                       class="sidebar-link @(currentController == "EmployeeDashboard" && currentAction == "DailyFoodMenu" ? "active" : "")">
                         <i class="bi bi-calendar-check"></i>
                         Daily Food Menu
                     </a>
+
+                    @if (isEmployee)
+                    {
+                        <a asp-controller="EmployeeMealToken"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "EmployeeMealToken" && currentAction == "Index" ? "active" : "")">
+                            <i class="bi bi-ticket-perforated"></i>
+                            Get Lunch Token
+                        </a>
+                    }
 
                     <span class="sidebar-link disabled">
                         <i class="bi bi-clock-history"></i>
@@ -667,7 +694,6 @@
                 </nav>
             }
 
-            <!-- SIDEBAR FOOTER -->
             <div class="sidebar-bottom">
                 <i class="bi bi-shield-check me-1"></i>
                 Smart Corporate Cafeteria
@@ -680,30 +706,20 @@
         <!-- MAIN CONTENT -->
         <div class="main-area">
 
-            <!-- TOPBAR -->
             <header class="topbar">
                 <div>
-                    <h1 class="topbar-title">
-                        @ViewData["Title"]
-                    </h1>
-
+                    <h1 class="topbar-title">@ViewData["Title"]</h1>
                     <div class="topbar-subtitle">
                         Smart Corporate Cafeteria Management System
                     </div>
                 </div>
 
-                <!-- DYNAMIC USER PROFILE -->
                 <div class="admin-profile">
-                    <div class="profile-avatar">
-                        @avatarInitial
-                    </div>
+                    <div class="profile-avatar">@avatarInitial</div>
 
                     <div class="profile-name">
                         @profileName
-
-                        <span class="profile-role">
-                            @profileRole
-                        </span>
+                        <span class="profile-role">@profileRole</span>
                     </div>
 
                     @if (User.Identity?.IsAuthenticated == true)
@@ -724,12 +740,10 @@
                 </div>
             </header>
 
-            <!-- PAGE CONTENT -->
             <main role="main" class="page-content">
                 @RenderBody()
             </main>
 
-            <!-- FOOTER -->
             <footer class="app-footer">
                 © 2026 Smart Corporate Cafeteria Management System.
                 All rights reserved.
@@ -738,7 +752,6 @@
         </div>
     </div>
 
-    <!-- SCRIPTS -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

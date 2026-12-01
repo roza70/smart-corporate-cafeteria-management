@@ -7,8 +7,8 @@ using smart_corporate_cafeteria_management.Models;
 
 namespace smart_corporate_cafeteria_management.Controllers
 {
-    // Only Admin can access Food Category Management
-    [Authorize(Roles = "Admin")]
+    // Admin and Kitchen Staff can access this controller.
+    [Authorize(Roles = "Admin,Kitchen Staff")]
     public class FoodCategoryController : Controller
     {
         private readonly CafeteriaDbContext _context;
@@ -19,6 +19,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // 1. Display all food categories
+        // Admin and Kitchen Staff
         public async Task<IActionResult> Index()
         {
             var categories = await _context.FoodCategories
@@ -30,6 +31,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // 2. Display category details
+        // Admin and Kitchen Staff
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -51,14 +53,18 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // 3. Open create form
+        // Admin only
+        [Authorize(Roles = "Admin")]
         public IActionResult Create()
         {
             return View();
         }
 
         // Save new category
+        // Admin only
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create(
             [Bind("CategoryName,Description")] FoodCategory category)
         {
@@ -77,6 +83,8 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // 4. Open edit form
+        // Admin only
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(int? id)
         {
             if (id == null)
@@ -96,8 +104,10 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // Save updated category
+        // Admin only
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(
             int id,
             [Bind("CategoryID,CategoryName,Description")]
@@ -135,6 +145,8 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // 5. Display delete confirmation
+        // Admin only
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int? id)
         {
             if (id == null)
@@ -156,8 +168,10 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // Delete category
+        // Admin only
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var category = await _context.FoodCategories

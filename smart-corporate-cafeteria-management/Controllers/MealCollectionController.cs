@@ -1,4 +1,5 @@
 ﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using smart_corporate_cafeteria_management.Data;
@@ -7,6 +8,7 @@ using System.Data;
 
 namespace smart_corporate_cafeteria_management.Controllers
 {
+    [Authorize(Roles = "Admin,Kitchen Staff")]
     public class MealCollectionController : Controller
     {
         private readonly CafeteriaDbContext _context;
@@ -20,6 +22,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         // DISPLAY MEAL COLLECTION PAGE
         // =====================================
 
+        [HttpGet]
         public async Task<IActionResult> Index()
         {
             var today = DateTime.Today;
@@ -35,13 +38,13 @@ namespace smart_corporate_cafeteria_management.Controllers
             return View();
         }
 
-
         // =====================================
         // GENERATE DAILY UNIQUE TOKENS
         // =====================================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GenerateDailyTokens()
         {
             var today = DateTime.Today;
@@ -66,6 +69,8 @@ namespace smart_corporate_cafeteria_management.Controllers
                 TempData["Message"] = "No employees found!";
                 TempData["Status"] = "Rejected";
 
+                await _context.SaveChangesAsync();
+
                 return RedirectToAction("Index");
             }
 
@@ -88,7 +93,7 @@ namespace smart_corporate_cafeteria_management.Controllers
                 }
 
                 string tokenNumber =
-                    $"TK-{today:yyyyMMdd}-{i + 1:D3}";
+                    $"TK-{today:yyyyMMdd}-{employee.EmployeeId:D6}";
 
                 var token = new MealToken
                 {
@@ -108,6 +113,8 @@ namespace smart_corporate_cafeteria_management.Controllers
                     "Today's tokens have already been generated!";
 
                 TempData["Status"] = "Approved";
+
+                await _context.SaveChangesAsync();
 
                 return RedirectToAction("Index");
             }
@@ -134,7 +141,6 @@ namespace smart_corporate_cafeteria_management.Controllers
             return RedirectToAction("Index");
         }
 
-
         // =====================================
         // PROCESS LUNCH COLLECTION USING TOKEN
         // =====================================
@@ -158,66 +164,78 @@ namespace smart_corporate_cafeteria_management.Controllers
                 await _context.Database.BeginTransactionAsync(
                     IsolationLevel.Serializable);
 
-            // Find today's active token
-            var token = await _context.MealTokens
-                .FirstOrDefaultAsync(t =>
-                    t.TokenNumber == tokenNumber.Trim() &&
-                    t.TokenDate == today &&
-                    t.Status == "Active");
+            try
+            {
+                // Find today's active token
+                var token = await _context.MealTokens
+                    .FirstOrDefaultAsync(t =>
+                        t.TokenNumber == tokenNumber.Trim() &&
+                        t.TokenDate == today &&
+                        t.Status == "Active");
 
-            if (token == null)
+                if (token == null)
+                {
+                    await transaction.RollbackAsync();
+
+                    TempData["Message"] =
+                        "Invalid, expired or already used token!";
+
+                    TempData["Status"] = "Rejected";
+
+                    return RedirectToAction("Index");
+                }
+
+                // Check whether employee already collected lunch
+                var alreadyCollected = await _context.MealCollections
+                    .AnyAsync(m =>
+                        m.EmployeeID == token.EmployeeID &&
+                        m.CollectionDate == today);
+
+                if (alreadyCollected)
+                {
+                    await transaction.RollbackAsync();
+
+                    TempData["Message"] =
+                        "This employee has already collected lunch today!";
+
+                    TempData["Status"] = "Rejected";
+
+                    return RedirectToAction("Index");
+                }
+
+                // Mark token as used
+                token.Status = "Used";
+                token.UsedAt = DateTime.Now;
+
+                // Create collection record
+                var collection = new MealCollection
+                {
+                    EmployeeID = token.EmployeeID,
+                    CollectionDate = today,
+                    CollectionTime = DateTime.Now.TimeOfDay,
+                    Status = "Approved"
+                };
+
+                _context.MealCollections.Add(collection);
+
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                TempData["Message"] =
+                    $"Lunch collection successful! Token: {token.TokenNumber}";
+
+                TempData["Status"] = "Approved";
+            }
+            catch (Exception)
             {
                 await transaction.RollbackAsync();
 
                 TempData["Message"] =
-                    "Invalid, expired or already used token!";
+                    "An error occurred while processing lunch collection.";
 
                 TempData["Status"] = "Rejected";
-
-                return RedirectToAction("Index");
             }
-
-            // Check whether employee already collected lunch
-            var alreadyCollected = await _context.MealCollections
-                .AnyAsync(m =>
-                    m.EmployeeID == token.EmployeeID &&
-                    m.CollectionDate == today);
-
-            if (alreadyCollected)
-            {
-                await transaction.RollbackAsync();
-
-                TempData["Message"] =
-                    "This employee has already collected lunch today!";
-
-                TempData["Status"] = "Rejected";
-
-                return RedirectToAction("Index");
-            }
-
-            // Mark token as used
-            token.Status = "Used";
-            token.UsedAt = DateTime.Now;
-
-            // Create collection record
-            var collection = new MealCollection
-            {
-                EmployeeID = token.EmployeeID,
-                CollectionDate = today,
-                CollectionTime = DateTime.Now.TimeOfDay,
-                Status = "Approved"
-            };
-
-            _context.MealCollections.Add(collection);
-
-            await _context.SaveChangesAsync();
-
-            await transaction.CommitAsync();
-
-            TempData["Message"] =
-                $"Lunch collection successful! Token: {token.TokenNumber}";
-
-            TempData["Status"] = "Approved";
 
             return RedirectToAction("Index");
         }

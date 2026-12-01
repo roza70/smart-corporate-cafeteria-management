@@ -9,7 +9,7 @@
     <div class="mb-4">
         <h2 class="fw-bold">Create Staff Login Account</h2>
         <p class="text-muted">
-            Create a secure login account for a Kitchen Staff member.
+            Create a secure login account for a Kitchen or Procurement Staff member.
         </p>
     </div>
 
@@ -36,7 +36,7 @@
 
                 <div class="mb-3">
                     <label asp-for="StaffID" class="form-label fw-semibold">
-                        Select Kitchen Staff
+                        Select Staff Member
                     </label>
 
                     <select asp-for="StaffID"
@@ -65,12 +65,14 @@
 
                 <div class="mb-3">
                     <label asp-for="Password" class="form-label fw-semibold">
-                        Password
+                        Temporary Password
                     </label>
 
                     <input asp-for="Password"
+                           type="password"
                            class="form-control"
-                           placeholder="Enter a strong password" />
+                           placeholder="Enter a temporary password"
+                           autocomplete="new-password" />
 
                     <span asp-validation-for="Password"
                           class="text-danger"></span>
@@ -79,27 +81,38 @@
                 <div class="mb-4">
                     <label asp-for="ConfirmPassword"
                            class="form-label fw-semibold">
-                        Confirm Password
+                        Confirm Temporary Password
                     </label>
 
                     <input asp-for="ConfirmPassword"
+                           type="password"
                            class="form-control"
-                           placeholder="Re-enter password" />
+                           placeholder="Re-enter temporary password"
+                           autocomplete="new-password" />
 
                     <span asp-validation-for="ConfirmPassword"
                           class="text-danger"></span>
                 </div>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-success px-4">
+                <div class="d-flex gap-2 flex-wrap">
+
+                    <button type="submit"
+                            class="btn btn-success px-4">
                         Create Account
                     </button>
+
+                    <a asp-controller="StaffAccount"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary">
+                        View Staff Accounts
+                    </a>
 
                     <a asp-controller="Dashboard"
                        asp-action="Index"
                        class="btn btn-outline-secondary">
                         Back to Dashboard
                     </a>
+
                 </div>
 
             </form>
@@ -107,11 +120,15 @@
         </div>
     </div>
 
-    <div class="alert alert-info mt-4">
-        <strong>Security Note:</strong>
-        Password must contain at least 8 characters, including uppercase,
-        lowercase, a digit and a special character, according to the
-        current Identity password policy.
+    <div class="alert alert-info mt-4 rounded-3">
+        <strong>Security Notice:</strong>
+
+        <ul class="mb-0 mt-2">
+            <li>Only Admin can create staff login accounts.</li>
+            <li>Passwords are securely hashed by ASP.NET Identity.</li>
+            <li>Staff must change the temporary password on first login.</li>
+            <li>Admin cannot view an existing password.</li>
+        </ul>
     </div>
 
 </div>

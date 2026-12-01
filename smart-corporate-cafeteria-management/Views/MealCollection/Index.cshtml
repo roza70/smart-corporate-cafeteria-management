@@ -8,19 +8,84 @@
 
     var message = TempData["Message"]?.ToString();
     var status = TempData["Status"]?.ToString();
+
+    var isAdmin = User.IsInRole("Admin");
+    var isKitchenStaff = User.IsInRole("Kitchen Staff");
 }
+
+<style>
+    .meal-page-heading {
+        color: #244B36;
+        font-weight: 700;
+    }
+
+    .meal-card {
+        border: none;
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+        .meal-card .card-header {
+            padding: 16px 20px;
+        }
+
+            .meal-card .card-header h5 {
+                color: #ffffff !important;
+                font-weight: 600;
+            }
+
+        .meal-card .card-body {
+            color: #293B30;
+        }
+
+    .meal-token-table {
+        color: #293B30 !important;
+        background-color: #ffffff !important;
+    }
+
+        .meal-token-table thead th {
+            background-color: #EAF1E9 !important;
+            color: #244B36 !important;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .meal-token-table tbody td {
+            color: #293B30 !important;
+            background-color: #ffffff !important;
+            vertical-align: middle;
+        }
+
+    .meal-list-header {
+        background-color: #244B36 !important;
+    }
+
+        .meal-list-header h5 {
+            color: #ffffff !important;
+        }
+</style>
 
 <div class="container-fluid mt-4">
 
-    <!-- Page Heading -->
+    <!-- PAGE HEADING -->
     <div class="mb-4">
-        <h2>🍽️ Meal Collection Management</h2>
+        <h2 class="meal-page-heading">
+            🍽️ Meal Collection Management
+        </h2>
+
         <p class="text-muted">
-            Generate daily employee tokens and verify lunch collection.
+            @if (isAdmin)
+            {
+                <span>Generate daily employee tokens and monitor lunch collection.</span>
+            }
+            else
+            {
+                <span>Verify employee lunch tokens and complete meal collection.</span>
+            }
         </p>
     </div>
 
-    <!-- Success / Error Message -->
+    <!-- SUCCESS / ERROR MESSAGE -->
     @if (!string.IsNullOrEmpty(message))
     {
         <div class="alert @(status == "Approved"
@@ -38,60 +103,65 @@
 
     <div class="row g-4">
 
-        <!-- Generate Daily Tokens -->
-        <div class="col-lg-6">
+        <!-- ADMIN ONLY: GENERATE DAILY TOKENS -->
+        @if (isAdmin)
+        {
+            <div class="col-lg-6">
 
-            <div class="card shadow-sm h-100">
+                <div class="card meal-card shadow-sm h-100">
 
-                <div class="card-header bg-success text-white">
-                    <h5 class="mb-0">
-                        🎟️ Generate Daily Tokens
-                    </h5>
-                </div>
-
-                <div class="card-body">
-
-                    <p class="text-muted">
-                        Generate a unique lunch token for each employee
-                        for today's meal collection.
-                    </p>
-
-                    <h6>
-                        Today's Date:
-                        <strong>@DateTime.Today.ToString("dd MMM yyyy")</strong>
-                    </h6>
-
-                    <hr />
-
-                    <form asp-controller="MealCollection"
-                          asp-action="GenerateDailyTokens"
-                          method="post">
-
-                        <button type="submit"
-                                class="btn btn-success w-100">
-
-                            Generate Daily Tokens
-
-                        </button>
-
-                    </form>
-
-                    <div class="mt-3 text-muted small">
-                        <strong>Note:</strong>
-                        Employees who already have a token today
-                        will not receive another token.
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            🎟️ Generate Daily Tokens
+                        </h5>
                     </div>
 
+                    <div class="card-body">
+
+                        <p class="text-muted">
+                            Generate a unique lunch token for each employee
+                            for today's meal collection.
+                        </p>
+
+                        <h6>
+                            Today's Date:
+                            <strong>@DateTime.Today.ToString("dd MMM yyyy")</strong>
+                        </h6>
+
+                        <hr />
+
+                        <form asp-controller="MealCollection"
+                              asp-action="GenerateDailyTokens"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="btn btn-success w-100">
+
+                                <i class="bi bi-ticket-perforated me-2"></i>
+                                Generate Daily Tokens
+
+                            </button>
+
+                        </form>
+
+                        <div class="mt-3 text-muted small">
+                            <strong>Note:</strong>
+                            Employees who already have a token today
+                            will not receive another token.
+                        </div>
+
+                    </div>
                 </div>
+
             </div>
+        }
 
-        </div>
+        <!-- VERIFY & COLLECT LUNCH -->
+        <div class="@(isAdmin ? "col-lg-6" : "col-lg-12")">
 
-
-        <!-- Verify & Collect Lunch -->
-        <div class="col-lg-6">
-
-            <div class="card shadow-sm h-100">
+            <div class="card meal-card shadow-sm h-100">
 
                 <div class="card-header bg-primary text-white">
                     <h5 class="mb-0">
@@ -110,16 +180,18 @@
                           asp-action="Collect"
                           method="post">
 
+                        @Html.AntiForgeryToken()
+
                         <div class="mb-3">
 
-                            <label class="form-label">
+                            <label class="form-label fw-semibold">
                                 Token Number
                             </label>
 
                             <input type="text"
                                    name="tokenNumber"
                                    class="form-control"
-                                   placeholder="Example: TK-20261127-001"
+                                   placeholder="Example: TK-20261201-001"
                                    required
                                    maxlength="30"
                                    autocomplete="off" />
@@ -129,6 +201,7 @@
                         <button type="submit"
                                 class="btn btn-primary w-100">
 
+                            <i class="bi bi-qr-code-scan me-2"></i>
                             Verify & Collect Lunch
 
                         </button>
@@ -136,6 +209,7 @@
                     </form>
 
                     <div class="mt-3 text-muted small">
+                        <i class="bi bi-info-circle me-1"></i>
                         Each token can be used only once.
                     </div>
 
@@ -146,11 +220,10 @@
 
     </div>
 
+    <!-- TODAY'S EMPLOYEE TOKEN LIST -->
+    <div class="card meal-card shadow-sm mt-4">
 
-    <!-- Today's Token List -->
-    <div class="card shadow-sm mt-4">
-
-        <div class="card-header bg-dark text-white">
+        <div class="card-header meal-list-header">
             <h5 class="mb-0">
                 📋 Today's Employee Token List
             </h5>
@@ -162,9 +235,9 @@
             {
                 <div class="table-responsive">
 
-                    <table class="table table-bordered table-hover align-middle">
+                    <table class="table table-bordered table-hover meal-token-table align-middle">
 
-                        <thead class="table-light">
+                        <thead>
                             <tr>
                                 <th>Employee ID</th>
                                 <th>Employee Name</th>
@@ -185,7 +258,9 @@
                                     </td>
 
                                     <td>
-                                        @(token.Employee?.EmployeeName ?? "N/A")
+                                        <strong>
+                                            @(token.Employee?.EmployeeName ?? "N/A")
+                                        </strong>
                                     </td>
 
                                     <td>
@@ -238,9 +313,12 @@
                         No tokens generated for today.
                     </h6>
 
-                    <p class="text-muted small mb-0">
-                        Click "Generate Daily Tokens" to create today's tokens.
-                    </p>
+                    @if (isAdmin)
+                    {
+                        <p class="text-muted small mb-0">
+                            Click "Generate Daily Tokens" to create today's tokens.
+                        </p>
+                    }
 
                 </div>
             }

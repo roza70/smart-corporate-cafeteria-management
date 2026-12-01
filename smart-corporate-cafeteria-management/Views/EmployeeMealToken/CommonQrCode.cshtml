@@ -1,0 +1,50 @@
+﻿@{
+    ViewData["Title"] = "Cafeteria Common QR Code";
+}
+
+<div class="container py-5">
+    <div class="card shadow p-4 mx-auto text-center"
+         style="max-width: 650px; border-radius: 15px;">
+
+        <h2 class="fw-bold text-success">
+            🍽️ Cafeteria Common QR Code
+        </h2>
+
+        <p class="text-muted mt-2">
+            Employees can scan this QR code to open
+            the Lunch Token Request Page.
+        </p>
+
+        <hr />
+
+        <div class="my-4">
+            <img src="@Url.Action("CommonQrCodeImage", "EmployeeMealToken")"
+                 alt="Cafeteria Common QR Code"
+                 class="img-fluid border rounded p-3"
+                 style="max-width: 300px;" />
+        </div>
+
+        <h5 class="fw-bold">How to Use</h5>
+
+        <p class="text-muted">
+            1. Scan the common cafeteria QR code.<br />
+            2. Open the Token Request Page.<br />
+            3. Login or enter Employee Name and ID.<br />
+            4. Get your daily lunch token.
+        </p>
+
+        <a asp-action="DownloadCommonQrCode"
+           asp-controller="EmployeeMealToken"
+           class="btn btn-success mt-3">
+            <i class="bi bi-download"></i>
+            Download QR Code
+        </a>
+
+        <a asp-controller="Home"
+           asp-action="Index"
+           class="btn btn-outline-secondary mt-2">
+            Back to Home
+        </a>
+
+    </div>
+</div>

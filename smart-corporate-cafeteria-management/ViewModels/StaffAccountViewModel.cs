@@ -27,5 +27,20 @@ namespace smart_corporate_cafeteria_management.ViewModels
 
         public List<SelectListItem> AvailableStaff { get; set; }
             = new List<SelectListItem>();
+
+        // Staff Account Information
+        public string StaffName { get; set; } = string.Empty;
+
+        public string Designation { get; set; } = string.Empty;
+
+        public string LoginRole { get; set; } = string.Empty;
+
+        public string AccountEmail { get; set; } = string.Empty;
+
+        public string AccountStatus { get; set; } = string.Empty;
+
+        public bool MustChangePassword { get; set; }
+
+        public bool IsAccountActive { get; set; }
     }
 }

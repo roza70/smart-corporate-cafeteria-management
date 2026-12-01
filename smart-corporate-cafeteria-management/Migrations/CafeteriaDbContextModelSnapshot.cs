@@ -183,6 +183,9 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("MustChangePassword")
+                        .HasColumnType("bit");
+
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
@@ -266,6 +269,7 @@ namespace smart_corporate_cafeteria_management.Migrations
                         .HasColumnType("varchar(20)");
 
                     b.Property<string>("PhoneNumber")
+                        .IsRequired()
                         .HasMaxLength(20)
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
@@ -391,6 +395,7 @@ namespace smart_corporate_cafeteria_management.Migrations
                         .HasColumnType("varchar(150)");
 
                     b.Property<string>("Phone")
+                        .IsRequired()
                         .HasMaxLength(20)
                         .IsUnicode(false)
                         .HasColumnType("varchar(20)");
@@ -496,6 +501,9 @@ namespace smart_corporate_cafeteria_management.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TokenID"));
+
+                    b.Property<bool>("CelebrationShown")
+                        .HasColumnType("bit");
 
                     b.Property<int>("EmployeeID")
                         .HasColumnType("int");

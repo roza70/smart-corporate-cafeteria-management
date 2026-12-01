@@ -1,0 +1,224 @@
+﻿@model smart_corporate_cafeteria_management.ViewModels.CafeteriaStaffViewModel
+
+@{
+    ViewData["Title"] = "Edit Staff";
+    var staffId = ViewContext.RouteData.Values["id"];
+}
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h2 class="fw-bold">Edit Staff</h2>
+        <p class="text-muted">
+            Update cafeteria staff information and designation.
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+
+            <form asp-controller="CafeteriaStaff"
+                  asp-action="Edit"
+                  asp-route-id="@staffId"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="All"
+                     class="text-danger mb-3">
+                </div>
+
+                <div class="row g-3">
+
+                    <!-- Staff Name -->
+                    <div class="col-md-6">
+                        <label asp-for="StaffName"
+                               class="form-label fw-semibold">
+                            Staff Name
+                        </label>
+
+                        <input asp-for="StaffName"
+                               class="form-control"
+                               placeholder="Enter staff name" />
+
+                        <span asp-validation-for="StaffName"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- NID Number -->
+                    <div class="col-md-6">
+                        <label asp-for="NIDNumber"
+                               class="form-label fw-semibold">
+                            NID Number
+                        </label>
+
+                        <input asp-for="NIDNumber"
+                               class="form-control"
+                               placeholder="Enter NID number" />
+
+                        <span asp-validation-for="NIDNumber"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- Gender -->
+                    <div class="col-md-6">
+                        <label asp-for="Gender"
+                               class="form-label fw-semibold">
+                            Gender
+                        </label>
+
+                        <select asp-for="Gender"
+                                class="form-select">
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+
+                        <span asp-validation-for="Gender"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- Date of Birth -->
+                    <div class="col-md-6">
+                        <label asp-for="DateOfBirth"
+                               class="form-label fw-semibold">
+                            Date of Birth
+                        </label>
+
+                        <input asp-for="DateOfBirth"
+                               type="date"
+                               class="form-control" />
+
+                        <span asp-validation-for="DateOfBirth"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- Phone Number -->
+                    <div class="col-md-6">
+                        <label asp-for="PhoneNumber"
+                               class="form-label fw-semibold">
+                            Phone Number
+                        </label>
+
+                        <input asp-for="PhoneNumber"
+                               class="form-control"
+                               placeholder="01XXXXXXXXX"
+                               maxlength="11" />
+
+                        <span asp-validation-for="PhoneNumber"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- Staff Designation -->
+                    <div class="col-md-6">
+                        <label asp-for="StaffRole"
+                               class="form-label fw-semibold">
+                            Staff Designation
+                        </label>
+
+                        <select asp-for="StaffRole"
+                                asp-items="ViewBag.AvailableRoles"
+                                class="form-select">
+                            <option value="">Select Designation</option>
+                        </select>
+
+                        <span asp-validation-for="StaffRole"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- Address -->
+                    <div class="col-12">
+                        <label asp-for="Address"
+                               class="form-label fw-semibold">
+                            Address
+                        </label>
+
+                        <textarea asp-for="Address"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Enter staff address"></textarea>
+
+                        <span asp-validation-for="Address"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- Joining Date -->
+                    <div class="col-md-6">
+                        <label asp-for="JoiningDate"
+                               class="form-label fw-semibold">
+                            Joining Date
+                        </label>
+
+                        <input asp-for="JoiningDate"
+                               type="date"
+                               class="form-control" />
+
+                        <span asp-validation-for="JoiningDate"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- Salary -->
+                    <div class="col-md-6">
+                        <label asp-for="Salary"
+                               class="form-label fw-semibold">
+                            Salary
+                        </label>
+
+                        <input asp-for="Salary"
+                               type="number"
+                               step="0.01"
+                               class="form-control"
+                               placeholder="Enter salary" />
+
+                        <span asp-validation-for="Salary"
+                              class="text-danger"></span>
+                    </div>
+
+                    <!-- Status -->
+                    <div class="col-12">
+                        <div class="form-check mt-2">
+                            <input asp-for="Status"
+                                   class="form-check-input" />
+
+                            <label asp-for="Status"
+                                   class="form-check-label fw-semibold">
+                                Active Staff
+                            </label>
+                        </div>
+
+                        <span asp-validation-for="Status"
+                              class="text-danger"></span>
+                    </div>
+
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex justify-content-end gap-2 mt-4">
+
+                    <a asp-controller="CafeteriaStaff"
+                       asp-action="Index"
+                       class="btn btn-outline-secondary px-4">
+                        Cancel
+                    </a>
+
+                    <button type="submit"
+                            class="btn btn-success px-4">
+                        <i class="bi bi-check-circle me-2"></i>
+                        Update Staff
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

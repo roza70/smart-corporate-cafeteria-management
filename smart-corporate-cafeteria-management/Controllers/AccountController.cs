@@ -20,7 +20,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             _userManager = userManager;
         }
 
-        // GET: Account/Login
+        // GET: Login
         [HttpGet]
         [AllowAnonymous]
         public IActionResult Login(string? returnUrl = null)
@@ -29,7 +29,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             return View();
         }
 
-        // POST: Account/Login
+        // POST: Login
         [HttpPost]
         [AllowAnonymous]
         [ValidateAntiForgeryToken]
@@ -52,47 +52,27 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             if (result.Succeeded)
             {
-                // Get the currently logged-in user
                 var user = await _userManager.FindByEmailAsync(model.Email);
 
-                // Respect a valid local return URL
+                if (user == null)
+                {
+                    await _signInManager.SignOutAsync();
+                    return RedirectToAction(nameof(Login));
+                }
+
+                // Force password change for temporary-password accounts
+                if (user.MustChangePassword)
+                {
+                    return RedirectToAction(nameof(ChangePassword));
+                }
+
                 if (!string.IsNullOrEmpty(returnUrl) &&
                     Url.IsLocalUrl(returnUrl))
                 {
                     return Redirect(returnUrl);
                 }
 
-                if (user != null)
-                {
-                    // Admin Dashboard
-                    if (await _userManager.IsInRoleAsync(user, "Admin"))
-                    {
-                        return RedirectToAction("Index", "Dashboard");
-                    }
-
-                    // Kitchen Staff Dashboard
-                    if (await _userManager.IsInRoleAsync(user, "Kitchen Staff"))
-                    {
-                        return RedirectToAction("Index", "KitchenStaff");
-                    }
-
-                    // Employee Dashboard
-                    if (await _userManager.IsInRoleAsync(user, "Employee"))
-                    {
-                        return RedirectToAction("Index", "EmployeeDashboard");
-                    }
-
-                    // Procurement Staff Dashboard
-                    if (await _userManager.IsInRoleAsync(user, "Procurement Staff"))
-                    {
-                        return RedirectToAction("Index", "ProcurementStaff");
-                    }
-                }
-
-                // User has no recognized role
-                await _signInManager.SignOutAsync();
-
-                return RedirectToAction("AccessDenied", "Account");
+                return await RedirectToRoleDashboard(user);
             }
 
             if (result.IsLockedOut)
@@ -111,18 +91,138 @@ namespace smart_corporate_cafeteria_management.Controllers
             return View(model);
         }
 
-        // POST: Account/Logout
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        // GET: Change Password
+        [HttpGet]
         [Authorize]
+        public async Task<IActionResult> ChangePassword()
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                await _signInManager.SignOutAsync();
+                return RedirectToAction(nameof(Login));
+            }
+
+            if (!user.MustChangePassword)
+            {
+                return await RedirectToRoleDashboard(user);
+            }
+
+            return View(new ChangePasswordViewModel());
+        }
+
+        // POST: Change Password
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ChangePassword(
+            ChangePasswordViewModel model)
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                await _signInManager.SignOutAsync();
+                return RedirectToAction(nameof(Login));
+            }
+
+            if (!user.MustChangePassword)
+            {
+                return await RedirectToRoleDashboard(user);
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var result = await _userManager.ChangePasswordAsync(
+                user,
+                model.CurrentPassword,
+                model.NewPassword);
+
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError(
+                        string.Empty,
+                        error.Description);
+                }
+
+                return View(model);
+            }
+
+            // Mark temporary password as changed
+            user.MustChangePassword = false;
+
+            var updateResult = await _userManager.UpdateAsync(user);
+
+            if (!updateResult.Succeeded)
+            {
+                foreach (var error in updateResult.Errors)
+                {
+                    ModelState.AddModelError(
+                        string.Empty,
+                        error.Description);
+                }
+
+                return View(model);
+            }
+
+            await _userManager.ResetAccessFailedCountAsync(user);
+
+            // Refresh the login session
+            await _signInManager.RefreshSignInAsync(user);
+
+            TempData["SuccessMessage"] =
+                "Your password has been changed successfully.";
+
+            return await RedirectToRoleDashboard(user);
+        }
+
+        // Redirect user according to Identity Role
+        private async Task<IActionResult> RedirectToRoleDashboard(
+            ApplicationUser user)
+        {
+            if (await _userManager.IsInRoleAsync(user, "Admin"))
+            {
+                return RedirectToAction("Index", "Dashboard");
+            }
+
+            if (await _userManager.IsInRoleAsync(user, "Kitchen Staff"))
+            {
+                return RedirectToAction("Index", "KitchenStaff");
+            }
+
+            if (await _userManager.IsInRoleAsync(user, "Employee"))
+            {
+                return RedirectToAction("Index", "EmployeeDashboard");
+            }
+
+            if (await _userManager.IsInRoleAsync(user, "Procurement Staff"))
+            {
+                return RedirectToAction("Index", "ProcurementStaff");
+            }
+
+            await _signInManager.SignOutAsync();
+
+            return RedirectToAction(nameof(AccessDenied));
+        }
+
+        // POST: Logout
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
             await _signInManager.SignOutAsync();
 
-            return RedirectToAction("Login", "Account");
+            return RedirectToAction(nameof(Login));
         }
 
-        // GET: Account/AccessDenied
+        // GET: Access Denied
         [HttpGet]
         [AllowAnonymous]
         public IActionResult AccessDenied()

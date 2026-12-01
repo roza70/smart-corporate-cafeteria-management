@@ -8,8 +8,10 @@ namespace smart_corporate_cafeteria_management.Models
         // Link to Employee record (for Employee login)
         public int? EmployeeId { get; set; }
 
-        // Link to CafeteriaStaff record (for Admin,
-        // Kitchen Staff and Procurement Staff)
+        // Link to CafeteriaStaff record
         public int? StaffID { get; set; }
+
+        // Require password change after first login
+        public bool MustChangePassword { get; set; } = false;
     }
 }

@@ -1,0 +1,393 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - Smart Corporate Cafeteria</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    <style>
+        :root {
+            --primary: #b85c38;
+            --primary-dark: #91442b;
+            --green: #315b43;
+            --green-light: #eaf1e9;
+            --cream: #faf7f0;
+            --dark: #24342c;
+            --muted: #718078;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'DM Sans', sans-serif;
+            background: var(--cream);
+            color: var(--dark);
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        /* GLASSY GREEN NAVBAR */
+        .landing-navbar {
+            position: sticky;
+            background: rgba(49, 91, 67, 0.55);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 30px rgba(30, 65, 45, 0.12);
+            padding: 15px 0;
+        }
+
+        .brand-logo {
+            width: 46px;
+            height: 46px;
+            border-radius: 15px;
+            background: rgba(49, 91, 67, 0.95);
+            color: white;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 23px;
+            box-shadow: 0 5px 14px rgba(49, 91, 67, 0.18);
+        }
+
+        .brand-name {
+            font-weight: 800;
+            font-size: 17px;
+            color: #263b2e;
+            line-height: 1.2;
+        }
+
+        .brand-subtitle {
+            font-size: 10px;
+            color: rgba(38, 59, 46, 0.82);
+            letter-spacing: 1.4px;
+            font-weight: 700;
+        }
+
+        .navbar-nav .nav-link {
+            color: #263b2e;
+            font-size: 14px;
+            font-weight: 700;
+            margin: 0 10px;
+            transition: 0.25s;
+        }
+
+            .navbar-nav .nav-link:hover {
+                color: white;
+                transform: translateY(-1px);
+            }
+
+        .navbar-toggler {
+            border: 1px solid rgba(49, 91, 67, 0.35);
+            border-radius: 10px;
+            padding: 7px 10px;
+        }
+
+            .navbar-toggler:focus {
+                box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
+            }
+
+        .navbar-toggler-icon {
+            filter: brightness(0.35);
+        }
+
+        /* NAVBAR BUTTONS */
+        .btn-landing {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 12px 23px;
+            font-weight: 700;
+            font-size: 14px;
+            transition: 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+            .btn-landing:hover {
+                background: var(--primary-dark);
+                color: white;
+                transform: translateY(-2px);
+                box-shadow: 0 8px 20px rgba(184, 92, 56, 0.20);
+            }
+
+        .btn-outline-landing {
+            background: rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            color: #263b2e;
+            border-radius: 30px;
+            padding: 11px 22px;
+            font-weight: 800;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+            .btn-outline-landing:hover {
+                background: white;
+                color: var(--primary-dark);
+                transform: translateY(-2px);
+                box-shadow: 0 7px 18px rgba(143, 75, 35, 0.15);
+            }
+
+        /* FOOTER */
+        .landing-footer {
+            background: #203b2d;
+            color: rgba(255,255,255,0.78);
+            padding: 55px 0 25px;
+        }
+
+        .footer-brand {
+            color: white;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .footer-heading {
+            color: white;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .footer-link {
+            color: rgba(255,255,255,0.68);
+            display: block;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+            .footer-link:hover {
+                color: #f2b18f;
+            }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255,255,255,0.14);
+            margin-top: 35px;
+            padding-top: 22px;
+            font-size: 12px;
+            color: rgba(255,255,255,0.55);
+        }
+
+        @@media (max-width: 991px) {
+            .navbar-nav {
+                padding: 15px 0;
+            }
+
+                .navbar-nav .nav-link {
+                    margin: 7px 0;
+                }
+
+            .navbar-action {
+                padding-bottom: 12px;
+            }
+
+            .landing-navbar .navbar-collapse {
+                background: rgba(238, 157, 99, 0.94);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                border: 1px solid rgba(255, 255, 255, 0.3);
+                border-radius: 18px;
+                padding: 12px 18px;
+                margin-top: 15px;
+                box-shadow: 0 12px 25px rgba(143, 75, 35, 0.12);
+            }
+        }
+
+        @@media (max-width: 576px) {
+            .brand-name {
+                font-size: 14px;
+            }
+
+            .brand-subtitle {
+                font-size: 8px;
+            }
+        }
+    </style>
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+
+<body>
+
+    <!-- NAVIGATION BAR -->
+    <nav class="navbar navbar-expand-lg landing-navbar sticky-top">
+        <div class="container">
+
+            <a class="navbar-brand d-flex align-items-center gap-2"
+               asp-controller="Home" asp-action="Index">
+
+                <span class="brand-logo">
+                    <i class="bi bi-egg-fried"></i>
+                </span>
+
+                <span>
+                    <span class="brand-name d-block">
+                        Smart Cafeteria
+                    </span>
+                    <span class="brand-subtitle">
+                        FOOD • PEOPLE • MANAGEMENT
+                    </span>
+                </span>
+            </a>
+
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#landingNavbar"
+                    aria-controls="landingNavbar"
+                    aria-expanded="false"
+                    aria-label="Toggle navigation">
+
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="landingNavbar">
+
+                <ul class="navbar-nav mx-auto align-items-lg-center">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#home">Home</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="#features">Features</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="#menu">Today's Menu</a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="#recipio">Recipio AI</a>
+                    </li>
+                </ul>
+
+                <div class="navbar-action d-flex gap-2 align-items-center">
+
+                    @if (User.Identity != null && User.Identity.IsAuthenticated)
+                    {
+                        string dashboardController = "Dashboard";
+
+                        if (User.IsInRole("Kitchen Staff"))
+                        {
+                            dashboardController = "KitchenStaff";
+                        }
+                        else if (User.IsInRole("Employee"))
+                        {
+                            dashboardController = "EmployeeDashboard";
+                        }
+                        else if (User.IsInRole("Procurement Staff"))
+                        {
+                            dashboardController = "ProcurementStaff";
+                        }
+
+                        <a asp-controller="@dashboardController"
+                           asp-action="Index"
+                           class="btn-landing">
+                            <i class="bi bi-grid"></i>
+                            My Dashboard
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Account"
+                           asp-action="Login"
+                           class="btn-outline-landing">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>
+                            Sign In
+                        </a>
+                    }
+
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- PAGE CONTENT -->
+    <main>
+        @RenderBody()
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="landing-footer">
+        <div class="container">
+
+            <div class="row g-4">
+
+                <div class="col-lg-5">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="brand-logo">
+                            <i class="bi bi-egg-fried"></i>
+                        </span>
+
+                        <span class="footer-brand">
+                            Smart Cafeteria
+                        </span>
+                    </div>
+
+                    <p class="small" style="max-width: 390px; line-height: 1.8;">
+                        A smarter way to manage corporate cafeteria operations,
+                        employee meals, kitchen activities and procurement.
+                    </p>
+                </div>
+
+                <div class="col-6 col-lg-2">
+                    <h6 class="footer-heading">Explore</h6>
+                    <a href="#home" class="footer-link">Home</a>
+                    <a href="#features" class="footer-link">Features</a>
+                    <a href="#menu" class="footer-link">Today's Menu</a>
+                </div>
+
+                <div class="col-6 col-lg-2">
+                    <h6 class="footer-heading">Platform</h6>
+                    <a href="#recipio" class="footer-link">Recipio AI</a>
+                    <a asp-controller="Account" asp-action="Login"
+                       class="footer-link">Sign In</a>
+                </div>
+
+                <div class="col-lg-3">
+                    <h6 class="footer-heading">Our Vision</h6>
+                    <p class="small" style="line-height: 1.8;">
+                        Smarter Food. Better Management.
+                        Healthier Workplace.
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="footer-bottom text-center">
+                © @DateTime.Now.Year Smart Corporate Cafeteria,
+                Catering & Kitchen Management System.
+                All rights reserved.
+            </div>
+            <a href="d:\c# projects\smart-corporate-cafeteria-management\smart-corporate-cafeteria-management\views\shared\_landinglayout.cshtml">d:\c# projects\smart-corporate-cafeteria-management\smart-corporate-cafeteria-management\views\shared\_landinglayout.cshtml</a>
+
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

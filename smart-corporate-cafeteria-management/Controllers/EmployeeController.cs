@@ -18,94 +18,64 @@ namespace smart_corporate_cafeteria_management.Controllers
             _context = context;
         }
 
-        // 1. Employee List
+        // LOAD DEPARTMENTS FOR DROPDOWN
+        private async Task LoadDepartmentsAsync(int? selectedDepartmentId = null)
+        {
+            var departments = await _context.Departments
+                .OrderBy(d => d.DepartmentName)
+                .ToListAsync();
+
+            ViewBag.Departments = new SelectList(
+                departments,
+                "DepartmentId",
+                "DepartmentName",
+                selectedDepartmentId
+            );
+        }
+
+        // DISPLAY EMPLOYEE LIST
         public async Task<IActionResult> Index()
         {
             var employees = await _context.Employees
                 .Include(e => e.Department)
-                .AsNoTracking()
-                .OrderBy(e => e.EmployeeId)
                 .ToListAsync();
 
             return View(employees);
         }
 
-        // 2. Employee Details
-        public async Task<IActionResult> Details(int id)
-        {
-            var employee = await _context.Employees
-                .Include(e => e.Department)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(e => e.EmployeeId == id);
-
-            if (employee == null)
-            {
-                return NotFound();
-            }
-
-            return View(employee);
-        }
-
-        // 3. Create Employee - GET
+        // DISPLAY CREATE EMPLOYEE PAGE
+        [HttpGet]
         public async Task<IActionResult> Create()
         {
-            await LoadDepartments();
+            await LoadDepartmentsAsync();
+
             return View();
         }
 
-        // 4. Create Employee - POST
+        // CREATE EMPLOYEE
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Employee employee)
         {
-            // Check duplicate email
-            if (!string.IsNullOrWhiteSpace(employee.Email))
-            {
-                var email = employee.Email.Trim();
-
-                var emailExists = await _context.Employees
-                    .AnyAsync(e => e.Email != null &&
-                        e.Email.ToLower() == email.ToLower());
-
-                if (emailExists)
-                {
-                    ModelState.AddModelError(
-                        "Email",
-                        "An employee with this email already exists."
-                    );
-                }
-
-                employee.Email = email;
-            }
-
-            // Validate department
-            var departmentExists = await _context.Departments
-                .AnyAsync(d => d.DepartmentId == employee.DepartmentId);
-
-            if (!departmentExists)
-            {
-                ModelState.AddModelError(
-                    "DepartmentId",
-                    "Please select a valid department."
-                );
-            }
-
             if (ModelState.IsValid)
             {
                 _context.Employees.Add(employee);
+
                 await _context.SaveChangesAsync();
 
                 TempData["SuccessMessage"] =
-                    "Employee registered successfully.";
+                    "Employee added successfully!";
 
                 return RedirectToAction(nameof(Index));
             }
 
-            await LoadDepartments(employee.DepartmentId);
+            await LoadDepartmentsAsync(employee.DepartmentId);
+
             return View(employee);
         }
 
-        // 5. Edit Employee - GET
+        // DISPLAY EDIT EMPLOYEE PAGE
+        [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
             var employee = await _context.Employees
@@ -116,11 +86,12 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return NotFound();
             }
 
-            await LoadDepartments(employee.DepartmentId);
+            await LoadDepartmentsAsync(employee.DepartmentId);
+
             return View(employee);
         }
 
-        // 6. Edit Employee - POST
+        // UPDATE EMPLOYEE
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Employee employee)
@@ -130,50 +101,16 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return NotFound();
             }
 
-            // Check duplicate email excluding current employee
-            if (!string.IsNullOrWhiteSpace(employee.Email))
-            {
-                employee.Email = employee.Email.Trim();
-
-                var email = employee.Email.ToLower();
-
-                var emailExists = await _context.Employees
-                    .AnyAsync(e =>
-                        e.EmployeeId != id &&
-                        e.Email != null &&
-                        e.Email.ToLower() == email
-                    );
-
-                if (emailExists)
-                {
-                    ModelState.AddModelError(
-                        "Email",
-                        "Another employee is already using this email."
-                    );
-                }
-            }
-
-            // Validate department
-            var departmentExists = await _context.Departments
-                .AnyAsync(d => d.DepartmentId == employee.DepartmentId);
-
-            if (!departmentExists)
-            {
-                ModelState.AddModelError(
-                    "DepartmentId",
-                    "Please select a valid department."
-                );
-            }
-
             if (ModelState.IsValid)
             {
                 try
                 {
                     _context.Employees.Update(employee);
+
                     await _context.SaveChangesAsync();
 
                     TempData["SuccessMessage"] =
-                        "Employee information updated successfully.";
+                        "Employee updated successfully!";
 
                     return RedirectToAction(nameof(Index));
                 }
@@ -189,16 +126,16 @@ namespace smart_corporate_cafeteria_management.Controllers
                 }
             }
 
-            await LoadDepartments(employee.DepartmentId);
+            await LoadDepartmentsAsync(employee.DepartmentId);
+
             return View(employee);
         }
 
-        // 7. Delete Employee - GET
-        public async Task<IActionResult> Delete(int id)
+        // DISPLAY EMPLOYEE DETAILS
+        public async Task<IActionResult> Details(int id)
         {
             var employee = await _context.Employees
                 .Include(e => e.Department)
-                .AsNoTracking()
                 .FirstOrDefaultAsync(e => e.EmployeeId == id);
 
             if (employee == null)
@@ -209,10 +146,10 @@ namespace smart_corporate_cafeteria_management.Controllers
             return View(employee);
         }
 
-        // 8. Delete Employee - POST
-        [HttpPost, ActionName("Delete")]
+        // DELETE EMPLOYEE
+        [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
+        public async Task<IActionResult> Delete(int id)
         {
             var employee = await _context.Employees
                 .FirstOrDefaultAsync(e => e.EmployeeId == id);
@@ -222,53 +159,14 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return NotFound();
             }
 
-            // Prevent deletion if an Identity account is linked
-            var linkedAccountExists = await _context.Users
-                .AnyAsync(u => u.EmployeeId == id);
-
-            if (linkedAccountExists)
-            {
-                TempData["ErrorMessage"] =
-                    "This employee has a login account. Remove or unlink the account before deleting the employee.";
-
-                return RedirectToAction(nameof(Index));
-            }
-
-            // Prevent deletion if meal collection history exists
-            var hasMealHistory = await _context.MealCollections
-                .AnyAsync(m => m.EmployeeID == id);
-
-            if (hasMealHistory)
-            {
-                TempData["ErrorMessage"] =
-                    "This employee has meal collection history and cannot be deleted.";
-
-                return RedirectToAction(nameof(Index));
-            }
-
             _context.Employees.Remove(employee);
+
             await _context.SaveChangesAsync();
 
             TempData["SuccessMessage"] =
-                "Employee deleted successfully.";
+                "Employee deleted successfully!";
 
             return RedirectToAction(nameof(Index));
-        }
-
-        // 9. Department Dropdown
-        private async Task LoadDepartments(int? selectedDepartmentId = null)
-        {
-            var departments = await _context.Departments
-                .AsNoTracking()
-                .OrderBy(d => d.DepartmentName)
-                .ToListAsync();
-
-            ViewBag.Departments = new SelectList(
-                departments,
-                "DepartmentId",
-                "DepartmentName",
-                selectedDepartmentId
-            );
         }
     }
 }

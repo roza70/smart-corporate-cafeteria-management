@@ -24,6 +24,69 @@ namespace smart_corporate_cafeteria_management.Controllers
             _userManager = userManager;
         }
 
+        // GET: StaffAccount/Index
+        [HttpGet]
+        public async Task<IActionResult> Index()
+        {
+            var users = await _context.Users
+                .AsNoTracking()
+                .Where(u => u.StaffID != null)
+                .OrderBy(u => u.Email)
+                .ToListAsync();
+
+            var accountList = new List<StaffAccountViewModel>();
+
+            foreach (var user in users)
+            {
+                var staff = await _context.CafeteriaStaff
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(s =>
+                        s.StaffID == user.StaffID);
+
+                var assignments = await _context.StaffRoleAssignments
+                    .AsNoTracking()
+                    .Include(a => a.StaffRole)
+                    .Where(a => a.StaffID == user.StaffID)
+                    .ToListAsync();
+
+                var roles = await _userManager.GetRolesAsync(user);
+
+                bool isLocked =
+                    user.LockoutEnd.HasValue &&
+                    user.LockoutEnd.Value > DateTimeOffset.UtcNow;
+
+                string designation =
+                    assignments.Count == 1 &&
+                    assignments[0].StaffRole != null
+                        ? assignments[0].StaffRole.RoleName
+                        : assignments.Count == 0
+                            ? "Not Assigned"
+                            : "Multiple Assignments";
+
+                string accountStatus =
+                    staff?.Status != true
+                        ? "Inactive Staff"
+                        : isLocked
+                            ? "Locked"
+                            : "Active";
+
+                accountList.Add(new StaffAccountViewModel
+                {
+                    StaffID = user.StaffID ?? 0,
+                    StaffName = staff?.StaffName ?? "Unknown",
+                    Designation = designation,
+                    LoginRole = string.Join(", ", roles),
+                    AccountEmail = user.Email ?? "",
+                    MustChangePassword = user.MustChangePassword,
+                    IsAccountActive =
+                        staff?.Status == true && !isLocked,
+                    AccountStatus = accountStatus
+                });
+            }
+
+            return View(accountList);
+        }
+
         // GET: StaffAccount/Create
         [HttpGet]
         public async Task<IActionResult> Create()
@@ -47,12 +110,10 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return View(model);
             }
 
-            // Find selected active staff member
             var staff = await _context.CafeteriaStaff
                 .AsNoTracking()
                 .FirstOrDefaultAsync(s =>
-                    s.StaffID == model.StaffID &&
-                    s.Status);
+                    s.StaffID == model.StaffID && s.Status);
 
             if (staff == null)
             {
@@ -64,7 +125,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return View(model);
             }
 
-            // Prevent duplicate staff login account
             var existingAccount = await _context.Users
                 .AnyAsync(u => u.StaffID == model.StaffID);
 
@@ -78,25 +138,25 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return View(model);
             }
 
-            // Find the staff member's designation
-            var staffAssignment = await _context.StaffRoleAssignments
+            var assignments = await _context.StaffRoleAssignments
                 .AsNoTracking()
                 .Include(a => a.StaffRole)
-                .FirstOrDefaultAsync(a =>
-                    a.StaffID == model.StaffID);
+                .Where(a => a.StaffID == model.StaffID)
+                .ToListAsync();
 
-            if (staffAssignment?.StaffRole == null)
+            if (assignments.Count != 1 ||
+                assignments[0].StaffRole == null)
             {
                 ModelState.AddModelError(
                     "StaffID",
-                    "No staff designation is assigned to this staff member.");
+                    "Staff must have exactly one designation before account creation.");
 
                 await LoadAvailableStaff(model);
                 return View(model);
             }
 
-            // Map staff designation to Identity login role
-            var designation = staffAssignment.StaffRole.RoleName.Trim();
+            var designation =
+                assignments[0].StaffRole.RoleName.Trim();
 
             string? loginRole = designation switch
             {
@@ -114,15 +174,14 @@ namespace smart_corporate_cafeteria_management.Controllers
             {
                 ModelState.AddModelError(
                     "StaffID",
-                    "This staff designation is not eligible for a login account yet.");
+                    "This designation is not eligible for a login account.");
 
                 await LoadAvailableStaff(model);
                 return View(model);
             }
 
-            // Prevent duplicate email account
-            var existingEmail = await _userManager.FindByEmailAsync(
-                model.Email);
+            var existingEmail =
+                await _userManager.FindByEmailAsync(model.Email);
 
             if (existingEmail != null)
             {
@@ -134,18 +193,17 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return View(model);
             }
 
-            // Create Identity account
             var user = new ApplicationUser
             {
                 UserName = model.Email,
                 Email = model.Email,
                 EmailConfirmed = true,
-                StaffID = model.StaffID
+                StaffID = model.StaffID,
+                MustChangePassword = true
             };
 
-            var result = await _userManager.CreateAsync(
-                user,
-                model.Password);
+            var result =
+                await _userManager.CreateAsync(user, model.Password);
 
             if (!result.Succeeded)
             {
@@ -160,14 +218,11 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return View(model);
             }
 
-            // Assign login role according to designation
-            var roleResult = await _userManager.AddToRoleAsync(
-                user,
-                loginRole);
+            var roleResult =
+                await _userManager.AddToRoleAsync(user, loginRole);
 
             if (!roleResult.Succeeded)
             {
-                // Delete account if role assignment fails
                 await _userManager.DeleteAsync(user);
 
                 foreach (var error in roleResult.Errors)
@@ -182,29 +237,157 @@ namespace smart_corporate_cafeteria_management.Controllers
             }
 
             TempData["SuccessMessage"] =
-                $"{designation} login account created successfully with {loginRole} access.";
+                $"{designation} account created successfully. " +
+                $"Login Role: {loginRole}. " +
+                "Password change is required on first login.";
 
-            return RedirectToAction(nameof(Create));
+            return RedirectToAction(nameof(Index));
+        }
+
+        // GET: StaffAccount/ResetPassword
+        [HttpGet]
+        public async Task<IActionResult> ResetPassword(int staffId)
+        {
+            var user = await _userManager.Users
+                .FirstOrDefaultAsync(u => u.StaffID == staffId);
+
+            if (user == null)
+            {
+                TempData["ErrorMessage"] =
+                    "No login account was found for this staff member.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            var model = new StaffPasswordResetViewModel
+            {
+                UserId = user.Id
+            };
+
+            ViewBag.StaffName = await _context.CafeteriaStaff
+                .Where(s => s.StaffID == staffId)
+                .Select(s => s.StaffName)
+                .FirstOrDefaultAsync();
+
+            ViewBag.StaffEmail = user.Email;
+
+            return View(model);
+        }
+
+        // POST: StaffAccount/ResetPassword
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPassword(
+            StaffPasswordResetViewModel model)
+        {
+            if (!ModelState.IsValid)
+            {
+                var invalidUser =
+                    await _userManager.FindByIdAsync(model.UserId);
+
+                if (invalidUser == null || invalidUser.StaffID == null)
+                {
+                    return NotFound();
+                }
+
+                await LoadResetPasswordDetails(invalidUser);
+
+                return View(model);
+            }
+
+            var user =
+                await _userManager.FindByIdAsync(model.UserId);
+
+            if (user == null || user.StaffID == null)
+            {
+                return NotFound();
+            }
+
+            var token =
+                await _userManager.GeneratePasswordResetTokenAsync(user);
+
+            var result = await _userManager.ResetPasswordAsync(
+                user,
+                token,
+                model.NewPassword);
+
+            if (!result.Succeeded)
+            {
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError(
+                        string.Empty,
+                        error.Description);
+                }
+
+                await LoadResetPasswordDetails(user);
+
+                return View(model);
+            }
+
+            user.MustChangePassword = true;
+
+            var updateResult =
+                await _userManager.UpdateAsync(user);
+
+            if (!updateResult.Succeeded)
+            {
+                foreach (var error in updateResult.Errors)
+                {
+                    ModelState.AddModelError(
+                        string.Empty,
+                        error.Description);
+                }
+
+                await LoadResetPasswordDetails(user);
+
+                return View(model);
+            }
+
+            TempData["SuccessMessage"] =
+                "Staff password reset successfully. " +
+                "The staff member must change the temporary password at next login.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Load reset page information
+        private async Task LoadResetPasswordDetails(
+            ApplicationUser user)
+        {
+            ViewBag.StaffName = await _context.CafeteriaStaff
+                .Where(s => s.StaffID == user.StaffID)
+                .Select(s => s.StaffName)
+                .FirstOrDefaultAsync();
+
+            ViewBag.StaffEmail = user.Email;
         }
 
         // Load active staff members without login accounts
         private async Task LoadAvailableStaff(
             StaffAccountViewModel model)
         {
-            model.AvailableStaff = await _context.CafeteriaStaff
+            var availableStaff = await _context.CafeteriaStaff
                 .AsNoTracking()
                 .Where(s =>
                     s.Status &&
-                    !_context.Users.Any(u =>
-                        u.StaffID == s.StaffID))
+                    !_context.Users.Any(u => u.StaffID == s.StaffID))
                 .OrderBy(s => s.StaffName)
+                .Select(s => new
+                {
+                    s.StaffID,
+                    s.StaffName
+                })
+                .ToListAsync();
+
+            model.AvailableStaff = availableStaff
                 .Select(s => new SelectListItem
                 {
                     Value = s.StaffID.ToString(),
                     Text = s.StaffName +
                            " (ID: " + s.StaffID + ")"
                 })
-                .ToListAsync();
+                .ToList();
         }
     }
 }

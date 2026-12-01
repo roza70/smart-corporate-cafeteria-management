@@ -1,0 +1,166 @@
+﻿@model smart_corporate_cafeteria_management.Models.MealToken
+
+@{
+    ViewData["Title"] = "My Lunch Token";
+    var isNewToken = ViewBag.IsNewToken is bool value && value;
+}
+
+<style>
+    .token-card {
+        max-width: 550px;
+        border: none;
+        border-radius: 22px;
+        background: #ffffff;
+        overflow: hidden;
+    }
+
+    .token-heading {
+        color: #315b43;
+        font-weight: 800;
+    }
+
+    .token-number {
+        color: #315b43;
+        background: #eaf1e9;
+        padding: 15px;
+        border-radius: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .token-qr {
+        display: flex;
+        justify-content: center;
+        margin: 25px 0;
+    }
+
+    .celebration-message {
+        color: #b85c38;
+        font-weight: 700;
+    }
+
+    @@media print {
+        .no-print {
+            display: none !important;
+        }
+
+        body {
+            background: white !important;
+        }
+
+        .token-card {
+            box-shadow: none !important;
+        }
+    }
+</style>
+
+<div class="container py-5">
+
+    <div class="card token-card shadow-lg p-4 mx-auto text-center">
+
+        <h2 class="token-heading">
+            🎟️ Your Lunch Token
+        </h2>
+
+        @if (isNewToken)
+        {
+            <h5 class="celebration-message mt-2">
+                🎉 Yay! Your Lunch Token is Ready!
+            </h5>
+
+            <p class="text-muted">
+                Enjoy your lunch!
+            </p>
+        }
+        else
+        {
+            <p class="text-muted mt-2">
+                Here is your active lunch token.
+            </p>
+        }
+
+        <hr />
+
+        <h6 class="text-muted">Token Number</h6>
+
+        <h3 class="token-number fw-bold">
+            @Model.TokenNumber
+        </h3>
+
+        <p class="mb-1">
+            <strong>Date:</strong>
+            @Model.TokenDate.ToString("dd MMM yyyy")
+        </p>
+
+        <p>
+            <strong>Status:</strong>
+            <span class="badge bg-success">
+                @Model.Status
+            </span>
+        </p>
+
+        <div id="tokenQRCode" class="token-qr"></div>
+
+        <p class="text-muted small">
+            Please show this QR Code to cafeteria staff
+            when collecting your lunch.
+        </p>
+
+        <div class="d-grid gap-2 no-print">
+
+            <button onclick="window.print()"
+                    class="btn btn-primary">
+                <i class="bi bi-printer me-2"></i>
+                Print Token
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-outline-secondary">
+                Back
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            // Generate Employee Token QR Code
+            new QRCode(document.getElementById("tokenQRCode"), {
+                text: "@Model.TokenNumber",
+                width: 200,
+                height: 200,
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            // Celebrate only when a NEW token is generated
+            const isNewToken = @(isNewToken.ToString().ToLower());
+
+            if (isNewToken && typeof confetti === "function") {
+
+                confetti({
+                    particleCount: 120,
+                    spread: 85,
+                    origin: { y: 0.65 }
+                });
+
+                setTimeout(function() {
+                    confetti({
+                        particleCount: 70,
+                        spread: 110,
+                        origin: { y: 0.65 }
+                    });
+                }, 450);
+            }
+
+        });
+    </script>
+}

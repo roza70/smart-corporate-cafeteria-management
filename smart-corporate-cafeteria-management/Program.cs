@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using smart_corporate_cafeteria_management.Data;
 using smart_corporate_cafeteria_management.Models;
-using smart_corporate_cafeteria_management.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // MVC Services
@@ -18,17 +18,14 @@ builder.Services.AddDbContext<CafeteriaDbContext>(options =>
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
-        // Password requirements
         options.Password.RequiredLength = 8;
         options.Password.RequireDigit = true;
         options.Password.RequireUppercase = true;
         options.Password.RequireLowercase = true;
         options.Password.RequireNonAlphanumeric = true;
 
-        // User settings
         options.User.RequireUniqueEmail = true;
 
-        // Account lockout settings
         options.Lockout.MaxFailedAccessAttempts = 5;
         options.Lockout.DefaultLockoutTimeSpan =
             TimeSpan.FromMinutes(15);
@@ -46,8 +43,11 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 var app = builder.Build();
+
+// Seed Roles and Admin
 await IdentityRoleSeeder.SeedRolesAsync(app.Services);
 await IdentityAdminSeeder.SeedAdminAsync(app.Services);
+
 // HTTP Request Pipeline
 if (!app.Environment.IsDevelopment())
 {
@@ -61,11 +61,56 @@ app.UseRouting();
 
 app.UseAuthentication();
 
+// Global First Login Password Protection
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+    {
+        var path = context.Request.Path;
+
+        // Allow password change and logout
+        bool isAllowedPath =
+            path.StartsWithSegments(
+                "/Account/ChangePassword",
+                StringComparison.OrdinalIgnoreCase)
+            ||
+            path.StartsWithSegments(
+                "/Account/Logout",
+                StringComparison.OrdinalIgnoreCase);
+
+        // Allow CSS, JavaScript, images and other static assets
+        bool isStaticAsset =
+            System.IO.Path.HasExtension(
+                path.Value ?? string.Empty);
+
+        if (!isAllowedPath && !isStaticAsset)
+        {
+            var userManager = context.RequestServices
+                .GetRequiredService<UserManager<ApplicationUser>>();
+
+            var user = await userManager.GetUserAsync(
+                context.User);
+
+            if (user != null && user.MustChangePassword)
+            {
+                context.Response.Redirect(
+                    "/Account/ChangePassword");
+
+                return;
+            }
+        }
+    }
+
+    await next();
+});
+
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// Default Page: Public Landing Page
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Account}/{action=Login}/{id?}");
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

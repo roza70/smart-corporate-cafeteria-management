@@ -18,5 +18,8 @@ namespace smart_corporate_cafeteria_management.Models
         public DateTime GeneratedAt { get; set; }
 
         public DateTime? UsedAt { get; set; }
+
+        // Tracks whether the employee has received token celebration
+        public bool CelebrationShown { get; set; } = false;
     }
 }

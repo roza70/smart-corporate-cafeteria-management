@@ -41,11 +41,10 @@ namespace smart_corporate_cafeteria_management.Controllers
         public async Task<IActionResult> Create(
             EmployeeAccountViewModel model)
         {
+            await LoadAvailableEmployees(model);
+
             if (!ModelState.IsValid)
-            {
-                await LoadAvailableEmployees(model);
                 return View(model);
-            }
 
             // Find selected employee
             var employee = await _context.Employees
@@ -56,41 +55,37 @@ namespace smart_corporate_cafeteria_management.Controllers
             if (employee == null)
             {
                 ModelState.AddModelError(
-                    "EmployeeId",
+                    nameof(model.EmployeeId),
                     "Selected employee was not found.");
 
-                await LoadAvailableEmployees(model);
                 return View(model);
             }
 
-            // Check employee email
             if (string.IsNullOrWhiteSpace(employee.Email))
             {
                 ModelState.AddModelError(
                     string.Empty,
                     "This employee does not have an email address.");
 
-                await LoadAvailableEmployees(model);
                 return View(model);
             }
 
             var email = employee.Email.Trim();
 
-            // Prevent duplicate Employee account
+            // Check existing Employee account
             var existingEmployeeAccount = await _context.Users
                 .AnyAsync(u => u.EmployeeId == model.EmployeeId);
 
             if (existingEmployeeAccount)
             {
                 ModelState.AddModelError(
-                    "EmployeeId",
+                    nameof(model.EmployeeId),
                     "This employee already has a login account.");
 
-                await LoadAvailableEmployees(model);
                 return View(model);
             }
 
-            // Prevent duplicate email
+            // Check duplicate email
             var existingEmail = await _userManager
                 .FindByEmailAsync(email);
 
@@ -100,102 +95,81 @@ namespace smart_corporate_cafeteria_management.Controllers
                     string.Empty,
                     "An account with this email already exists.");
 
-                await LoadAvailableEmployees(model);
                 return View(model);
             }
 
-            // Create Identity account
-            var user = new ApplicationUser
-            {
-                UserName = email,
-                Email = email,
-                EmailConfirmed = true,
-                EmployeeId = model.EmployeeId
-            };
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
 
-            var result = await _userManager.CreateAsync(
-                user,
-                model.Password);
-
-            if (!result.Succeeded)
+            try
             {
-                foreach (var error in result.Errors)
+                // Create Identity Account
+                var user = new ApplicationUser
                 {
-                    ModelState.AddModelError(
-                        string.Empty,
-                        error.Description);
+                    UserName = email,
+                    Email = email,
+                    EmailConfirmed = true,
+                    EmployeeId = model.EmployeeId,
+
+                    // Force password change after first login
+                    MustChangePassword = true
+                };
+
+                var result = await _userManager.CreateAsync(
+                    user,
+                    model.Password);
+
+                if (!result.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+
+                    foreach (var error in result.Errors)
+                    {
+                        ModelState.AddModelError(
+                            nameof(model.Password),
+                            error.Description);
+                    }
+
+                    return View(model);
                 }
 
-                await LoadAvailableEmployees(model);
-                return View(model);
-            }
+                // Assign Employee Role
+                var roleResult = await _userManager.AddToRoleAsync(
+                    user,
+                    "Employee");
 
-            // Assign Employee role
-            var roleResult = await _userManager.AddToRoleAsync(
-                user,
-                "Employee");
-
-            if (!roleResult.Succeeded)
-            {
-                await _userManager.DeleteAsync(user);
-
-                foreach (var error in roleResult.Errors)
+                if (!roleResult.Succeeded)
                 {
-                    ModelState.AddModelError(
-                        string.Empty,
-                        error.Description);
+                    await transaction.RollbackAsync();
+
+                    foreach (var error in roleResult.Errors)
+                    {
+                        ModelState.AddModelError(
+                            string.Empty,
+                            error.Description);
+                    }
+
+                    return View(model);
                 }
 
-                await LoadAvailableEmployees(model);
-                return View(model);
-            }
+                await transaction.CommitAsync();
 
-            TempData["SuccessMessage"] =
-                $"Employee login account created successfully for {employee.EmployeeName}.";
-
-            return RedirectToAction(nameof(Create));
-        }
-
-        // POST: Reset Rahim's Password
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ResetRahimPassword()
-        {
-            var user = await _userManager.FindByEmailAsync(
-                "rahim@example.com");
-
-            if (user == null)
-            {
-                TempData["ErrorMessage"] =
-                    "Rahim's account was not found.";
+                TempData["SuccessMessage"] =
+                    $"Login account created successfully for {employee.EmployeeName}. " +
+                    "The employee must change the temporary password after first login.";
 
                 return RedirectToAction(nameof(Create));
             }
-
-            var token = await _userManager
-                .GeneratePasswordResetTokenAsync(user);
-
-            var result = await _userManager.ResetPasswordAsync(
-                user,
-                token,
-                "Rahim@12345");
-
-            if (result.Succeeded)
+            catch
             {
-                await _userManager.ResetAccessFailedCountAsync(user);
+                await transaction.RollbackAsync();
 
-                TempData["SuccessMessage"] =
-                    "Rahim's password has been reset successfully.";
-            }
-            else
-            {
-                TempData["ErrorMessage"] =
-                    string.Join(
-                        " | ",
-                        result.Errors.Select(e => e.Description));
-            }
+                ModelState.AddModelError(
+                    string.Empty,
+                    "An unexpected error occurred while creating the account.");
 
-            return RedirectToAction(nameof(Create));
+                return View(model);
+            }
         }
 
         // Load employees without login accounts

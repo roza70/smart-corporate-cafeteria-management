@@ -9,6 +9,12 @@
     int menuItemsCount = ViewBag.TodayMenuItemsCount ?? 0;
 
     bool menuAvailable = ViewBag.MenuAvailable ?? false;
+
+    // Meal Demand Information
+    bool demandPlanAvailable = ViewBag.DemandPlanAvailable ?? false;
+    int expectedMeals = ViewBag.ExpectedMeals ?? 0;
+    int remainingMeals = ViewBag.RemainingMeals ?? 0;
+    int extraMeals = ViewBag.ExtraMeals ?? 0;
 }
 
 <style>
@@ -149,6 +155,12 @@
         background: #FFF0E8;
         color: #A94730;
     }
+
+    .demand-description {
+        color: #8B817A;
+        font-size: 12px;
+        margin-bottom: 18px;
+    }
 </style>
 
 <div class="kitchen-page">
@@ -232,6 +244,136 @@
                 <p>Inventory Overview</p>
 
             </div>
+        </div>
+
+    </div>
+
+    <!-- TODAY'S MEAL DEMAND -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-12">
+
+            <div class="section-card">
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+
+                    <h5 class="section-title mb-0">
+                        <i class="bi bi-graph-up-arrow me-2"></i>
+                        Today's Meal Demand
+                    </h5>
+
+                    @if (demandPlanAvailable)
+                    {
+                        <span class="status-label status-available">
+                            Plan Available
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="status-label status-unavailable">
+                            Plan Not Set
+                        </span>
+                    }
+
+                </div>
+
+                <p class="demand-description">
+                    Expected meals compared with actual employee lunch collections.
+                </p>
+
+                @if (demandPlanAvailable)
+                {
+                    <div class="row g-3">
+
+                        <!-- EXPECTED MEALS -->
+                        <div class="col-md-6 col-xl-3">
+
+                            <div class="kitchen-card">
+
+                                <div class="kitchen-icon"
+                                     style="background:#E8EDFA;color:#5266A5;">
+                                    <i class="bi bi-bullseye"></i>
+                                </div>
+
+                                <h3>@expectedMeals</h3>
+                                <p>Expected Meals</p>
+
+                            </div>
+
+                        </div>
+
+                        <!-- ACTUAL COLLECTIONS -->
+                        <div class="col-md-6 col-xl-3">
+
+                            <div class="kitchen-card">
+
+                                <div class="kitchen-icon"
+                                     style="background:#E5F1E8;color:#386448;">
+                                    <i class="bi bi-check-circle"></i>
+                                </div>
+
+                                <h3>@todayCollections</h3>
+                                <p>Actual Collections</p>
+
+                            </div>
+
+                        </div>
+
+                        <!-- REMAINING MEALS -->
+                        <div class="col-md-6 col-xl-3">
+
+                            <div class="kitchen-card">
+
+                                <div class="kitchen-icon"
+                                     style="background:#FFF1D9;color:#A87924;">
+                                    <i class="bi bi-hourglass-split"></i>
+                                </div>
+
+                                <h3>@remainingMeals</h3>
+                                <p>Remaining Meals</p>
+
+                            </div>
+
+                        </div>
+
+                        <!-- EXTRA MEALS -->
+                        <div class="col-md-6 col-xl-3">
+
+                            <div class="kitchen-card">
+
+                                <div class="kitchen-icon"
+                                     style="background:#FCE8DC;color:#A94730;">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                </div>
+
+                                <h3>@extraMeals</h3>
+                                <p>Extra Meals</p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+
+                        <i class="bi bi-calendar2-plus fs-1 text-muted"></i>
+
+                        <h6 class="mt-3">
+                            Meal Demand Plan Not Available
+                        </h6>
+
+                        <p class="text-muted small mb-0">
+                            Please contact Admin to set today's expected meal quantity.
+                        </p>
+
+                    </div>
+                }
+
+            </div>
+
         </div>
 
     </div>

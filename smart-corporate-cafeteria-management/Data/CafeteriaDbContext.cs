@@ -36,6 +36,8 @@ namespace smart_corporate_cafeteria_management.Data
         public DbSet<MealCollection> MealCollections { get; set; }
         public DbSet<MealToken> MealTokens { get; set; }
 
+        public DbSet<DailyMealDemand> DailyMealDemands { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // Configure ASP.NET Core Identity tables
@@ -375,6 +377,27 @@ namespace smart_corporate_cafeteria_management.Data
                     .HasMaxLength(255)
                     .IsUnicode(false)
                     .IsRequired();
+            });
+            // Daily Meal Demand
+            modelBuilder.Entity<DailyMealDemand>(entity =>
+            {
+                entity.ToTable("DailyMealDemand");
+
+                entity.HasKey(e => e.DemandID);
+
+                entity.Property(e => e.DemandDate)
+                    .HasColumnType("date")
+                    .IsRequired();
+
+                entity.Property(e => e.ExpectedMeals)
+                    .IsRequired();
+
+                entity.Property(e => e.CreatedAt)
+                    .IsRequired();
+
+                entity.HasIndex(e => e.DemandDate)
+                    .IsUnique()
+                    .HasDatabaseName("UQ_DailyMealDemand_DemandDate");
             });
         }
     }

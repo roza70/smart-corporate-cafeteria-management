@@ -72,6 +72,16 @@
         <h2 class="meal-page-heading">
             🍽️ Meal Collection Management
         </h2>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+            <a asp-controller="MealCollection"
+               asp-action="History"
+               class="btn btn-outline-success">
+                <i class="bi bi-clock-history me-2"></i>
+                View Collection History
+            </a>
+
+        </div>
 
         <p class="text-muted">
             @if (isAdmin)

@@ -22,6 +22,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             var today = DateTime.Today;
             var tomorrow = today.AddDays(1);
 
+            // Today's Published Menu
             var todayMenu = await _context.DailyMenus
                 .AsNoTracking()
                 .Include(m => m.DailyMenuItems)
@@ -36,22 +37,46 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .Select(mi => mi.FoodItem!.FoodName)
                 .ToList() ?? new List<string>();
 
+            // Total Recipes
             var totalRecipes = await _context.Recipes
                 .AsNoTracking()
                 .CountAsync();
 
+            // Today's Approved Meal Collections
             var todayCollections = await _context.MealCollections
                 .AsNoTracking()
                 .CountAsync(mc =>
                     mc.CollectionDate >= today &&
-                    mc.CollectionDate < tomorrow);
+                    mc.CollectionDate < tomorrow &&
+                    mc.Status == "Approved");
 
+            // Today's Meal Demand Plan
+            var todayDemand = await _context.DailyMealDemands
+                .AsNoTracking()
+                .FirstOrDefaultAsync(d => d.DemandDate == today);
+
+            int expectedMeals = todayDemand?.ExpectedMeals ?? 0;
+
+            // Calculate Remaining and Extra Meals
+            int remainingMeals = Math.Max(
+                expectedMeals - todayCollections, 0);
+
+            int extraMeals = Math.Max(
+                todayCollections - expectedMeals, 0);
+
+            // Existing Dashboard Data
             ViewBag.TodayMenu = todayMenu;
             ViewBag.TodayMenuItems = todayMenuItems;
             ViewBag.TodayMenuItemsCount = todayMenuItems.Count;
             ViewBag.TotalRecipes = totalRecipes;
             ViewBag.TodayCollections = todayCollections;
             ViewBag.MenuAvailable = todayMenu != null;
+
+            // Meal Demand Data
+            ViewBag.DemandPlanAvailable = todayDemand != null;
+            ViewBag.ExpectedMeals = expectedMeals;
+            ViewBag.RemainingMeals = remainingMeals;
+            ViewBag.ExtraMeals = extraMeals;
 
             return View();
         }

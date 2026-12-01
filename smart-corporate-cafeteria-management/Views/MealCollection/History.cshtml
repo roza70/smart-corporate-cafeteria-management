@@ -1,0 +1,255 @@
+﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.MealCollection>
+
+@{
+    ViewData["Title"] = "Meal Collection History";
+
+    var history = Model?.ToList() ?? new List<smart_corporate_cafeteria_management.Models.MealCollection>();
+
+    var approvedCount = history.Count(m => m.Status == "Approved");
+}
+
+<div class="container-fluid py-4">
+
+    <!-- PAGE HEADER -->
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="bi bi-clock-history me-2"></i>
+                Meal Collection History
+            </h2>
+
+            <p class="text-muted mb-0">
+                View and search previous employee lunch collection records.
+            </p>
+        </div>
+
+        <a asp-controller="MealCollection"
+           asp-action="Index"
+           class="btn btn-outline-primary">
+            <i class="bi bi-arrow-left me-2"></i>
+            Back to Meal Collection
+        </a>
+
+    </div>
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted mb-2">
+                        Total Collection Records
+                    </div>
+
+                    <h3 class="fw-bold mb-0">
+                        @history.Count
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="text-muted mb-2">
+                        Approved Collections
+                    </div>
+
+                    <h3 class="fw-bold text-success mb-0">
+                        @approvedCount
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SEARCH AND FILTER -->
+
+    <div class="card border-0 shadow-sm mb-4">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-funnel me-2"></i>
+                Search & Filter History
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <form asp-controller="MealCollection"
+                  asp-action="History"
+                  method="get">
+
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">
+                            Start Date
+                        </label>
+
+                        <input type="date"
+                               name="startDate"
+                               class="form-control"
+                               value="@ViewBag.StartDate" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">
+                            End Date
+                        </label>
+
+                        <input type="date"
+                               name="endDate"
+                               class="form-control"
+                               value="@ViewBag.EndDate" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">
+                            Employee Name / ID
+                        </label>
+
+                        <input type="text"
+                               name="search"
+                               class="form-control"
+                               placeholder="Search employee..."
+                               value="@ViewBag.Search" />
+                    </div>
+
+                    <div class="col-md-2 d-flex gap-2">
+
+                        <button type="submit"
+                                class="btn btn-primary flex-fill">
+                            <i class="bi bi-search"></i>
+                            Search
+                        </button>
+
+                        <a asp-controller="MealCollection"
+                           asp-action="History"
+                           class="btn btn-outline-secondary"
+                           title="Clear filters">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- HISTORY TABLE -->
+
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+            <h5 class="fw-bold mb-0">
+                Collection Records
+            </h5>
+
+            <span class="badge rounded-pill bg-primary">
+                @history.Count Records
+            </span>
+
+        </div>
+
+        <div class="card-body">
+
+            @if (history.Any())
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Collection ID</th>
+                                <th>Employee ID</th>
+                                <th>Employee Name</th>
+                                <th>Collection Date</th>
+                                <th>Collection Time</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var item in history)
+                            {
+                                <tr>
+
+                                    <td class="fw-semibold">
+                                        #@item.CollectionID
+                                    </td>
+
+                                    <td>
+                                        @(item.Employee?.EmployeeId.ToString() ?? "N/A")
+                                    </td>
+
+                                    <td class="fw-semibold">
+                                        @(item.Employee?.EmployeeName ?? "Unknown Employee")
+                                    </td>
+
+                                    <td>
+                                        @item.CollectionDate.ToString("dd MMM yyyy")
+                                    </td>
+
+                                    <td>
+                                        @DateTime.Today.Add(item.CollectionTime).ToString("hh:mm tt")
+                                    </td>
+
+                                    <td>
+                                        @if (item.Status == "Approved")
+                                        {
+                                            <span class="badge bg-success">
+                                                Approved
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">
+                                                @item.Status
+                                            </span>
+                                        }
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+            else
+            {
+                <div class="text-center py-5">
+
+                    <i class="bi bi-inbox display-3 text-muted"></i>
+
+                    <h5 class="fw-bold mt-3">
+                        No Collection Records Found
+                    </h5>
+
+                    <p class="text-muted mb-0">
+                        No meal collection records match your search criteria.
+                    </p>
+
+                </div>
+            }
+
+        </div>
+
+    </div>
+
+</div>

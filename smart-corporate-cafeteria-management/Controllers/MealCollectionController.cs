@@ -19,7 +19,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // =====================================
-        // DISPLAY MEAL COLLECTION PAGE
+        // DISPLAY TODAY'S MEAL COLLECTION PAGE
         // =====================================
 
         [HttpGet]
@@ -71,7 +71,7 @@ namespace smart_corporate_cafeteria_management.Controllers
 
                 await _context.SaveChangesAsync();
 
-                return RedirectToAction("Index");
+                return RedirectToAction(nameof(Index));
             }
 
             // Find employees who already have today's token
@@ -116,7 +116,7 @@ namespace smart_corporate_cafeteria_management.Controllers
 
                 await _context.SaveChangesAsync();
 
-                return RedirectToAction("Index");
+                return RedirectToAction(nameof(Index));
             }
 
             _context.MealTokens.AddRange(newTokens);
@@ -138,7 +138,7 @@ namespace smart_corporate_cafeteria_management.Controllers
                 TempData["Status"] = "Rejected";
             }
 
-            return RedirectToAction("Index");
+            return RedirectToAction(nameof(Index));
         }
 
         // =====================================
@@ -154,7 +154,7 @@ namespace smart_corporate_cafeteria_management.Controllers
                 TempData["Message"] = "Please enter a token number!";
                 TempData["Status"] = "Rejected";
 
-                return RedirectToAction("Index");
+                return RedirectToAction(nameof(Index));
             }
 
             var today = DateTime.Today;
@@ -182,7 +182,7 @@ namespace smart_corporate_cafeteria_management.Controllers
 
                     TempData["Status"] = "Rejected";
 
-                    return RedirectToAction("Index");
+                    return RedirectToAction(nameof(Index));
                 }
 
                 // Check whether employee already collected lunch
@@ -200,7 +200,7 @@ namespace smart_corporate_cafeteria_management.Controllers
 
                     TempData["Status"] = "Rejected";
 
-                    return RedirectToAction("Index");
+                    return RedirectToAction(nameof(Index));
                 }
 
                 // Mark token as used
@@ -237,7 +237,63 @@ namespace smart_corporate_cafeteria_management.Controllers
                 TempData["Status"] = "Rejected";
             }
 
-            return RedirectToAction("Index");
+            return RedirectToAction(nameof(Index));
+        }
+
+        // =====================================
+        // MEAL COLLECTION HISTORY
+        // =====================================
+
+        [HttpGet]
+        public async Task<IActionResult> History(
+            DateTime? startDate,
+            DateTime? endDate,
+            string? search)
+        {
+            var query = _context.MealCollections
+                .AsNoTracking()
+                .Include(m => m.Employee)
+                .AsQueryable();
+
+            // Filter by starting date
+            if (startDate.HasValue)
+            {
+                query = query.Where(m =>
+                    m.CollectionDate >= startDate.Value.Date);
+            }
+
+            // Filter by ending date (inclusive)
+            if (endDate.HasValue)
+            {
+                var exclusiveEndDate =
+                    endDate.Value.Date.AddDays(1);
+
+                query = query.Where(m =>
+                    m.CollectionDate < exclusiveEndDate);
+            }
+
+            // Search by employee name or employee ID
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                search = search.Trim();
+
+                query = query.Where(m =>
+                    m.Employee != null &&
+                    (m.Employee.EmployeeName.Contains(search) ||
+                     m.Employee.EmployeeId.ToString().Contains(search)));
+            }
+
+            // Get filtered collection history
+            var history = await query
+                .OrderByDescending(m => m.CollectionDate)
+                .ThenByDescending(m => m.CollectionTime)
+                .ToListAsync();
+
+            ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
+            ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
+            ViewBag.Search = search;
+
+            return View(history);
         }
     }
 }

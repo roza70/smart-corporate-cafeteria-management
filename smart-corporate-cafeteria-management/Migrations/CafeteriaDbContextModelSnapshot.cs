@@ -297,6 +297,35 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.ToTable("CafeteriaStaff", (string)null);
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.DailyMealDemand", b =>
+                {
+                    b.Property<int>("DemandID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DemandID"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DemandDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ExpectedMeals")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("DemandID");
+
+                    b.HasIndex("DemandDate")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_DailyMealDemand_DemandDate");
+
+                    b.ToTable("DailyMealDemand", (string)null);
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.DailyMenu", b =>
                 {
                     b.Property<int>("MenuID")

@@ -609,6 +609,33 @@
                         Meal Collection
                     </a>
 
+                    <a asp-controller="MealCollection"
+                       asp-action="History"
+                       class="sidebar-link @(currentController == "MealCollection" && currentAction == "History" ? "active" : "")">
+                        <i class="bi bi-clock-history"></i>
+                        Meal Collection History
+                    </a>
+
+                    <a asp-controller="DailyMealDemand"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "DailyMealDemand" ? "active" : "")">
+                        <i class="bi bi-calendar-check"></i>
+                        Daily Meal Demand
+                    </a>
+                    <a asp-controller="DailyMealDemand"
+                       asp-action="DailyReport"
+                       class="sidebar-link @(currentController == "DailyMealDemand" && currentAction == "DailyReport" ? "active" : "")">
+                        <i class="bi bi-calendar-day"></i>
+                        Daily Demand Report
+                    </a>
+
+                    <a asp-controller="DailyMealDemand"
+                       asp-action="WeeklyReport"
+                       class="sidebar-link @(currentController == "DailyMealDemand" && currentAction == "WeeklyReport" ? "active" : "")">
+                        <i class="bi bi-calendar-week"></i>
+                        Weekly Demand Report
+                    </a>
+
                     <span class="sidebar-link disabled">
                         <i class="bi bi-box-seam"></i>
                         Inventory

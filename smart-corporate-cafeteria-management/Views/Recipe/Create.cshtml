@@ -1,0 +1,406 @@
+﻿@model smart_corporate_cafeteria_management.ViewModels.RecipeFormViewModel
+
+@{
+    ViewData["Title"] = "Create Recipe";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h2>Create New Recipe</h2>
+        <p class="text-muted">
+            Add recipe information and required ingredients.
+        </p>
+    </div>
+
+    <form asp-action="Create" method="post">
+
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="ModelOnly"
+             class="alert alert-danger"></div>
+
+        <!-- Recipe Information -->
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header">
+                <h5 class="mb-0">Recipe Information</h5>
+            </div>
+
+            <div class="card-body">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label asp-for="RecipeName" class="form-label">
+                            Recipe Name
+                        </label>
+
+                        <input asp-for="RecipeName"
+                               class="form-control"
+                               placeholder="Enter recipe name" />
+
+                        <span asp-validation-for="RecipeName"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="Description" class="form-label">
+                            Description
+                        </label>
+
+                        <input asp-for="Description"
+                               class="form-control"
+                               placeholder="Enter recipe description" />
+
+                        <span asp-validation-for="Description"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="ServingSize" class="form-label">
+                            Serving Size
+                        </label>
+
+                        <input asp-for="ServingSize"
+                               type="number"
+                               min="1"
+                               class="form-control" />
+
+                        <span asp-validation-for="ServingSize"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="PreparationTimeMinutes"
+                               class="form-label">
+                            Preparation Time (Minutes)
+                        </label>
+
+                        <input asp-for="PreparationTimeMinutes"
+                               type="number"
+                               min="0"
+                               class="form-control" />
+
+                        <span asp-validation-for="PreparationTimeMinutes"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label asp-for="CookingTimeMinutes"
+                               class="form-label">
+                            Cooking Time (Minutes)
+                        </label>
+
+                        <input asp-for="CookingTimeMinutes"
+                               type="number"
+                               min="0"
+                               class="form-control" />
+
+                        <span asp-validation-for="CookingTimeMinutes"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="PreparationInstructions"
+                               class="form-label">
+                            Preparation Instructions
+                        </label>
+
+                        <textarea asp-for="PreparationInstructions"
+                                  class="form-control"
+                                  rows="5"
+                                  placeholder="Write preparation steps..."></textarea>
+
+                        <span asp-validation-for="PreparationInstructions"
+                              class="text-danger"></span>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Recipe Ingredients -->
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-header d-flex justify-content-between align-items-center">
+
+                <h5 class="mb-0">Recipe Ingredients</h5>
+
+                <button type="button"
+                        id="addIngredient"
+                        class="btn btn-sm btn-success">
+                    + Add Ingredient
+                </button>
+
+            </div>
+
+            <div class="card-body">
+
+                <div class="text-danger mb-3"
+                     asp-validation-for="RecipeIngredients"></div>
+
+                <div id="ingredientContainer">
+
+                    @for (int i = 0; i < Model.RecipeIngredients.Count; i++)
+                    {
+                        <div class="row g-2 mb-3 ingredient-row">
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    Ingredient
+                                </label>
+
+                                <select name="RecipeIngredients[@i].IngredientId"
+                                        class="form-select ingredient-select"
+                                        required>
+
+                                    <option value="">
+                                        Select Ingredient
+                                    </option>
+
+                                    @foreach (var ingredient in Model.AvailableIngredients)
+                                    {
+                                        <option value="@ingredient.Value"
+                                                data-unit="@ingredient.Text.Split('(').Last().TrimEnd(')')"
+                                                selected="@(ingredient.Value == Model.RecipeIngredients[i].IngredientId.ToString())">
+                                            @ingredient.Text
+                                        </option>
+                                    }
+
+                                </select>
+
+                            </div>
+
+                            <div class="col-md-3">
+
+                                <label class="form-label">
+                                    Quantity
+                                </label>
+
+                                <input type="number"
+                                       name="RecipeIngredients[@i].Quantity"
+                                       value="@Model.RecipeIngredients[i].Quantity"
+                                       class="form-control ingredient-quantity"
+                                       min="0.001"
+                                       step="0.001"
+                                       required />
+
+                            </div>
+
+                            <div class="col-md-2">
+
+                                <label class="form-label">
+                                    Unit
+                                </label>
+
+                                <input type="text"
+                                       class="form-control ingredient-unit"
+                                       value="@Model.RecipeIngredients[i].Unit"
+                                       readonly />
+
+                            </div>
+
+                            <div class="col-md-1 d-flex align-items-end">
+
+                                <button type="button"
+                                        class="btn btn-danger remove-ingredient">
+                                    X
+                                </button>
+
+                            </div>
+
+                        </div>
+                    }
+
+                </div>
+
+                <p class="text-muted small mb-0">
+                    Select ingredients and enter their quantities.
+                    Unit is automatically taken from Ingredient Management.
+                </p>
+
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="d-flex gap-2">
+
+            <button type="submit" class="btn btn-primary">
+                Save Recipe
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-outline-secondary">
+                Cancel
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        const container =
+            document.getElementById("ingredientContainer");
+
+        // Ingredient options with their units
+        const ingredientOptions = `
+                    @foreach (var ingredient in Model.AvailableIngredients)
+                    {
+                            <option value="@ingredient.Value"
+                    data-unit="@ingredient.Text.Split('(').Last().TrimEnd(')')">
+                                    @ingredient.Text
+                            </option>
+                    }
+                `;
+
+        // Update indexes for model binding
+        function updateIngredientIndexes() {
+
+            container.querySelectorAll(".ingredient-row")
+                .forEach((row, index) => {
+
+                    row.querySelector(".ingredient-select").name =
+                        `RecipeIngredients[${index}].IngredientId`;
+
+                    row.querySelector(".ingredient-quantity").name =
+                        `RecipeIngredients[${index}].Quantity`;
+
+                });
+
+        }
+
+        // Automatically display selected ingredient unit
+        function updateUnit(select) {
+
+            const row = select.closest(".ingredient-row");
+
+            const selectedOption =
+                select.options[select.selectedIndex];
+
+            const unitInput =
+                row.querySelector(".ingredient-unit");
+
+            unitInput.value = selectedOption.dataset.unit || "";
+
+        }
+
+        // Add a new ingredient row
+        document.getElementById("addIngredient")
+            .addEventListener("click", function() {
+
+                const row = document.createElement("div");
+
+                row.className = "row g-2 mb-3 ingredient-row";
+
+                row.innerHTML = `
+
+                            <div class="col-md-6">
+
+                                <label class="form-label">
+                                    Ingredient
+                                </label>
+
+                                <select class="form-select ingredient-select"
+                                        required>
+
+                                    <option value="">
+                                        Select Ingredient
+                                    </option>
+
+                                    ${ingredientOptions}
+
+                                </select>
+
+                            </div>
+
+                            <div class="col-md-3">
+
+                                <label class="form-label">
+                                    Quantity
+                                </label>
+
+                                <input type="number"
+                                       class="form-control ingredient-quantity"
+                                       min="0.001"
+                                       step="0.001"
+                                       required />
+
+                            </div>
+
+                            <div class="col-md-2">
+
+                                <label class="form-label">
+                                    Unit
+                                </label>
+
+                                <input type="text"
+                                       class="form-control ingredient-unit"
+                                       readonly />
+
+                            </div>
+
+                            <div class="col-md-1 d-flex align-items-end">
+
+                                <button type="button"
+                                        class="btn btn-danger remove-ingredient">
+                                    X
+                                </button>
+
+                            </div>
+
+                        `;
+
+                container.appendChild(row);
+
+                updateIngredientIndexes();
+
+            });
+
+        // Remove an ingredient row
+        container.addEventListener("click", function(event) {
+
+            if (event.target.classList.contains("remove-ingredient")) {
+
+                event.target
+                    .closest(".ingredient-row")
+                    .remove();
+
+                updateIngredientIndexes();
+
+            }
+
+        });
+
+        // Update unit when ingredient changes
+        container.addEventListener("change", function(event) {
+
+            if (event.target.classList.contains("ingredient-select")) {
+
+                updateUnit(event.target);
+
+            }
+
+        });
+
+        // Initialize existing rows
+        updateIngredientIndexes();
+
+        container.querySelectorAll(".ingredient-select")
+            .forEach(select => {
+
+                updateUnit(select);
+
+            });
+
+    </script>
+}

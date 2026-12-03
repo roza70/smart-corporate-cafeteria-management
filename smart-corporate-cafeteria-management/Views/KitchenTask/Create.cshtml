@@ -1,0 +1,124 @@
+﻿@model smart_corporate_cafeteria_management.Models.KitchenTask
+
+@{
+    ViewData["Title"] = "Create Kitchen Task";
+}
+
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h4 class="mb-0">Create Kitchen Task</h4>
+        </div>
+
+        <div class="card-body">
+
+            <form asp-controller="KitchenTask"
+                  asp-action="Create"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="TaskTitle"
+                           class="form-label">
+                        Task Title
+                    </label>
+
+                    <input asp-for="TaskTitle"
+                           class="form-control"
+                           placeholder="Enter task title" />
+
+                    <span asp-validation-for="TaskTitle"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description"
+                           class="form-label">
+                        Task Description
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="4"
+                              placeholder="Describe the kitchen task">
+                    </textarea>
+
+                    <span asp-validation-for="Description"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="TaskDate"
+                           class="form-label">
+                        Task Date
+                    </label>
+
+                    <input asp-for="TaskDate"
+                           type="date"
+                           class="form-control"
+                           value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+
+                    <span asp-validation-for="TaskDate"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="AssignedToStaffID"
+                           class="form-label">
+                        Assign To
+                    </label>
+
+                    <select asp-for="AssignedToStaffID"
+                            asp-items="ViewBag.AssignableStaff"
+                            class="form-select">
+                        <option value="">-- Select Kitchen Staff --</option>
+                    </select>
+
+                    <span asp-validation-for="AssignedToStaffID"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Priority"
+                           class="form-label">
+                        Priority
+                    </label>
+
+                    <select asp-for="Priority"
+                            class="form-select">
+                        <option value="Low">Low</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="High">High</option>
+                    </select>
+
+                    <span asp-validation-for="Priority"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Assign Task
+                    </button>
+
+                    <a asp-controller="KitchenTask"
+                       asp-action="Index"
+                       class="btn btn-secondary">
+                        Cancel
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

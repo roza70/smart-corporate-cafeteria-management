@@ -1,0 +1,91 @@
+﻿@model smart_corporate_cafeteria_management.Models.Recipe
+
+@{
+    ViewData["Title"] = "Delete Recipe";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="mb-4">
+        <h2>Delete Recipe</h2>
+        <p class="text-muted">
+            Review the recipe before permanently deleting it.
+        </p>
+    </div>
+
+    <div class="card shadow-sm border-danger">
+
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0">Delete Confirmation</h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="alert alert-warning">
+                <strong>Warning!</strong>
+                Are you sure you want to delete this recipe?
+                This action cannot be undone.
+            </div>
+
+            <h4>@Model.RecipeName</h4>
+
+            <p class="text-muted">
+                @Model.Description
+            </p>
+
+            <hr />
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    <strong>Serving Size:</strong>
+                    <p>@Model.ServingSize persons</p>
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Preparation Time:</strong>
+                    <p>@Model.PreparationTimeMinutes minutes</p>
+                </div>
+
+                <div class="col-md-4">
+                    <strong>Cooking Time:</strong>
+                    <p>@Model.CookingTimeMinutes minutes</p>
+                </div>
+
+            </div>
+
+            <hr />
+
+            <h5>Preparation Instructions</h5>
+
+            <p style="white-space: pre-line;">
+                @Model.PreparationInstructions
+            </p>
+
+        </div>
+
+        <div class="card-footer">
+
+            <form asp-action="Delete"
+                  asp-route-id="@Model.RecipeId"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <button type="submit"
+                        class="btn btn-danger">
+                    Yes, Delete Recipe
+                </button>
+
+                <a asp-action="Index"
+                   class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>

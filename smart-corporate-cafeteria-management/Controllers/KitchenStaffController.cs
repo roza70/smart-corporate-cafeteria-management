@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 using smart_corporate_cafeteria_management.Data;
 
 namespace smart_corporate_cafeteria_management.Controllers
@@ -57,7 +58,6 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             int expectedMeals = todayDemand?.ExpectedMeals ?? 0;
 
-            // Calculate Remaining and Extra Meals
             int remainingMeals = Math.Max(
                 expectedMeals - todayCollections, 0);
 
@@ -72,17 +72,101 @@ namespace smart_corporate_cafeteria_management.Controllers
             ViewBag.TodayCollections = todayCollections;
             ViewBag.MenuAvailable = todayMenu != null;
 
-            // Meal Demand Data
             ViewBag.DemandPlanAvailable = todayDemand != null;
             ViewBag.ExpectedMeals = expectedMeals;
             ViewBag.RemainingMeals = remainingMeals;
             ViewBag.ExtraMeals = extraMeals;
 
+            // -----------------------------------------
+            // KITCHEN TASK MANAGEMENT DASHBOARD DATA
+            // -----------------------------------------
+
+            var taskQuery = _context.KitchenTasks
+                .AsNoTracking()
+                .Include(t => t.AssignedToStaff)
+                .AsQueryable();
+
+            // Admin can view all kitchen tasks
+            if (!User.IsInRole("Admin"))
+            {
+                var userId = User.FindFirstValue(
+                    ClaimTypes.NameIdentifier);
+
+                if (string.IsNullOrEmpty(userId))
+                    return Forbid();
+
+                var currentUser = await _context.Users
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Id == userId);
+
+                if (currentUser?.StaffID == null)
+                    return Forbid();
+
+                int staffId = currentUser.StaffID.Value;
+
+                // Check active staff profile
+                bool isActiveStaff = await _context.CafeteriaStaff
+                    .AnyAsync(s =>
+                        s.StaffID == staffId &&
+                        s.Status);
+
+                if (!isActiveStaff)
+                    return Forbid();
+
+                // Check Cafeteria Manager designation
+                bool isManager = await _context.StaffRoleAssignments
+                    .Join(
+                        _context.StaffRoles,
+                        assignment => assignment.RoleID,
+                        role => role.RoleID,
+                        (assignment, role) => new
+                        {
+                            assignment.StaffID,
+                            role.RoleName
+                        })
+                    .AnyAsync(x =>
+                        x.StaffID == staffId &&
+                        x.RoleName == "Cafeteria Manager");
+
+                // Non-managers can view their own tasks only
+                if (!isManager)
+                {
+                    taskQuery = taskQuery.Where(t =>
+                        t.AssignedToStaffID == staffId);
+                }
+            }
+
+            // Get tasks visible to the current user
+            var visibleTasks = await taskQuery
+                .OrderByDescending(t => t.TaskDate)
+                .ThenByDescending(t => t.CreatedAt)
+                .ToListAsync();
+
+            // Task Summary Counts
+            ViewBag.TotalAssignedTasks = visibleTasks.Count;
+
+            ViewBag.PendingTasks = visibleTasks.Count(t =>
+                t.Status == "Pending");
+
+            ViewBag.InProgressTasks = visibleTasks.Count(t =>
+                t.Status == "In Progress");
+
+            ViewBag.CompletedTasks = visibleTasks.Count(t =>
+                t.Status == "Completed");
+
+            // Today's Kitchen Tasks
+            var todayKitchenTasks = visibleTasks
+                .Where(t => t.TaskDate.Date == today)
+                .OrderBy(t => t.Priority == "High" ? 0 :
+                              t.Priority == "Medium" ? 1 : 2)
+                .ToList();
+
+            ViewBag.TodayKitchenTasks = todayKitchenTasks;
+
             return View();
         }
 
-        // GET: KitchenStaff/PublishedMenus
-        // Kitchen Staff can view published menus only
+        // Published Daily Menus
         [Authorize(Roles = "Admin,Kitchen Staff")]
         public async Task<IActionResult> PublishedMenus()
         {

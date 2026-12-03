@@ -1,0 +1,448 @@
+﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.KitchenTask>
+
+@{
+    ViewData["Title"] = "Kitchen Task Management";
+
+    bool canUpdateStatus =
+        ViewBag.CanUpdateTaskStatus != null &&
+        (bool)ViewBag.CanUpdateTaskStatus;
+
+    bool canAssignTasks =
+        ViewBag.CanAssignKitchenTasks != null &&
+        (bool)ViewBag.CanAssignKitchenTasks;
+}
+
+<style>
+    .task-page {
+        color: #293B30;
+    }
+
+    .task-card {
+        background: #fff;
+        border: 1px solid #EEE8E2;
+        border-radius: 14px;
+        padding: 24px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.025);
+    }
+
+    .task-heading {
+        font-size: 23px;
+        font-weight: 700;
+        color: #293B30;
+    }
+
+    .task-description {
+        color: #8B817A;
+        font-size: 13px;
+    }
+
+    .task-table th {
+        color: #8B817A;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .task-table td {
+        font-size: 13px;
+        vertical-align: middle;
+    }
+
+    .priority-badge,
+    .status-badge {
+        display: inline-block;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .priority-high {
+        background: #FCE8DC;
+        color: #A94730;
+    }
+
+    .priority-medium {
+        background: #FFF1D9;
+        color: #A87924;
+    }
+
+    .priority-low {
+        background: #E5F1E8;
+        color: #386448;
+    }
+
+    .status-pending {
+        background: #FFF1D9;
+        color: #A87924;
+    }
+
+    .status-progress {
+        background: #E8EDFA;
+        color: #5266A5;
+    }
+
+    .status-completed {
+        background: #E5F1E8;
+        color: #386448;
+    }
+
+    .empty-state {
+        padding: 45px 15px;
+        text-align: center;
+        color: #8B817A;
+    }
+
+        .empty-state i {
+            font-size: 42px;
+            color: #A94730;
+        }
+
+    .action-form {
+        display: inline-block;
+        margin: 2px;
+    }
+
+    .no-action {
+        color: #8B817A;
+        font-size: 12px;
+    }
+</style>
+
+<div class="task-page">
+
+    <!-- PAGE HEADER -->
+    <div class="d-flex justify-content-between align-items-center
+        flex-wrap gap-3 mb-4">
+
+        <div>
+            <h2 class="task-heading mb-1">
+                <i class="bi bi-clipboard-check me-2"></i>
+                Kitchen Task Management
+            </h2>
+
+            <p class="task-description mb-0">
+                View assigned kitchen tasks and monitor food preparation progress.
+            </p>
+        </div>
+
+        @if (canAssignTasks)
+        {
+            <a asp-controller="KitchenTask"
+               asp-action="Create"
+               class="btn btn-success">
+
+                <i class="bi bi-plus-circle me-1"></i>
+                Assign New Task
+            </a>
+        }
+
+    </div>
+
+    <!-- SUCCESS MESSAGE -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show"
+             role="alert">
+
+            <i class="bi bi-check-circle me-2"></i>
+            @TempData["SuccessMessage"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    }
+
+    <!-- ERROR MESSAGE -->
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show"
+             role="alert">
+
+            <i class="bi bi-exclamation-circle me-2"></i>
+            @TempData["ErrorMessage"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    }
+
+    <!-- TASK TABLE -->
+    <div class="task-card">
+
+        <div class="d-flex justify-content-between
+            align-items-center flex-wrap gap-2 mb-3">
+
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-list-task me-2"></i>
+                Kitchen Task List
+            </h5>
+
+            <span class="text-muted small">
+                Total Tasks: @Model.Count()
+            </span>
+
+        </div>
+
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+
+                <table class="table table-hover task-table">
+
+                    <thead>
+                        <tr>
+                            <th>Task ID</th>
+                            <th>Task Title / Description</th>
+                            <th>Assigned To</th>
+                            <th>Task Date</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var task in Model)
+                        {
+                            <tr>
+
+                                <!-- TASK ID -->
+                                <td>
+                                    <strong>#@task.TaskID</strong>
+                                </td>
+
+                                <!-- TASK TITLE -->
+                                <td>
+                                    <strong>@task.TaskTitle</strong>
+
+                                    @if (!string.IsNullOrWhiteSpace(task.Description))
+                                    {
+                                        <br />
+                                        <small class="text-muted">
+                                            @task.Description
+                                        </small>
+                                    }
+                                </td>
+
+                                <!-- ASSIGNED STAFF -->
+                                <td>
+                                    @(task.AssignedToStaff?.StaffName ?? "Not Assigned")
+                                </td>
+
+                                <!-- TASK DATE -->
+                                <td>
+                                    @task.TaskDate.ToString("dd MMM yyyy")
+                                </td>
+
+                                <!-- PRIORITY -->
+                                <td>
+                                    @if (task.Priority == "High")
+                                    {
+                                        <span class="priority-badge priority-high">
+                                            <i class="bi bi-exclamation-circle me-1"></i>
+                                            High
+                                        </span>
+                                    }
+                                    else if (task.Priority == "Medium")
+                                    {
+                                        <span class="priority-badge priority-medium">
+                                            <i class="bi bi-dash-circle me-1"></i>
+                                            Medium
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="priority-badge priority-low">
+                                            <i class="bi bi-arrow-down-circle me-1"></i>
+                                            Low
+                                        </span>
+                                    }
+                                </td>
+
+                                <!-- CURRENT STATUS -->
+                                <td>
+                                    @if (task.Status == "Pending")
+                                    {
+                                        <span class="status-badge status-pending">
+                                            Pending
+                                        </span>
+                                    }
+                                    else if (task.Status == "In Progress")
+                                    {
+                                        <span class="status-badge status-progress">
+                                            In Progress
+                                        </span>
+                                    }
+                                    else if (task.Status == "Completed")
+                                    {
+                                        <span class="status-badge status-completed">
+                                            Completed
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-badge status-pending">
+                                            @task.Status
+                                        </span>
+                                    }
+
+                                    @if (task.UpdatedAt.HasValue)
+                                    {
+                                        <br />
+                                        <small class="text-muted">
+                                            Updated:
+                                            @task.UpdatedAt.Value.ToString("dd MMM, hh:mm tt")
+                                        </small>
+                                    }
+                                </td>
+
+                                <!-- STATUS UPDATE ACTION -->
+                                <td>
+
+                                    @if (canUpdateStatus)
+                                    {
+                                        if (task.Status == "Pending")
+                                        {
+                                            <form asp-controller="KitchenTask"
+                                                  asp-action="UpdateStatus"
+                                                  method="post"
+                                                  class="action-form">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="id"
+                                                       value="@task.TaskID" />
+
+                                                <input type="hidden"
+                                                       name="status"
+                                                       value="In Progress" />
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-primary">
+
+                                                    <i class="bi bi-play-fill me-1"></i>
+                                                    Start Task
+                                                </button>
+
+                                            </form>
+                                        }
+                                        else if (task.Status == "In Progress")
+                                        {
+                                            <form asp-controller="KitchenTask"
+                                                  asp-action="UpdateStatus"
+                                                  method="post"
+                                                  class="action-form">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <input type="hidden"
+                                                       name="id"
+                                                       value="@task.TaskID" />
+
+                                                <input type="hidden"
+                                                       name="status"
+                                                       value="Completed" />
+
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-success">
+
+                                                    <i class="bi bi-check-circle me-1"></i>
+                                                    Complete Task
+                                                </button>
+
+                                            </form>
+                                        }
+                                        else if (task.Status == "Completed")
+                                        {
+                                            <span class="text-success small fw-semibold">
+                                                <i class="bi bi-check-circle-fill me-1"></i>
+                                                Finished
+                                            </span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="no-action">
+                                            <i class="bi bi-lock me-1"></i>
+                                            No action permission
+                                        </span>
+                                    }
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+
+                <i class="bi bi-clipboard-x"></i>
+
+                <h5 class="mt-3 fw-bold">
+                    No Kitchen Tasks Found
+                </h5>
+
+                <p class="small mb-0">
+                    No kitchen tasks have been assigned yet.
+                </p>
+
+            </div>
+        }
+
+    </div>
+
+    <!-- STATUS WORKFLOW INFORMATION -->
+    <div class="card border-0 shadow-sm mt-4">
+
+        <div class="card-body">
+
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-info-circle me-2"></i>
+                Food Preparation Status Workflow
+            </h6>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+
+                <span class="status-badge status-pending">
+                    Pending
+                </span>
+
+                <i class="bi bi-arrow-right text-muted"></i>
+
+                <span class="status-badge status-progress">
+                    In Progress
+                </span>
+
+                <i class="bi bi-arrow-right text-muted"></i>
+
+                <span class="status-badge status-completed">
+                    Completed
+                </span>
+
+            </div>
+
+            <p class="text-muted small mt-3 mb-0">
+                Assigned kitchen staff can start a task when food preparation begins
+                and mark it Completed after the preparation work is finished.
+            </p>
+
+        </div>
+
+    </div>
+
+</div>

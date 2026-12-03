@@ -15,6 +15,17 @@
     int expectedMeals = ViewBag.ExpectedMeals ?? 0;
     int remainingMeals = ViewBag.RemainingMeals ?? 0;
     int extraMeals = ViewBag.ExtraMeals ?? 0;
+
+    // Kitchen Task Information
+    var todayKitchenTasks =
+        ViewBag.TodayKitchenTasks
+        as List<smart_corporate_cafeteria_management.Models.KitchenTask>
+        ?? new List<smart_corporate_cafeteria_management.Models.KitchenTask>();
+
+    int totalAssignedTasks = ViewBag.TotalAssignedTasks ?? 0;
+    int pendingTasks = ViewBag.PendingTasks ?? 0;
+    int inProgressTasks = ViewBag.InProgressTasks ?? 0;
+    int completedTasks = ViewBag.CompletedTasks ?? 0;
 }
 
 <style>
@@ -161,6 +172,59 @@
         font-size: 12px;
         margin-bottom: 18px;
     }
+
+    /* Kitchen Task Styles */
+
+    .task-status {
+        display: inline-block;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .task-pending {
+        background: #FFF1D9;
+        color: #A87924;
+    }
+
+    .task-progress {
+        background: #E8EDFA;
+        color: #5266A5;
+    }
+
+    .task-completed {
+        background: #E5F1E8;
+        color: #386448;
+    }
+
+    .task-high {
+        color: #A94730;
+        font-weight: 700;
+    }
+
+    .task-medium {
+        color: #A87924;
+        font-weight: 700;
+    }
+
+    .task-low {
+        color: #386448;
+        font-weight: 700;
+    }
+
+    .task-table th {
+        color: #8B817A;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .task-table td {
+        font-size: 13px;
+        vertical-align: middle;
+    }
 </style>
 
 <div class="kitchen-page">
@@ -287,7 +351,6 @@
 
                         <!-- EXPECTED MEALS -->
                         <div class="col-md-6 col-xl-3">
-
                             <div class="kitchen-card">
 
                                 <div class="kitchen-icon"
@@ -299,12 +362,10 @@
                                 <p>Expected Meals</p>
 
                             </div>
-
                         </div>
 
                         <!-- ACTUAL COLLECTIONS -->
                         <div class="col-md-6 col-xl-3">
-
                             <div class="kitchen-card">
 
                                 <div class="kitchen-icon"
@@ -316,12 +377,10 @@
                                 <p>Actual Collections</p>
 
                             </div>
-
                         </div>
 
                         <!-- REMAINING MEALS -->
                         <div class="col-md-6 col-xl-3">
-
                             <div class="kitchen-card">
 
                                 <div class="kitchen-icon"
@@ -333,12 +392,10 @@
                                 <p>Remaining Meals</p>
 
                             </div>
-
                         </div>
 
                         <!-- EXTRA MEALS -->
                         <div class="col-md-6 col-xl-3">
-
                             <div class="kitchen-card">
 
                                 <div class="kitchen-icon"
@@ -350,7 +407,6 @@
                                 <p>Extra Meals</p>
 
                             </div>
-
                         </div>
 
                     </div>
@@ -367,6 +423,228 @@
 
                         <p class="text-muted small mb-0">
                             Please contact Admin to set today's expected meal quantity.
+                        </p>
+
+                    </div>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- KITCHEN TASK MANAGEMENT -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-12">
+
+            <div class="section-card">
+
+                <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-2 mb-3">
+
+                    <div>
+                        <h5 class="section-title mb-1">
+                            <i class="bi bi-clipboard-check me-2"></i>
+                            Kitchen Task Management
+                        </h5>
+
+                        <p class="text-muted small mb-0">
+                            Monitor assigned kitchen tasks and their progress.
+                        </p>
+                    </div>
+
+                    <a asp-controller="KitchenTask"
+                       asp-action="Index"
+                       class="btn btn-sm btn-outline-success">
+
+                        <i class="bi bi-list-ul me-1"></i>
+                        View All Tasks
+
+                    </a>
+
+                </div>
+
+                <!-- TASK SUMMARY CARDS -->
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-6 col-xl-3">
+                        <div class="kitchen-card">
+
+                            <div class="kitchen-icon"
+                                 style="background:#E8EDFA;color:#5266A5;">
+                                <i class="bi bi-list-task"></i>
+                            </div>
+
+                            <h3>@totalAssignedTasks</h3>
+                            <p>Total Assigned Tasks</p>
+
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 col-xl-3">
+                        <div class="kitchen-card">
+
+                            <div class="kitchen-icon"
+                                 style="background:#FFF1D9;color:#A87924;">
+                                <i class="bi bi-hourglass-split"></i>
+                            </div>
+
+                            <h3>@pendingTasks</h3>
+                            <p>Pending Tasks</p>
+
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 col-xl-3">
+                        <div class="kitchen-card">
+
+                            <div class="kitchen-icon"
+                                 style="background:#E8EDFA;color:#5266A5;">
+                                <i class="bi bi-arrow-repeat"></i>
+                            </div>
+
+                            <h3>@inProgressTasks</h3>
+                            <p>In Progress Tasks</p>
+
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 col-xl-3">
+                        <div class="kitchen-card">
+
+                            <div class="kitchen-icon"
+                                 style="background:#E5F1E8;color:#386448;">
+                                <i class="bi bi-check-circle"></i>
+                            </div>
+
+                            <h3>@completedTasks</h3>
+                            <p>Completed Tasks</p>
+
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- TODAY'S TASK LIST -->
+                <h6 class="fw-bold mb-3">
+                    <i class="bi bi-calendar-day me-2"></i>
+                    Today's Kitchen Tasks
+                </h6>
+
+                @if (todayKitchenTasks.Any())
+                {
+                    <div class="table-responsive">
+
+                        <table class="table table-hover task-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Task</th>
+                                    <th>Assigned To</th>
+                                    <th>Priority</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                @foreach (var task in todayKitchenTasks)
+                                {
+                                    <tr>
+
+                                        <td>
+                                            <strong>
+                                                @task.TaskTitle
+                                            </strong>
+
+                                            @if (!string.IsNullOrWhiteSpace(task.Description))
+                                            {
+                                                <br />
+
+                                                <small class="text-muted">
+                                                    @task.Description
+                                                </small>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            @(task.AssignedToStaff?.StaffName ?? "Not Assigned")
+                                        </td>
+
+                                        <td>
+                                            @if (task.Priority == "High")
+                                            {
+                                                <span class="task-high">
+                                                    <i class="bi bi-exclamation-circle me-1"></i>
+                                                    High
+                                                </span>
+                                            }
+                                            else if (task.Priority == "Medium")
+                                            {
+                                                <span class="task-medium">
+                                                    <i class="bi bi-dash-circle me-1"></i>
+                                                    Medium
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="task-low">
+                                                    <i class="bi bi-arrow-down-circle me-1"></i>
+                                                    Low
+                                                </span>
+                                            }
+                                        </td>
+
+                                        <td>
+                                            @if (task.Status == "Pending")
+                                            {
+                                                <span class="task-status task-pending">
+                                                    Pending
+                                                </span>
+                                            }
+                                            else if (task.Status == "In Progress")
+                                            {
+                                                <span class="task-status task-progress">
+                                                    In Progress
+                                                </span>
+                                            }
+                                            else if (task.Status == "Completed")
+                                            {
+                                                <span class="task-status task-completed">
+                                                    Completed
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="task-status task-pending">
+                                                    @task.Status
+                                                </span>
+                                            }
+                                        </td>
+
+                                    </tr>
+                                }
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+
+                        <i class="bi bi-clipboard2-check fs-1 text-muted"></i>
+
+                        <h6 class="mt-3">
+                            No Kitchen Tasks Scheduled Today
+                        </h6>
+
+                        <p class="text-muted small mb-0">
+                            There are currently no tasks assigned for today.
                         </p>
 
                     </div>

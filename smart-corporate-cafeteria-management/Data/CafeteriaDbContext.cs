@@ -23,8 +23,10 @@ namespace smart_corporate_cafeteria_management.Data
         public DbSet<DailyMenu> DailyMenus { get; set; }
         public DbSet<DailyMenuItem> DailyMenuItems { get; set; }
 
-        // Kitchen and Supplier
+        // Kitchen, Recipe, Ingredient and Supplier
         public DbSet<Recipe> Recipes { get; set; }
+        public DbSet<Ingredient> Ingredients { get; set; }
+        public DbSet<RecipeIngredient> RecipeIngredients { get; set; }
         public DbSet<Supplier> Suppliers { get; set; }
 
         // Cafeteria Staff and Roles
@@ -36,11 +38,13 @@ namespace smart_corporate_cafeteria_management.Data
         public DbSet<MealCollection> MealCollections { get; set; }
         public DbSet<MealToken> MealTokens { get; set; }
 
+        // Daily Meal Demand and Kitchen Task
         public DbSet<DailyMealDemand> DailyMealDemands { get; set; }
+        public DbSet<KitchenTask> KitchenTasks { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // Configure ASP.NET Core Identity tables
+            // ASP.NET Core Identity
             base.OnModelCreating(modelBuilder);
 
             // ApplicationUser - Employee relationship
@@ -320,6 +324,7 @@ namespace smart_corporate_cafeteria_management.Data
             modelBuilder.Entity<Recipe>(entity =>
             {
                 entity.ToTable("Recipe");
+
                 entity.HasKey(e => e.RecipeId);
 
                 entity.Property(e => e.RecipeId)
@@ -338,10 +343,87 @@ namespace smart_corporate_cafeteria_management.Data
                 entity.Property(e => e.ServingSize)
                     .IsRequired();
 
+                entity.Property(e => e.PreparationTimeMinutes)
+                    .HasDefaultValue(0)
+                    .IsRequired();
+
+                entity.Property(e => e.CookingTimeMinutes)
+                    .HasDefaultValue(0)
+                    .IsRequired();
+
                 entity.Property(e => e.PreparationInstructions)
                     .HasColumnType("varchar(max)")
                     .IsUnicode(false)
                     .IsRequired();
+
+                entity.HasMany(e => e.RecipeIngredients)
+                    .WithOne(e => e.Recipe)
+                    .HasForeignKey(e => e.RecipeId)
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("FK_RecipeIngredient_Recipe");
+            });
+
+            // Ingredient
+            modelBuilder.Entity<Ingredient>(entity =>
+            {
+                entity.ToTable("Ingredient");
+
+                entity.HasKey(e => e.IngredientId);
+
+                entity.Property(e => e.IngredientId)
+                    .HasColumnName("IngredientID");
+
+                entity.Property(e => e.IngredientName)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .IsRequired();
+
+                entity.Property(e => e.Unit)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .IsRequired();
+
+                entity.Property(e => e.IsActive)
+                    .HasDefaultValue(true)
+                    .IsRequired();
+
+                entity.HasIndex(e => e.IngredientName)
+                    .IsUnique()
+                    .HasDatabaseName("UQ_Ingredient_IngredientName");
+
+                entity.HasMany(e => e.RecipeIngredients)
+                    .WithOne(e => e.Ingredient)
+                    .HasForeignKey(e => e.IngredientId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_RecipeIngredient_Ingredient");
+            });
+
+            // RecipeIngredient
+            modelBuilder.Entity<RecipeIngredient>(entity =>
+            {
+                entity.ToTable("RecipeIngredient");
+
+                entity.HasKey(e => e.RecipeIngredientId);
+
+                entity.Property(e => e.RecipeIngredientId)
+                    .HasColumnName("RecipeIngredientID");
+
+                entity.Property(e => e.Quantity)
+                    .HasPrecision(18, 3)
+                    .IsRequired();
+
+                entity.Property(e => e.Unit)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .IsRequired();
+
+                entity.HasIndex(e => new
+                {
+                    e.RecipeId,
+                    e.IngredientId
+                })
+                .IsUnique()
+                .HasDatabaseName("UQ_RecipeIngredient_Recipe_Ingredient");
             });
 
             // Supplier
@@ -378,6 +460,50 @@ namespace smart_corporate_cafeteria_management.Data
                     .IsUnicode(false)
                     .IsRequired();
             });
+
+            // Kitchen Task
+            modelBuilder.Entity<KitchenTask>(entity =>
+            {
+                entity.ToTable("KitchenTask");
+
+                entity.HasKey(e => e.TaskID);
+
+                entity.Property(e => e.TaskTitle)
+                    .HasMaxLength(150)
+                    .IsRequired();
+
+                entity.Property(e => e.Description)
+                    .HasMaxLength(500);
+
+                entity.Property(e => e.TaskDate)
+                    .HasColumnType("date")
+                    .IsRequired();
+
+                entity.Property(e => e.Status)
+                    .HasMaxLength(20)
+                    .IsRequired();
+
+                entity.Property(e => e.Priority)
+                    .HasMaxLength(20)
+                    .IsRequired();
+
+                entity.Property(e => e.CreatedAt)
+                    .IsRequired();
+
+                entity.HasOne(e => e.AssignedToStaff)
+                    .WithMany()
+                    .HasForeignKey(e => e.AssignedToStaffID)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_KitchenTask_CafeteriaStaff");
+
+                // Task Creator - ApplicationUser
+                entity.HasOne(e => e.CreatedByUser)
+                    .WithMany()
+                    .HasForeignKey(e => e.CreatedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_KitchenTask_ApplicationUser");
+            });
+
             // Daily Meal Demand
             modelBuilder.Entity<DailyMealDemand>(entity =>
             {

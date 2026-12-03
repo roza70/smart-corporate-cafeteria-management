@@ -1,0 +1,132 @@
+﻿@model smart_corporate_cafeteria_management.Models.Recipe
+
+@{
+    ViewData["Title"] = "Recipe Details";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>@Model.RecipeName</h2>
+            <p class="text-muted">Complete recipe information and ingredients.</p>
+        </div>
+
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Back to Recipes
+        </a>
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Recipe Information</h5>
+                </div>
+
+                <div class="card-body">
+                    <h4>@Model.RecipeName</h4>
+
+                    <p class="text-muted">@Model.Description</p>
+
+                    <hr />
+
+                    <p>
+                        <strong>Serving Size:</strong>
+                        @Model.ServingSize persons
+                    </p>
+
+                    <p>
+                        <strong>Preparation Time:</strong>
+                        @Model.PreparationTimeMinutes minutes
+                    </p>
+
+                    <p>
+                        <strong>Cooking Time:</strong>
+                        @Model.CookingTimeMinutes minutes
+                    </p>
+
+                    <p>
+                        <strong>Total Time:</strong>
+                        @(Model.PreparationTimeMinutes + Model.CookingTimeMinutes) minutes
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card shadow-sm h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Ingredients</h5>
+                </div>
+
+                <div class="card-body">
+                    @if (Model.RecipeIngredients != null &&
+                         Model.RecipeIngredients.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Ingredient</th>
+                                        <th>Quantity</th>
+                                        <th>Unit</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @foreach (var item in Model.RecipeIngredients)
+                                    {
+                                        <tr>
+                                            <td>
+                                                @item.Ingredient?.IngredientName
+                                            </td>
+
+                                            <td>@item.Quantity</td>
+
+                                            <td>@item.Unit</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">
+                            No ingredients have been added to this recipe.
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header">
+                    <h5 class="mb-0">Preparation Instructions</h5>
+                </div>
+
+                <div class="card-body">
+                    <p style="white-space: pre-line;">
+                        @Model.PreparationInstructions
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="mt-4">
+            <a asp-action="Edit"
+               asp-route-id="@Model.RecipeId"
+               class="btn btn-primary">
+                Edit Recipe
+            </a>
+        </div>
+    }
+
+</div>

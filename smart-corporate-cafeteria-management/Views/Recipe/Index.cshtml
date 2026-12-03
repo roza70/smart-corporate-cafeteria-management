@@ -1,0 +1,104 @@
+﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.Recipe>
+
+@{
+    ViewData["Title"] = "Recipe Management";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>Recipe Management</h2>
+            <p class="text-muted">Manage and view cafeteria recipes.</p>
+        </div>
+
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Create" class="btn btn-primary">
+                + Add New Recipe
+            </a>
+        }
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    @if (Model.Any())
+    {
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Recipe Name</th>
+                            <th>Description</th>
+                            <th>Serving Size</th>
+                            <th>Preparation Time</th>
+                            <th>Cooking Time</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var recipe in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">
+                                    @recipe.RecipeName
+                                </td>
+
+                                <td>@recipe.Description</td>
+
+                                <td>@recipe.ServingSize</td>
+
+                                <td>
+                                    @recipe.PreparationTimeMinutes min
+                                </td>
+
+                                <td>
+                                    @recipe.CookingTimeMinutes min
+                                </td>
+
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <a asp-action="Details"
+                                           asp-route-id="@recipe.RecipeId"
+                                           class="btn btn-sm btn-outline-info">
+                                            Details
+                                        </a>
+
+                                        @if (User.IsInRole("Admin"))
+                                        {
+                                            <a asp-action="Edit"
+                                               asp-route-id="@recipe.RecipeId"
+                                               class="btn btn-sm btn-outline-primary">
+                                                Edit
+                                            </a>
+
+                                            <a asp-action="Delete"
+                                               asp-route-id="@recipe.RecipeId"
+                                               class="btn btn-sm btn-outline-danger">
+                                                Delete
+                                            </a>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            No recipes have been added yet.
+        </div>
+    }
+
+</div>

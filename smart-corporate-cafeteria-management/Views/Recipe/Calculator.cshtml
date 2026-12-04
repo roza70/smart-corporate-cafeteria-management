@@ -1,0 +1,490 @@
+﻿@model smart_corporate_cafeteria_management.ViewModels.IngredientCalculatorViewModel
+
+@{
+    ViewData["Title"] = "Ingredient Calculator";
+}
+
+<style>
+    .calculator-page {
+        padding: 25px 10px 45px;
+        color: #783020;
+    }
+
+    .calculator-header {
+        background: linear-gradient(120deg, #783020, #A94730, #D16B45);
+        color: white;
+        padding: 32px;
+        border-radius: 22px;
+        margin-bottom: 28px;
+        box-shadow: 0 10px 25px rgba(120, 48, 32, .16);
+    }
+
+        .calculator-header h2 {
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .calculator-header p {
+            margin: 0;
+            opacity: .85;
+        }
+
+    .calculator-icon {
+        width: 65px;
+        height: 65px;
+        border-radius: 18px;
+        background: rgba(255,255,255,.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+    }
+
+    .calculator-card {
+        background: #fff;
+        border: 1px solid #F0E0D7;
+        border-radius: 20px;
+        padding: 26px;
+        box-shadow: 0 7px 22px rgba(120, 48, 32, .06);
+        margin-bottom: 24px;
+    }
+
+    .section-title {
+        font-size: 18px;
+        font-weight: 750;
+        color: #783020;
+        margin-bottom: 20px;
+    }
+
+    .form-label {
+        color: #783020;
+        font-weight: 650;
+        margin-bottom: 9px;
+    }
+
+    .form-control,
+    .form-select {
+        min-height: 49px;
+        border: 1px solid #E8D5CB;
+        border-radius: 12px;
+        padding: 10px 14px;
+    }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #A94730;
+            box-shadow: 0 0 0 .2rem rgba(169, 71, 48, .12);
+        }
+
+    .serving-card {
+        background: #FFF8F2;
+        border: 1px solid #F0DDD2;
+        border-radius: 16px;
+        padding: 20px;
+        height: 100%;
+    }
+
+        .serving-card .serving-label {
+            color: #94766A;
+            font-size: 13px;
+            font-weight: 650;
+            margin-bottom: 8px;
+        }
+
+        .serving-card .serving-value {
+            color: #A94730;
+            font-size: 27px;
+            font-weight: 800;
+        }
+
+    .calculate-btn {
+        background: linear-gradient(120deg, #A94730, #783020);
+        border: none;
+        color: white;
+        border-radius: 12px;
+        padding: 14px 25px;
+        font-weight: 700;
+        min-height: 50px;
+        transition: .2s ease;
+    }
+
+        .calculate-btn:hover {
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 18px rgba(120, 48, 32, .22);
+        }
+
+    .result-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+
+    .result-badge {
+        background: #E7F5EC;
+        color: #267447;
+        border-radius: 30px;
+        padding: 7px 14px;
+        font-size: 12px;
+        font-weight: 750;
+    }
+
+    .ingredient-table {
+        border-collapse: separate;
+        border-spacing: 0;
+        width: 100%;
+        overflow: hidden;
+    }
+
+        .ingredient-table thead th {
+            background: #FFF1E9;
+            color: #783020;
+            padding: 15px;
+            font-size: 13px;
+            font-weight: 750;
+            border-bottom: 1px solid #F0DDD2;
+        }
+
+        .ingredient-table tbody td {
+            padding: 16px 15px;
+            border-bottom: 1px solid #F4EAE4;
+            vertical-align: middle;
+        }
+
+        .ingredient-table tbody tr:hover {
+            background: #FFFAF7;
+        }
+
+    .quantity-value {
+        color: #A94730;
+        font-weight: 800;
+    }
+
+    .ingredient-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 31px;
+        height: 31px;
+        border-radius: 10px;
+        background: #FBE9DF;
+        color: #A94730;
+        font-weight: 750;
+        font-size: 12px;
+    }
+
+    .validation-summary-errors {
+        background: #FFF0ED;
+        color: #A12F22;
+        border: 1px solid #F2C8BE;
+        border-radius: 12px;
+        padding: 14px 18px;
+        margin-bottom: 20px;
+    }
+
+    .field-validation-error {
+        color: #C0392B;
+        font-size: 13px;
+    }
+
+    .empty-result {
+        text-align: center;
+        padding: 35px 15px;
+        color: #94766A;
+    }
+
+        .empty-result i {
+            font-size: 35px;
+            color: #C77A5D;
+            margin-bottom: 12px;
+        }
+
+    @@media (max-width: 768px) {
+        .calculator-page {
+            padding: 15px 0 30px;
+        }
+
+        .calculator-header {
+            padding: 23px;
+        }
+
+        .calculator-card {
+            padding: 19px;
+        }
+
+        .calculator-header h2 {
+            font-size: 22px;
+        }
+
+        .ingredient-table {
+            min-width: 550px;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+        }
+    }
+</style>
+
+<div class="calculator-page">
+
+    <!-- Page Header -->
+    <div class="calculator-header">
+        <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+            <div>
+                <span class="small fw-bold text-uppercase">
+                    Kitchen Management Tools
+                </span>
+
+                <h2 class="mt-2">
+                    <i class="bi bi-calculator me-2"></i>
+                    Ingredient Calculator
+                </h2>
+
+                <p>
+                    Calculate accurate ingredient quantities for your required servings.
+                </p>
+            </div>
+
+            <div class="calculator-icon">
+                <i class="bi bi-clipboard-data"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Calculator Form -->
+    <div class="calculator-card">
+
+        <div class="section-title">
+            <i class="bi bi-sliders me-2" style="color:#A94730;"></i>
+            Configure Your Calculation
+        </div>
+
+        <form asp-controller="Recipe"
+              asp-action="Calculate"
+              method="post">
+
+            <div asp-validation-summary="ModelOnly"></div>
+
+            <div class="row g-4">
+
+                <!-- Recipe Selection -->
+                <div class="col-12">
+                    <label asp-for="RecipeId" class="form-label">
+                        <i class="bi bi-journal-richtext me-1"></i>
+                        Select Recipe
+                    </label>
+
+                    <select asp-for="RecipeId"
+                            asp-items="Model.AvailableRecipes"
+                            class="form-select">
+                        <option value="">-- Choose a Recipe --</option>
+                    </select>
+
+                    <span asp-validation-for="RecipeId"></span>
+                </div>
+
+                <!-- Original Serving Size -->
+                <div class="col-md-6">
+                    <div class="serving-card">
+                        <div class="serving-label">
+                            <i class="bi bi-people me-1"></i>
+                            ORIGINAL SERVING SIZE
+                        </div>
+
+                        <div class="serving-value">
+                            @(Model.HasCalculated
+                                ? Model.OriginalServingSize.ToString()
+                                : "—")
+                        </div>
+
+                        <small class="text-muted">
+                            Existing recipe serving size
+                        </small>
+                    </div>
+                </div>
+
+                <!-- Required Serving Size -->
+                <div class="col-md-6">
+                    <div class="serving-card">
+                        <div class="serving-label">
+                            <i class="bi bi-people-fill me-1"></i>
+                            REQUIRED SERVING SIZE
+                        </div>
+
+                        <input asp-for="RequiredServingSize"
+                               type="number"
+                               min="1"
+                               max="10000"
+                               class="form-control mt-2"
+                               placeholder="Enter required servings" />
+
+                        <span asp-validation-for="RequiredServingSize"></span>
+                    </div>
+                </div>
+
+                <!-- Calculate Button -->
+                <div class="col-12">
+                    <button type="submit" class="calculate-btn w-100">
+                        <i class="bi bi-calculator me-2"></i>
+                        Calculate Ingredients
+                    </button>
+                </div>
+
+            </div>
+        </form>
+    </div>
+
+    <!-- Calculation Results -->
+    @if (Model.HasCalculated)
+    {
+        <div class="calculator-card">
+
+            <div class="result-heading">
+                <div>
+                    <div class="section-title mb-1">
+                        <i class="bi bi-list-check me-2"
+                           style="color:#A94730;"></i>
+                        Calculation Results
+                    </div>
+
+                    <div class="text-muted small">
+                        Recipe: <strong>@Model.RecipeName</strong>
+                    </div>
+                </div>
+
+                <span class="result-badge">
+                    <i class="bi bi-check-circle-fill me-1"></i>
+                    Calculation Complete
+                </span>
+            </div>
+
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-4">
+                    <div class="serving-card">
+                        <div class="serving-label">RECIPE SERVINGS</div>
+                        <div class="serving-value">
+                            @Model.OriginalServingSize
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="serving-card">
+                        <div class="serving-label">REQUIRED SERVINGS</div>
+                        <div class="serving-value">
+                            @Model.RequiredServingSize
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="serving-card">
+                        <div class="serving-label">TOTAL INGREDIENTS</div>
+                        <div class="serving-value">
+                            @Model.CalculatedIngredients.Count
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            @if (Model.CalculatedIngredients.Any())
+            {
+                <div class="table-responsive">
+                    <table class="ingredient-table">
+
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Ingredient Name</th>
+                                <th>Original Quantity</th>
+                                <th>Required Quantity</th>
+                                <th>Unit</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @for (int i = 0;
+                                  i < Model.CalculatedIngredients.Count;
+                                  i++)
+                            {
+                                var item = Model.CalculatedIngredients[i];
+
+                                <tr>
+                                    <td>
+                                        <span class="ingredient-number">
+                                            @(i + 1)
+                                        </span>
+                                    </td>
+
+                                    <td class="fw-semibold">
+                                        @item.IngredientName
+                                    </td>
+
+                                    <td>
+                                        @item.OriginalQuantity.ToString("0.###")
+                                    </td>
+
+                                    <td class="quantity-value">
+                                        @item.RequiredQuantity.ToString("0.###")
+                                    </td>
+
+                                    <td>
+                                        <span class="badge rounded-pill"
+                                              style="background:#FFF1E9;color:#783020;">
+                                            @item.Unit
+                                        </span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="empty-result">
+                    <i class="bi bi-basket"></i>
+                    <h5>No ingredients found</h5>
+                    <p class="mb-0">
+                        This recipe does not contain any ingredients.
+                    </p>
+                </div>
+            }
+
+            <div class="mt-4 p-3 rounded-3"
+                 style="background:#FFF8F2;border:1px solid #F0DDD2;">
+                <small style="color:#783020;">
+                    <i class="bi bi-info-circle me-1"></i>
+                    This is a read-only calculation. Your original recipe
+                    and ingredient quantities remain unchanged.
+                </small>
+            </div>
+
+        </div>
+    }
+    else
+    {
+        <div class="calculator-card empty-result">
+            <i class="bi bi-calculator"></i>
+            <h5 class="fw-bold" style="color:#783020;">
+                Ready to Calculate?
+            </h5>
+            <p class="mb-0">
+                Select a recipe and enter your required serving size
+                to see the ingredient quantities.
+            </p>
+        </div>
+    }
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

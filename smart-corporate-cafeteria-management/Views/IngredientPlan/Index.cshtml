@@ -1,0 +1,293 @@
+﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.IngredientPlan>
+
+@{
+    ViewData["Title"] = "Ingredient Plans";
+}
+
+<style>
+    .plans-page {
+        min-height: 100vh;
+        padding: 25px;
+        background: #FFF8F2;
+    }
+
+    .plans-header {
+        background: linear-gradient(135deg, #A94730, #783020);
+        color: white;
+        border-radius: 18px;
+        padding: 28px;
+        margin-bottom: 25px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        box-shadow: 0 8px 22px rgba(120, 48, 32, .14);
+    }
+
+        .plans-header h2 {
+            font-weight: 750;
+            margin-bottom: 7px;
+        }
+
+        .plans-header p {
+            margin: 0;
+            opacity: .9;
+        }
+
+    .btn-create-plan {
+        background: white;
+        color: #A94730;
+        border: none;
+        border-radius: 10px;
+        padding: 11px 18px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: .2s;
+    }
+
+        .btn-create-plan:hover {
+            background: #FFF0E8;
+            color: #783020;
+            transform: translateY(-2px);
+        }
+
+    .plans-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 16px;
+        margin-bottom: 23px;
+    }
+
+    .summary-card {
+        background: white;
+        padding: 20px;
+        border-radius: 14px;
+        box-shadow: 0 4px 15px rgba(60, 30, 15, .05);
+        border: 1px solid #F0E5DE;
+    }
+
+        .summary-card span {
+            color: #89766C;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .summary-card h3 {
+            color: #783020;
+            font-size: 27px;
+            font-weight: 750;
+            margin: 8px 0 0;
+        }
+
+    .plans-container {
+        background: white;
+        border-radius: 16px;
+        padding: 23px;
+        box-shadow: 0 4px 18px rgba(60, 30, 15, .05);
+    }
+
+        .plans-container h5 {
+            color: #783020;
+            font-weight: 750;
+            margin-bottom: 20px;
+        }
+
+    .table {
+        vertical-align: middle;
+        margin-bottom: 0;
+    }
+
+        .table thead th {
+            background: #FFF3EC;
+            color: #783020;
+            font-size: 13px;
+            font-weight: 700;
+            border-bottom: 1px solid #EBD9CF;
+            padding: 14px;
+            white-space: nowrap;
+        }
+
+        .table tbody td {
+            padding: 15px 14px;
+            color: #55443C;
+            border-color: #F1E9E4;
+        }
+
+    .plan-name {
+        font-weight: 700;
+        color: #783020;
+    }
+
+    .item-count {
+        background: #FFF0E8;
+        color: #A94730;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 12px;
+    }
+
+    .btn-view {
+        background: #A94730;
+        color: white;
+        border-radius: 8px;
+        padding: 7px 13px;
+        font-size: 13px;
+        font-weight: 650;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+        .btn-view:hover {
+            background: #783020;
+            color: white;
+        }
+
+    .empty-state {
+        text-align: center;
+        padding: 55px 20px;
+        color: #89766C;
+    }
+
+        .empty-state h5 {
+            color: #783020;
+            margin: 15px 0 8px;
+        }
+
+    @@media (max-width: 576px) {
+        .plans-page {
+            padding: 13px;
+        }
+
+        .plans-header {
+            padding: 22px;
+        }
+
+        .plans-container {
+            padding: 15px;
+        }
+    }
+</style>
+
+<div class="plans-page">
+
+    <!-- Header -->
+    <div class="plans-header">
+        <div>
+            <h2>Quick Ingredient Planner</h2>
+            <p>Manage and review your saved kitchen ingredient plans.</p>
+        </div>
+
+        <a asp-controller="IngredientPlan"
+           asp-action="Create"
+           class="btn-create-plan">
+            <i class="bi bi-plus-circle"></i>
+            Create New Plan
+        </a>
+    </div>
+
+    <!-- Summary -->
+    <div class="plans-summary">
+
+        <div class="summary-card">
+            <span>Total Saved Plans</span>
+            <h3>@Model.Count()</h3>
+        </div>
+
+        <div class="summary-card">
+            <span>Total Planned Ingredients</span>
+            <h3>@Model.Sum(p => p.Items.Count)</h3>
+        </div>
+
+    </div>
+
+    <!-- Plans Table -->
+    <div class="plans-container">
+
+        <h5>
+            <i class="bi bi-journal-text"></i>
+            Saved Ingredient Plans
+        </h5>
+
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+
+                <table class="table table-hover">
+
+                    <thead>
+                        <tr>
+                            <th>Plan Name</th>
+                            <th>Ingredients</th>
+                            <th>Created By</th>
+                            <th>Created Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var plan in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="plan-name">
+                                        @plan.PlanName
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="item-count">
+                                        @plan.Items.Count Items
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @(plan.CreatedByUser?.UserName ?? "Unknown")
+                                </td>
+
+                                <td>
+                                    @plan.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")
+                                </td>
+
+                                <td>
+                                    <a asp-controller="IngredientPlan"
+                                       asp-action="Details"
+                                       asp-route-id="@plan.IngredientPlanId"
+                                       class="btn-view">
+                                        <i class="bi bi-eye"></i>
+                                        View Details
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="bi bi-basket2"
+                   style="font-size: 42px; color: #C58A75;"></i>
+
+                <h5>No Ingredient Plans Yet</h5>
+
+                <p>Create your first ingredient plan to get started.</p>
+
+                <a asp-controller="IngredientPlan"
+                   asp-action="Create"
+                   class="btn-create-plan"
+                   style="display: inline-block; background: #A94730; color: white;">
+                    Create Your First Plan
+                </a>
+            </div>
+        }
+
+    </div>
+
+</div>

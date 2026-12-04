@@ -2,6 +2,8 @@
 
 @{
     ViewData["Title"] = "Daily Meal Demand Planning";
+
+    var minimumDate = DateTime.Today.ToString("yyyy-MM-dd");
 }
 
 <div class="container-fluid py-4">
@@ -50,7 +52,12 @@
                                id="demandDate"
                                name="demandDate"
                                class="form-control"
+                               min="@minimumDate"
                                required />
+
+                        <small class="text-muted">
+                            You can select today or any future date.
+                        </small>
                     </div>
 
                     <div class="col-md-5">

@@ -39,12 +39,26 @@ namespace smart_corporate_cafeteria_management.Controllers
             DateTime demandDate,
             int expectedMeals)
         {
+            // Validate selected date
             if (demandDate == default)
             {
-                TempData["Error"] = "Please select a valid demand date.";
+                TempData["Error"] =
+                    "Please select a valid demand date.";
+
                 return RedirectToAction(nameof(Index));
             }
 
+            // Prevent meal planning for past dates
+            // Today and future dates are allowed
+            if (demandDate.Date < DateTime.Today)
+            {
+                TempData["Error"] =
+                    "Meal planning is not allowed for past dates.";
+
+                return RedirectToAction(nameof(Index));
+            }
+
+            // Validate expected meal quantity
             if (expectedMeals < 1)
             {
                 TempData["Error"] =
@@ -55,11 +69,13 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             var date = demandDate.Date;
 
+            // Check whether a plan already exists for this date
             var existingDemand = await _context.DailyMealDemands
                 .FirstOrDefaultAsync(d => d.DemandDate == date);
 
             if (existingDemand != null)
             {
+                // Update existing demand plan
                 existingDemand.ExpectedMeals = expectedMeals;
                 existingDemand.UpdatedAt = DateTime.Now;
 
@@ -68,6 +84,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             }
             else
             {
+                // Create a new demand plan
                 var newDemand = new DailyMealDemand
                 {
                     DemandDate = date,
@@ -81,6 +98,7 @@ namespace smart_corporate_cafeteria_management.Controllers
                     "Daily meal demand plan created successfully!";
             }
 
+            // Save changes to database
             try
             {
                 await _context.SaveChangesAsync();

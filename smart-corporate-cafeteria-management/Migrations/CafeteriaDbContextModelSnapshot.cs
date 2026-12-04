@@ -530,6 +530,78 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.ToTable("Ingredient", (string)null);
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.IngredientPlan", b =>
+                {
+                    b.Property<int>("IngredientPlanId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IngredientPlanId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(150)");
+
+                    b.HasKey("IngredientPlanId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.ToTable("IngredientPlan", (string)null);
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.IngredientPlanItem", b =>
+                {
+                    b.Property<int>("IngredientPlanItemId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IngredientPlanItemId"));
+
+                    b.Property<int>("IngredientId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IngredientNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<int>("IngredientPlanId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<string>("UnitSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("IngredientPlanItemId");
+
+                    b.HasIndex("IngredientId");
+
+                    b.HasIndex("IngredientPlanId");
+
+                    b.ToTable("IngredientPlanItem", (string)null);
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.KitchenTask", b =>
                 {
                     b.Property<int>("TaskID")
@@ -939,6 +1011,39 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.Navigation("FoodCategory");
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.IngredientPlan", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.ApplicationUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_IngredientPlan_ApplicationUser");
+
+                    b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.IngredientPlanItem", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.Ingredient", "Ingredient")
+                        .WithMany()
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_IngredientPlanItem_Ingredient");
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.IngredientPlan", "IngredientPlan")
+                        .WithMany("Items")
+                        .HasForeignKey("IngredientPlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_IngredientPlanItem_IngredientPlan");
+
+                    b.Navigation("Ingredient");
+
+                    b.Navigation("IngredientPlan");
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.KitchenTask", b =>
                 {
                     b.HasOne("smart_corporate_cafeteria_management.Models.CafeteriaStaff", "AssignedToStaff")
@@ -1048,6 +1153,11 @@ namespace smart_corporate_cafeteria_management.Migrations
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Ingredient", b =>
                 {
                     b.Navigation("RecipeIngredients");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.IngredientPlan", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Recipe", b =>

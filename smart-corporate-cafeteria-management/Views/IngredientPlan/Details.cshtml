@@ -1,0 +1,308 @@
+﻿@model smart_corporate_cafeteria_management.Models.IngredientPlan
+
+@{
+    ViewData["Title"] = "Ingredient Plan Details";
+}
+
+<style>
+    .details-page {
+        min-height: 100vh;
+        padding: 25px;
+        background: #FFF8F2;
+    }
+
+    .details-header {
+        background: linear-gradient(135deg, #A94730, #783020);
+        color: white;
+        border-radius: 18px;
+        padding: 28px;
+        margin-bottom: 23px;
+        box-shadow: 0 8px 22px rgba(120, 48, 32, .14);
+    }
+
+        .details-header h2 {
+            font-weight: 750;
+            margin-bottom: 7px;
+        }
+
+        .details-header p {
+            margin: 0;
+            opacity: .9;
+        }
+
+    .details-card {
+        background: white;
+        padding: 24px;
+        border-radius: 16px;
+        margin-bottom: 22px;
+        box-shadow: 0 4px 18px rgba(60, 30, 15, .05);
+    }
+
+    .section-title {
+        color: #783020;
+        font-weight: 750;
+        margin-bottom: 20px;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 17px;
+    }
+
+    .info-item {
+        background: #FFFAF7;
+        border: 1px solid #F0E4DC;
+        border-radius: 12px;
+        padding: 16px;
+    }
+
+    .info-label {
+        display: block;
+        color: #89766C;
+        font-size: 12px;
+        font-weight: 650;
+        margin-bottom: 7px;
+    }
+
+    .info-value {
+        color: #783020;
+        font-size: 16px;
+        font-weight: 750;
+        overflow-wrap: anywhere;
+    }
+
+    .notes-box {
+        background: #FFF5F0;
+        border-left: 4px solid #A94730;
+        border-radius: 8px;
+        padding: 15px;
+        color: #55443C;
+        margin-top: 18px;
+        white-space: pre-wrap;
+    }
+
+    .ingredient-table {
+        vertical-align: middle;
+        margin-bottom: 0;
+    }
+
+        .ingredient-table thead th {
+            background: #FFF3EC;
+            color: #783020;
+            font-size: 13px;
+            padding: 14px;
+            white-space: nowrap;
+            border-bottom: 1px solid #EBD9CF;
+        }
+
+        .ingredient-table tbody td {
+            padding: 15px 14px;
+            color: #55443C;
+            border-color: #F1E9E4;
+        }
+
+    .ingredient-quantity {
+        color: #A94730;
+        font-weight: 750;
+    }
+
+    .unit-badge {
+        display: inline-block;
+        background: #F3E7DF;
+        color: #783020;
+        border-radius: 20px;
+        padding: 5px 11px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .total-row {
+        background: #FFFAF7;
+        font-weight: 750;
+        color: #783020;
+    }
+
+    .btn-back {
+        background: #F2E8E2;
+        color: #783020;
+        border-radius: 10px;
+        padding: 11px 20px;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+        .btn-back:hover {
+            background: #E8D8CE;
+            color: #783020;
+        }
+
+    @@media (max-width: 576px) {
+        .details-page {
+            padding: 13px;
+        }
+
+        .details-header {
+            padding: 22px;
+        }
+
+        .details-card {
+            padding: 17px;
+        }
+    }
+</style>
+
+<div class="details-page">
+
+    <!-- Header -->
+    <div class="details-header">
+        <h2>
+            <i class="bi bi-clipboard-check"></i>
+            Ingredient Plan Details
+        </h2>
+
+        <p>Review the complete ingredient requirements for this plan.</p>
+    </div>
+
+    <!-- Plan Information -->
+    <div class="details-card">
+
+        <h5 class="section-title">
+            <i class="bi bi-info-circle"></i>
+            Plan Information
+        </h5>
+
+        <div class="info-grid">
+
+            <div class="info-item">
+                <span class="info-label">Plan Name</span>
+                <span class="info-value">@Model.PlanName</span>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Total Ingredients</span>
+                <span class="info-value">@Model.Items.Count</span>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Created By</span>
+                <span class="info-value">
+                    @(Model.CreatedByUser?.UserName ?? "Unknown")
+                </span>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Created Date</span>
+                <span class="info-value">
+                    @Model.CreatedAt.ToString("dd MMM yyyy")
+                </span>
+            </div>
+
+            <div class="info-item">
+                <span class="info-label">Created Time</span>
+                <span class="info-value">
+                    @Model.CreatedAt.ToString("hh:mm tt")
+                </span>
+            </div>
+
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Notes))
+        {
+            <div class="notes-box">
+                <strong>Notes:</strong>
+                <div>@Model.Notes</div>
+            </div>
+        }
+
+    </div>
+
+    <!-- Ingredient Table -->
+    <div class="details-card">
+
+        <h5 class="section-title">
+            <i class="bi bi-basket2"></i>
+            Required Ingredients
+        </h5>
+
+        @if (Model.Items.Any())
+        {
+            <div class="table-responsive">
+
+                <table class="table table-hover ingredient-table">
+
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Ingredient Name</th>
+                            <th>Required Quantity</th>
+                            <th>Unit</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @{
+                            int serial = 1;
+                        }
+
+                        @foreach (var item in Model.Items
+                            .OrderBy(i => i.IngredientNameSnapshot))
+                        {
+                            <tr>
+                                <td>@serial</td>
+
+                                <td>
+                                    <strong>
+                                        @item.IngredientNameSnapshot
+                                    </strong>
+                                </td>
+
+                                <td>
+                                    <span class="ingredient-quantity">
+                                        @item.Quantity.ToString("0.###")
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="unit-badge">
+                                        @item.UnitSnapshot
+                                    </span>
+                                </td>
+                            </tr>
+
+                            serial++;
+                        }
+
+                        <tr class="total-row">
+                            <td colspan="2">Total Ingredient Entries</td>
+                            <td colspan="2">@Model.Items.Count</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+        else
+        {
+            <p class="text-muted mb-0">
+                No ingredients are available in this plan.
+            </p>
+        }
+
+    </div>
+
+    <!-- Back Button -->
+    <div class="mb-4">
+        <a asp-controller="IngredientPlan"
+           asp-action="Index"
+           class="btn-back">
+            <i class="bi bi-arrow-left"></i>
+            Back to Ingredient Plans
+        </a>
+    </div>
+
+</div>

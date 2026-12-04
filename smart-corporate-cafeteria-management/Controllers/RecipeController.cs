@@ -20,7 +20,11 @@ namespace smart_corporate_cafeteria_management.Controllers
             _context = context;
         }
 
-        // Recipe List: Admin and Kitchen Staff
+        // ============================================
+        // RECIPE LIST
+        // Admin and Kitchen Staff
+        // ============================================
+
         public async Task<IActionResult> Index()
         {
             var recipes = await _context.Recipes
@@ -30,7 +34,11 @@ namespace smart_corporate_cafeteria_management.Controllers
             return View(recipes);
         }
 
-        // Recipe Details: Admin and Kitchen Staff
+        // ============================================
+        // RECIPE DETAILS
+        // Admin and Kitchen Staff
+        // ============================================
+
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -47,7 +55,11 @@ namespace smart_corporate_cafeteria_management.Controllers
             return View(recipe);
         }
 
-        // Create: Admin only
+        // ============================================
+        // CREATE RECIPE
+        // Admin Only
+        // ============================================
+
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create()
         {
@@ -64,7 +76,8 @@ namespace smart_corporate_cafeteria_management.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> Create(RecipeFormViewModel viewModel)
+        public async Task<IActionResult> Create(
+            RecipeFormViewModel viewModel)
         {
             var ingredients = await ValidateIngredientsAsync(viewModel);
 
@@ -86,8 +99,8 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             foreach (var item in viewModel.RecipeIngredients)
             {
-                var ingredient = ingredients
-                    .First(i => i.IngredientId == item.IngredientId);
+                var ingredient = ingredients.First(
+                    i => i.IngredientId == item.IngredientId);
 
                 recipe.RecipeIngredients.Add(new RecipeIngredient
                 {
@@ -98,14 +111,20 @@ namespace smart_corporate_cafeteria_management.Controllers
             }
 
             _context.Recipes.Add(recipe);
+
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Recipe created successfully.";
+            TempData["SuccessMessage"] =
+                "Recipe created successfully.";
 
             return RedirectToAction(nameof(Index));
         }
 
-        // Edit: Admin only
+        // ============================================
+        // EDIT RECIPE
+        // Admin Only
+        // ============================================
+
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(int? id)
         {
@@ -114,7 +133,7 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             var recipe = await _context.Recipes
                 .Include(r => r.RecipeIngredients)
-                .ThenInclude(ri => ri.Ingredient)
+                    .ThenInclude(ri => ri.Ingredient)
                 .FirstOrDefaultAsync(r => r.RecipeId == id);
 
             if (recipe == null)
@@ -148,7 +167,8 @@ namespace smart_corporate_cafeteria_management.Controllers
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(
-            int id, RecipeFormViewModel viewModel)
+            int id,
+            RecipeFormViewModel viewModel)
         {
             if (id != viewModel.RecipeId)
                 return NotFound();
@@ -182,8 +202,8 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             foreach (var item in viewModel.RecipeIngredients)
             {
-                var ingredient = ingredients
-                    .First(i => i.IngredientId == item.IngredientId);
+                var ingredient = ingredients.First(
+                    i => i.IngredientId == item.IngredientId);
 
                 recipe.RecipeIngredients.Add(new RecipeIngredient
                 {
@@ -196,12 +216,17 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Recipe updated successfully.";
+            TempData["SuccessMessage"] =
+                "Recipe updated successfully.";
 
             return RedirectToAction(nameof(Index));
         }
 
-        // Delete confirmation: Admin only
+        // ============================================
+        // DELETE RECIPE
+        // Admin Only
+        // ============================================
+
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int? id)
         {
@@ -229,14 +254,159 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return NotFound();
 
             _context.Recipes.Remove(recipe);
+
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Recipe deleted successfully.";
+            TempData["SuccessMessage"] =
+                "Recipe deleted successfully.";
 
             return RedirectToAction(nameof(Index));
         }
 
-        // Load ingredient dropdown options
+        // ============================================
+        // INGREDIENT CALCULATOR
+        // Admin and Kitchen Staff
+        // ============================================
+
+        // Open Calculator
+
+        [HttpGet]
+        public async Task<IActionResult> Calculator()
+        {
+            var viewModel = new IngredientCalculatorViewModel
+            {
+                RequiredServingSize = 1
+            };
+
+            await LoadRecipesForCalculatorAsync(viewModel);
+
+            return View(viewModel);
+        }
+
+        // Calculate Required Ingredients
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Calculate(
+            IngredientCalculatorViewModel viewModel)
+        {
+            // Validate submitted data
+
+            if (!ModelState.IsValid)
+            {
+                await LoadRecipesForCalculatorAsync(viewModel);
+
+                return View("Calculator", viewModel);
+            }
+
+            // Fetch selected recipe and ingredients
+
+            var recipe = await _context.Recipes
+                .AsNoTracking()
+                .Include(r => r.RecipeIngredients)
+                    .ThenInclude(ri => ri.Ingredient)
+                .FirstOrDefaultAsync(
+                    r => r.RecipeId == viewModel.RecipeId);
+
+            if (recipe == null)
+            {
+                ModelState.AddModelError(
+                    nameof(viewModel.RecipeId),
+                    "The selected recipe could not be found.");
+
+                await LoadRecipesForCalculatorAsync(viewModel);
+
+                return View("Calculator", viewModel);
+            }
+
+            // Validate original serving size
+
+            if (recipe.ServingSize <= 0)
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "The original recipe serving size is invalid.");
+
+                await LoadRecipesForCalculatorAsync(viewModel);
+
+                return View("Calculator", viewModel);
+            }
+
+            // Validate recipe ingredients
+
+            if (recipe.RecipeIngredients == null ||
+                !recipe.RecipeIngredients.Any())
+            {
+                ModelState.AddModelError(
+                    string.Empty,
+                    "This recipe does not have any ingredients.");
+
+                await LoadRecipesForCalculatorAsync(viewModel);
+
+                return View("Calculator", viewModel);
+            }
+
+            // Prepare calculation information
+
+            viewModel.RecipeName = recipe.RecipeName;
+
+            viewModel.OriginalServingSize = recipe.ServingSize;
+
+            // Calculate ingredient quantities
+            // Original recipe quantities remain unchanged.
+
+            viewModel.CalculatedIngredients =
+                recipe.RecipeIngredients.Select(ri =>
+                    new CalculatedIngredientViewModel
+                    {
+                        IngredientName =
+                            ri.Ingredient?.IngredientName
+                            ?? "Unknown Ingredient",
+
+                        OriginalQuantity = ri.Quantity,
+
+                        RequiredQuantity =
+                            (ri.Quantity * viewModel.RequiredServingSize)
+                            / recipe.ServingSize,
+
+                        Unit = ri.Unit
+                    }).ToList();
+
+            // Mark calculation as completed
+
+            viewModel.HasCalculated = true;
+
+            // Reload recipe dropdown
+
+            await LoadRecipesForCalculatorAsync(viewModel);
+
+            return View("Calculator", viewModel);
+        }
+
+        // ============================================
+        // CALCULATOR RECIPE DROPDOWN
+        // ============================================
+
+        private async Task LoadRecipesForCalculatorAsync(
+            IngredientCalculatorViewModel viewModel)
+        {
+            viewModel.AvailableRecipes = await _context.Recipes
+                .AsNoTracking()
+                .OrderBy(r => r.RecipeName)
+                .Select(r => new SelectListItem
+                {
+                    Value = r.RecipeId.ToString(),
+                    Text = r.RecipeName
+                })
+                .ToListAsync();
+        }
+
+        // ============================================
+        // EXISTING INGREDIENT HELPERS
+        // ============================================
+
+        // Load Ingredient Dropdown
+
         private async Task LoadIngredientsAsync(
             RecipeFormViewModel viewModel)
         {
@@ -251,7 +421,8 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .ToListAsync();
         }
 
-        // Validate selected ingredients
+        // Validate Selected Ingredients
+
         private async Task<List<Ingredient>> ValidateIngredientsAsync(
             RecipeFormViewModel viewModel)
         {
@@ -266,7 +437,10 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return new List<Ingredient>();
             }
 
-            if (selectedItems.GroupBy(x => x.IngredientId)
+            // Prevent duplicate ingredients
+
+            if (selectedItems
+                .GroupBy(x => x.IngredientId)
                 .Any(g => g.Count() > 1))
             {
                 ModelState.AddModelError(
@@ -281,8 +455,9 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .ToList();
 
             var ingredients = await _context.Ingredients
-                .Where(i => ingredientIds.Contains(i.IngredientId)
-                            && i.IsActive)
+                .Where(i =>
+                    ingredientIds.Contains(i.IngredientId) &&
+                    i.IsActive)
                 .ToListAsync();
 
             if (ingredients.Count != ingredientIds.Count)

@@ -1,0 +1,491 @@
+﻿@model smart_corporate_cafeteria_management.ViewModels.IngredientPlanCreateViewModel
+
+@{
+    ViewData["Title"] = "Create Ingredient Plan";
+}
+
+<style>
+    .planner-page {
+        padding: 25px;
+        background: #FFF8F2;
+        min-height: 100vh;
+    }
+
+    .planner-header {
+        background: linear-gradient(135deg, #A94730, #783020);
+        color: white;
+        padding: 30px;
+        border-radius: 18px;
+        margin-bottom: 25px;
+        box-shadow: 0 8px 25px rgba(120, 48, 32, .15);
+    }
+
+        .planner-header h2 {
+            font-weight: 750;
+            margin-bottom: 8px;
+        }
+
+        .planner-header p {
+            margin: 0;
+            opacity: .9;
+        }
+
+    .planner-section {
+        background: white;
+        border-radius: 16px;
+        padding: 25px;
+        margin-bottom: 22px;
+        box-shadow: 0 4px 18px rgba(60, 30, 15, .06);
+    }
+
+    .section-title {
+        color: #783020;
+        font-weight: 750;
+        margin-bottom: 18px;
+    }
+
+    .form-label {
+        font-weight: 650;
+        color: #49352D;
+    }
+
+    .form-control {
+        border: 1px solid #E8D9D0;
+        border-radius: 10px;
+        padding: 11px 13px;
+    }
+
+        .form-control:focus {
+            border-color: #A94730;
+            box-shadow: 0 0 0 3px rgba(169, 71, 48, .10);
+        }
+
+    .ingredient-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+
+    .ingredient-search {
+        max-width: 350px;
+    }
+
+    .selected-counter {
+        background: #FFF0E8;
+        color: #A94730;
+        border-radius: 30px;
+        padding: 9px 17px;
+        font-weight: 700;
+    }
+
+    .ingredient-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 16px;
+    }
+
+    .ingredient-card {
+        border: 1.5px solid #EDE2DB;
+        border-radius: 14px;
+        padding: 17px;
+        transition: .2s ease;
+        background: #FFFCFA;
+    }
+
+        .ingredient-card:hover {
+            border-color: #D69A84;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(120, 48, 32, .08);
+        }
+
+        .ingredient-card.selected {
+            border-color: #A94730;
+            background: #FFF5F0;
+            box-shadow: 0 0 0 2px rgba(169, 71, 48, .07);
+        }
+
+    .ingredient-card-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .ingredient-checkbox {
+        width: 19px;
+        height: 19px;
+        accent-color: #A94730;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .ingredient-name {
+        font-weight: 700;
+        color: #49352D;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .ingredient-unit {
+        display: inline-block;
+        background: #F3E7DF;
+        color: #783020;
+        border-radius: 20px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 12px;
+    }
+
+    .quantity-label {
+        font-size: 13px;
+        color: #78665D;
+        font-weight: 650;
+        display: block;
+        margin-bottom: 6px;
+    }
+
+    .quantity-input {
+        width: 100%;
+        border: 1px solid #E5D6CD;
+        border-radius: 9px;
+        padding: 9px 11px;
+        outline: none;
+    }
+
+        .quantity-input:focus {
+            border-color: #A94730;
+            box-shadow: 0 0 0 3px rgba(169, 71, 48, .08);
+        }
+
+        .quantity-input:disabled {
+            background: #F4F1EE;
+            cursor: not-allowed;
+        }
+
+    .empty-ingredients {
+        background: #FFF8F2;
+        border: 1px dashed #D8B9A9;
+        border-radius: 12px;
+        padding: 30px;
+        text-align: center;
+        color: #78665D;
+    }
+
+    .btn-save-plan {
+        background: #A94730;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        padding: 12px 25px;
+        font-weight: 700;
+        transition: .2s;
+    }
+
+        .btn-save-plan:hover {
+            background: #783020;
+            color: white;
+            transform: translateY(-1px);
+        }
+
+    .btn-cancel-plan {
+        background: #F2E8E2;
+        color: #783020;
+        border-radius: 10px;
+        padding: 12px 22px;
+        font-weight: 650;
+        text-decoration: none;
+    }
+
+        .btn-cancel-plan:hover {
+            background: #E8D8CE;
+            color: #783020;
+        }
+
+    .validation-message {
+        color: #C0392B;
+        font-size: 13px;
+    }
+
+    @@media (max-width: 576px) {
+        .planner-page {
+            padding: 13px;
+        }
+
+        .planner-header {
+            padding: 22px;
+        }
+
+        .planner-section {
+            padding: 17px;
+        }
+
+        .ingredient-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .ingredient-search {
+            max-width: 100%;
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="planner-page">
+
+    <!-- Header -->
+    <div class="planner-header">
+        <h2>Quick Ingredient Planner</h2>
+        <p>
+            Select kitchen ingredients, enter your required quantities
+            and save your ingredient plan.
+        </p>
+    </div>
+
+    <form asp-controller="IngredientPlan"
+          asp-action="Create"
+          method="post">
+
+        @Html.AntiForgeryToken()
+
+        <!-- Plan Information -->
+        <div class="planner-section">
+
+            <h5 class="section-title">
+                <i class="bi bi-clipboard-data"></i>
+                Plan Information
+            </h5>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label asp-for="PlanName" class="form-label">
+                        Plan Name <span class="text-danger">*</span>
+                    </label>
+
+                    <input asp-for="PlanName"
+                           class="form-control"
+                           placeholder="Example: Tomorrow's Lunch Preparation" />
+
+                    <span asp-validation-for="PlanName"
+                          class="validation-message"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Notes" class="form-label">
+                        Notes (Optional)
+                    </label>
+
+                    <input asp-for="Notes"
+                           class="form-control"
+                           placeholder="Add preparation notes..." />
+
+                    <span asp-validation-for="Notes"
+                          class="validation-message"></span>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Ingredient Selection -->
+        <div class="planner-section">
+
+            <h5 class="section-title">
+                <i class="bi bi-basket2"></i>
+                Select Kitchen Ingredients
+            </h5>
+
+            <div class="ingredient-toolbar">
+
+                <input type="text"
+                       id="ingredientSearch"
+                       class="form-control ingredient-search"
+                       placeholder="Search ingredients..." />
+
+                <div class="selected-counter">
+                    Selected: <span id="selectedCount">0</span>
+                </div>
+
+            </div>
+
+            <div asp-validation-for="Ingredients"
+                 class="validation-message mb-3"></div>
+
+            @if (Model.Ingredients.Any())
+            {
+                <div class="ingredient-grid" id="ingredientGrid">
+
+                    @for (int i = 0; i < Model.Ingredients.Count; i++)
+                    {
+                        <div class="ingredient-card @(Model.Ingredients[i].IsSelected ? "selected" : "")"
+                             data-name="@Model.Ingredients[i].IngredientName.ToLowerInvariant()">
+
+                            @Html.HiddenFor(m => m.Ingredients[i].IngredientId)
+
+                            @Html.HiddenFor(m => m.Ingredients[i].IngredientName)
+
+                            @Html.HiddenFor(m => m.Ingredients[i].Unit)
+
+                            <div class="ingredient-card-top">
+
+                                <input asp-for="Ingredients[i].IsSelected"
+                                       class="ingredient-checkbox" />
+
+                                <label asp-for="Ingredients[i].IsSelected"
+                                       class="ingredient-name">
+                                    @Model.Ingredients[i].IngredientName
+                                </label>
+
+                            </div>
+
+                            <div>
+                                <span class="ingredient-unit">
+                                    @Model.Ingredients[i].Unit
+                                </span>
+                            </div>
+
+                            <label class="quantity-label"
+                                   asp-for="Ingredients[i].Quantity">
+                                Required Quantity
+                            </label>
+
+                            <input asp-for="Ingredients[i].Quantity"
+                                   type="number"
+                                   step="0.001"
+                                   min="0.001"
+                                   class="quantity-input"
+                                   placeholder="Enter quantity"
+                                   disabled="@(!Model.Ingredients[i].IsSelected)" />
+
+                            <span asp-validation-for="Ingredients[i].Quantity"
+                                  class="validation-message"></span>
+
+                        </div>
+                    }
+
+                </div>
+            }
+            else
+            {
+                <div class="empty-ingredients">
+                    <h5>No Active Ingredients Found</h5>
+                    <p class="mb-0">
+                        Please add or activate ingredients before creating a plan.
+                    </p>
+                </div>
+            }
+
+        </div>
+
+        <!-- Actions -->
+        <div class="d-flex justify-content-end gap-2 flex-wrap mb-4">
+
+            <a asp-controller="IngredientPlan"
+               asp-action="Index"
+               class="btn-cancel-plan">
+                Cancel
+            </a>
+
+            <button type="submit"
+                    class="btn-save-plan"
+                @(Model.Ingredients.Any() ? "" : "disabled")>
+                <i class="bi bi-save"></i>
+                Save Ingredient Plan
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            const searchInput =
+                document.getElementById("ingredientSearch");
+
+            const cards =
+                document.querySelectorAll(".ingredient-card");
+
+            const selectedCount =
+                document.getElementById("selectedCount");
+
+            function updateSelectedCount() {
+
+                let count = 0;
+
+                cards.forEach(function(card) {
+
+                    const checkbox =
+                        card.querySelector(".ingredient-checkbox");
+
+                    if (checkbox && checkbox.checked) {
+                        count++;
+                    }
+
+                });
+
+                selectedCount.textContent = count;
+            }
+
+            cards.forEach(function(card) {
+
+                const checkbox =
+                    card.querySelector(".ingredient-checkbox");
+
+                const quantity =
+                    card.querySelector(".quantity-input");
+
+                function updateCard() {
+
+                    const selected = checkbox.checked;
+
+                    card.classList.toggle("selected", selected);
+
+                    quantity.disabled = !selected;
+
+                    if (!selected) {
+                        quantity.value = "";
+                    }
+
+                    updateSelectedCount();
+                }
+
+                checkbox.addEventListener("change", updateCard);
+
+                updateCard();
+
+            });
+
+            searchInput.addEventListener("input", function() {
+
+                const searchText =
+                    searchInput.value.toLowerCase().trim();
+
+                cards.forEach(function(card) {
+
+                    const ingredientName =
+                        card.dataset.name || "";
+
+                    card.style.display =
+                        ingredientName.includes(searchText)
+                            ? ""
+                            : "none";
+
+                });
+
+            });
+
+            updateSelectedCount();
+
+        });
+    </script>
+}

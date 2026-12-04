@@ -29,6 +29,10 @@ namespace smart_corporate_cafeteria_management.Data
         public DbSet<RecipeIngredient> RecipeIngredients { get; set; }
         public DbSet<Supplier> Suppliers { get; set; }
 
+        // Quick Ingredient Planner
+        public DbSet<IngredientPlan> IngredientPlans { get; set; }
+        public DbSet<IngredientPlanItem> IngredientPlanItems { get; set; }
+
         // Cafeteria Staff and Roles
         public DbSet<CafeteriaStaff> CafeteriaStaff { get; set; }
         public DbSet<StaffRole> StaffRoles { get; set; }
@@ -424,6 +428,69 @@ namespace smart_corporate_cafeteria_management.Data
                 })
                 .IsUnique()
                 .HasDatabaseName("UQ_RecipeIngredient_Recipe_Ingredient");
+            });
+
+            // Quick Ingredient Planner - IngredientPlan
+            modelBuilder.Entity<IngredientPlan>(entity =>
+            {
+                entity.ToTable("IngredientPlan");
+
+                entity.HasKey(e => e.IngredientPlanId);
+
+                entity.Property(e => e.PlanName)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .IsRequired();
+
+                entity.Property(e => e.Notes)
+                    .HasMaxLength(500)
+                    .IsUnicode(false);
+
+                entity.Property(e => e.CreatedAt)
+                    .IsRequired();
+
+                entity.Property(e => e.CreatedByUserId)
+                    .IsRequired();
+
+                entity.HasOne(e => e.CreatedByUser)
+                    .WithMany()
+                    .HasForeignKey(e => e.CreatedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_IngredientPlan_ApplicationUser");
+
+                entity.HasMany(e => e.Items)
+                    .WithOne(e => e.IngredientPlan)
+                    .HasForeignKey(e => e.IngredientPlanId)
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("FK_IngredientPlanItem_IngredientPlan");
+            });
+
+            // Quick Ingredient Planner - IngredientPlanItem
+            modelBuilder.Entity<IngredientPlanItem>(entity =>
+            {
+                entity.ToTable("IngredientPlanItem");
+
+                entity.HasKey(e => e.IngredientPlanItemId);
+
+                entity.Property(e => e.IngredientNameSnapshot)
+                    .HasMaxLength(150)
+                    .IsUnicode(false)
+                    .IsRequired();
+
+                entity.Property(e => e.Quantity)
+                    .HasPrecision(18, 3)
+                    .IsRequired();
+
+                entity.Property(e => e.UnitSnapshot)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .IsRequired();
+
+                entity.HasOne(e => e.Ingredient)
+                    .WithMany()
+                    .HasForeignKey(e => e.IngredientId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_IngredientPlanItem_Ingredient");
             });
 
             // Supplier

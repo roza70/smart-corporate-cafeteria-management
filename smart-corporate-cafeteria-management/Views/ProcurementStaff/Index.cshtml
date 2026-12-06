@@ -4,100 +4,231 @@
 
 <div class="container-fluid py-4">
 
+    <!-- Dashboard Header -->
     <div class="p-4 mb-4 rounded-4 text-white"
-         style="background: linear-gradient(120deg, #344b83, #5276bd);">
-        <h2 class="fw-bold">Procurement Dashboard</h2>
-        <p class="mb-0">Manage suppliers, grocery purchases and procurement payments.</p>
+         style="background: linear-gradient(120deg, #A94730, #783020);">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h2 class="fw-bold mb-2">Procurement Dashboard</h2>
+                <p class="mb-0">
+                    Manage inventory, suppliers, grocery purchases and payments.
+                </p>
+            </div>
+
+            <span class="badge bg-light text-dark px-3 py-2">
+                @if (User.IsInRole("Admin"))
+                {
+                    <span>Administrator Access</span>
+                }
+                else
+                {
+                    <span>Procurement Staff Access</span>
+                }
+            </span>
+        </div>
     </div>
 
+    <!-- Summary Cards -->
     <div class="row g-3 mb-4">
 
-        <div class="col-md-3">
+        <div class="col-md-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body">
+                    <h6 class="text-muted">Inventory Management</h6>
+                    <h3 class="fw-bold" style="color:#A94730;">
+                        <i class="bi bi-box-seam"></i>
+                    </h3>
+                    <a asp-controller="Inventory"
+                       asp-action="Index"
+                       class="text-decoration-none fw-semibold">
+                        Manage Inventory →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-6">
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-body">
                     <h6 class="text-muted">Total Suppliers</h6>
                     <h2 class="fw-bold">—</h2>
                     <small class="text-muted">Supplier records</small>
+                    <div class="mt-2">
+                        <span class="badge bg-warning text-dark">Coming Soon</span>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body">
-                    <h6 class="text-muted">Purchase Orders</h6>
-                    <h2 class="fw-bold">—</h2>
-                    <small class="text-muted">Purchase order records</small>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3">
+        <div class="col-md-3 col-sm-6">
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-body">
                     <h6 class="text-muted">Grocery Purchases</h6>
                     <h2 class="fw-bold">—</h2>
                     <small class="text-muted">Ingredient purchases</small>
+                    <div class="mt-2">
+                        <span class="badge bg-warning text-dark">Coming Soon</span>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-3 col-sm-6">
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-body">
                     <h6 class="text-muted">Purchase Payments</h6>
                     <h2 class="fw-bold">—</h2>
                     <small class="text-muted">Procurement expenses</small>
+                    <div class="mt-2">
+                        <span class="badge bg-warning text-dark">Coming Soon</span>
+                    </div>
                 </div>
             </div>
         </div>
 
     </div>
 
+    <!-- Procurement Operations -->
     <div class="row g-4">
 
         <div class="col-lg-7">
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-body p-4">
-                    <h4 class="fw-bold mb-3">Procurement Operations</h4>
+
+                    <h4 class="fw-bold mb-3" style="color:#783020;">
+                        <i class="bi bi-grid"></i>
+                        Procurement Operations
+                    </h4>
 
                     <div class="list-group list-group-flush">
+
+                        <!-- Inventory -->
+                        <a asp-controller="Inventory"
+                           asp-action="Index"
+                           class="list-group-item list-group-item-action py-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>
+                                        <i class="bi bi-box-seam me-2"></i>
+                                        Inventory Management
+                                    </strong>
+                                    <p class="text-muted mb-0">
+                                        Manage ingredients, utensils, equipment and supplies.
+                                    </p>
+                                </div>
+                                <span class="badge bg-success">Available</span>
+                            </div>
+                        </a>
+
+                        <!-- Suppliers -->
                         <div class="list-group-item py-3">
-                            <strong>Supplier Management</strong>
-                            <p class="text-muted mb-0">Manage supplier information and contact details.</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>
+                                        <i class="bi bi-truck me-2"></i>
+                                        Supplier Management
+                                    </strong>
+                                    <p class="text-muted mb-0">
+                                        Manage supplier information and contact details.
+                                    </p>
+                                </div>
+                                <span class="badge bg-warning text-dark">Coming Soon</span>
+                            </div>
                         </div>
 
+                        <!-- Grocery Purchases -->
                         <div class="list-group-item py-3">
-                            <strong>Grocery & Ingredient Purchasing</strong>
-                            <p class="text-muted mb-0">Manage rice, vegetables, meat, fish, dal and other ingredients.</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>
+                                        <i class="bi bi-cart-check me-2"></i>
+                                        Grocery & Ingredient Purchasing
+                                    </strong>
+                                    <p class="text-muted mb-0">
+                                        Manage rice, vegetables, meat, fish, dal and other ingredients.
+                                    </p>
+                                </div>
+                                <span class="badge bg-warning text-dark">Coming Soon</span>
+                            </div>
                         </div>
 
+                        <!-- Purchase Orders -->
                         <div class="list-group-item py-3">
-                            <strong>Purchase Order Management</strong>
-                            <p class="text-muted mb-0">Create and track grocery purchase orders.</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>
+                                        <i class="bi bi-clipboard-check me-2"></i>
+                                        Purchase Order Management
+                                    </strong>
+                                    <p class="text-muted mb-0">
+                                        Create and track grocery purchase orders.
+                                    </p>
+                                </div>
+                                <span class="badge bg-warning text-dark">Coming Soon</span>
+                            </div>
                         </div>
 
+                        <!-- Purchase Payments -->
                         <div class="list-group-item py-3">
-                            <strong>Purchase Payment Management</strong>
-                            <p class="text-muted mb-0">Record and monitor payments made to suppliers.</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>
+                                        <i class="bi bi-credit-card me-2"></i>
+                                        Purchase Payment Management
+                                    </strong>
+                                    <p class="text-muted mb-0">
+                                        Record and monitor payments made to suppliers.
+                                    </p>
+                                </div>
+                                <span class="badge bg-warning text-dark">Coming Soon</span>
+                            </div>
                         </div>
+
                     </div>
                 </div>
             </div>
         </div>
 
+        <!-- Guidelines -->
         <div class="col-lg-5">
             <div class="card border-0 shadow-sm rounded-4 h-100">
                 <div class="card-body p-4">
-                    <h4 class="fw-bold mb-3">Procurement Guidelines</h4>
+
+                    <h4 class="fw-bold mb-3" style="color:#783020;">
+                        <i class="bi bi-info-circle"></i>
+                        Procurement Guidelines
+                    </h4>
 
                     <ul class="text-muted">
-                        <li class="mb-2">Verify supplier information before purchasing.</li>
-                        <li class="mb-2">Record ingredient quantities and prices accurately.</li>
-                        <li class="mb-2">Track every purchase order.</li>
-                        <li class="mb-2">Keep payment records for every purchase.</li>
-                        <li class="mb-2">Coordinate grocery requirements with Kitchen Staff.</li>
+                        <li class="mb-3">
+                            Verify supplier information before purchasing.
+                        </li>
+                        <li class="mb-3">
+                            Record ingredient quantities and prices accurately.
+                        </li>
+                        <li class="mb-3">
+                            Track every purchase order.
+                        </li>
+                        <li class="mb-3">
+                            Keep payment records for every purchase.
+                        </li>
+                        <li class="mb-3">
+                            Coordinate grocery requirements with Kitchen Staff.
+                        </li>
+                        <li class="mb-3">
+                            Record every stock receipt and inventory transaction.
+                        </li>
                     </ul>
+
+                    <div class="alert alert-light border rounded-3 mb-0">
+                        <strong>Access Policy</strong>
+                        <p class="text-muted small mb-0 mt-1">
+                            Admin has full administrative control.
+                            Procurement Staff manages day-to-day procurement operations.
+                        </p>
+                    </div>
+
                 </div>
             </div>
         </div>

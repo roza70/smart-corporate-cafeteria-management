@@ -46,6 +46,12 @@ namespace smart_corporate_cafeteria_management.Data
         public DbSet<DailyMealDemand> DailyMealDemands { get; set; }
         public DbSet<KitchenTask> KitchenTasks { get; set; }
 
+        // Inventory Management
+        public DbSet<InventoryCategory> InventoryCategories { get; set; }
+        public DbSet<InventoryItem> InventoryItems { get; set; }
+        public DbSet<InventoryBatch> InventoryBatches { get; set; }
+        public DbSet<StockTransaction> StockTransactions { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // ASP.NET Core Identity
@@ -591,6 +597,163 @@ namespace smart_corporate_cafeteria_management.Data
                 entity.HasIndex(e => e.DemandDate)
                     .IsUnique()
                     .HasDatabaseName("UQ_DailyMealDemand_DemandDate");
+            });
+
+            // ======================================
+            // INVENTORY MANAGEMENT
+            // ======================================
+
+            // Inventory Category
+            modelBuilder.Entity<InventoryCategory>(entity =>
+            {
+                entity.ToTable("InventoryCategory");
+
+                entity.HasKey(e => e.InventoryCategoryId);
+
+                entity.Property(e => e.CategoryName)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.Property(e => e.Description)
+                    .HasMaxLength(300);
+
+                entity.Property(e => e.IsActive)
+                    .HasDefaultValue(true)
+                    .IsRequired();
+            });
+
+            // Inventory Item
+            modelBuilder.Entity<InventoryItem>(entity =>
+            {
+                entity.ToTable("InventoryItem");
+
+                entity.HasKey(e => e.InventoryItemId);
+
+                entity.Property(e => e.ItemName)
+                    .HasMaxLength(150)
+                    .IsRequired();
+
+                entity.Property(e => e.ItemCode)
+                    .HasMaxLength(100);
+
+                entity.Property(e => e.Unit)
+                    .HasMaxLength(30)
+                    .IsRequired();
+
+                entity.Property(e => e.MinimumStockLevel)
+                    .HasPrecision(18, 2)
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.ReorderLevel)
+                    .HasPrecision(18, 2)
+                    .HasDefaultValue(0);
+
+                entity.Property(e => e.Description)
+                    .HasMaxLength(500);
+
+                entity.Property(e => e.IsActive)
+                    .HasDefaultValue(true)
+                    .IsRequired();
+
+                // Category relationship
+                entity.HasOne(e => e.InventoryCategory)
+                    .WithMany(e => e.InventoryItems)
+                    .HasForeignKey(e => e.InventoryCategoryId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_InventoryItem_InventoryCategory");
+
+                // Optional Ingredient relationship
+                entity.HasOne(e => e.Ingredient)
+                    .WithOne()
+                    .HasForeignKey<InventoryItem>(e => e.IngredientId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_InventoryItem_Ingredient");
+            });
+
+            // Inventory Batch
+            modelBuilder.Entity<InventoryBatch>(entity =>
+            {
+                entity.ToTable("InventoryBatch");
+
+                entity.HasKey(e => e.InventoryBatchId);
+
+                entity.Property(e => e.BatchNumber)
+                    .HasMaxLength(100);
+
+                entity.Property(e => e.ReceivedQuantity)
+                    .HasPrecision(18, 2)
+                    .IsRequired();
+
+                entity.Property(e => e.RemainingQuantity)
+                    .HasPrecision(18, 2)
+                    .IsRequired();
+
+                entity.Property(e => e.ReceivedDate)
+                    .HasColumnType("date")
+                    .IsRequired();
+
+                entity.Property(e => e.ExpiryDate)
+                    .HasColumnType("date");
+
+                entity.Property(e => e.Notes)
+                    .HasMaxLength(500);
+
+                // Inventory Item relationship
+                entity.HasOne(e => e.InventoryItem)
+                    .WithMany(e => e.InventoryBatches)
+                    .HasForeignKey(e => e.InventoryItemId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_InventoryBatch_InventoryItem");
+
+                // Optional Supplier relationship
+                entity.HasOne(e => e.Supplier)
+                    .WithMany()
+                    .HasForeignKey(e => e.SupplierId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_InventoryBatch_Supplier");
+            });
+
+            // Stock Transaction
+            modelBuilder.Entity<StockTransaction>(entity =>
+            {
+                entity.ToTable("StockTransaction");
+
+                entity.HasKey(e => e.StockTransactionId);
+
+                entity.Property(e => e.TransactionType)
+                    .HasMaxLength(30)
+                    .IsRequired();
+
+                entity.Property(e => e.Quantity)
+                    .HasPrecision(18, 2)
+                    .IsRequired();
+
+                entity.Property(e => e.TransactionDate)
+                    .IsRequired();
+
+                entity.Property(e => e.Notes)
+                    .HasMaxLength(500);
+
+                // Inventory Item relationship
+                entity.HasOne(e => e.InventoryItem)
+                    .WithMany(e => e.StockTransactions)
+                    .HasForeignKey(e => e.InventoryItemId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_StockTransaction_InventoryItem");
+
+                // Optional Batch relationship
+                entity.HasOne(e => e.InventoryBatch)
+                    .WithMany()
+                    .HasForeignKey(e => e.InventoryBatchId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_StockTransaction_InventoryBatch");
+
+                // User who performed the transaction
+                entity.HasOne<ApplicationUser>()
+                    .WithMany()
+                    .HasForeignKey(e => e.PerformedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_StockTransaction_ApplicationUser");
             });
         }
     }

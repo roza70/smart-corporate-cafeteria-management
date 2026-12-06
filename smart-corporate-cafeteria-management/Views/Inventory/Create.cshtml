@@ -1,0 +1,346 @@
+﻿@model smart_corporate_cafeteria_management.Models.InventoryItem
+
+@{
+    ViewData["Title"] = "Add Inventory Item";
+}
+
+<style>
+    .inventory-page {
+        padding: 24px 0;
+    }
+
+    .inventory-header {
+        background: linear-gradient(135deg, #A94730, #783020);
+        color: white;
+        border-radius: 16px;
+        padding: 28px;
+        margin-bottom: 25px;
+    }
+
+        .inventory-header h2 {
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .inventory-header p {
+            margin: 0;
+            opacity: .9;
+        }
+
+    .inventory-card {
+        background: #fff;
+        border: 1px solid #f0e2dc;
+        border-radius: 16px;
+        padding: 28px;
+        box-shadow: 0 5px 20px rgba(80, 40, 25, .06);
+    }
+
+    .section-heading {
+        color: #783020;
+        font-weight: 700;
+        font-size: 17px;
+        margin: 8px 0 20px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #f1e3dd;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #49352f;
+        margin-bottom: 8px;
+    }
+
+    .form-control, .form-select {
+        border: 1px solid #e5d4cd;
+        border-radius: 9px;
+        padding: 11px 13px;
+        min-height: 45px;
+    }
+
+        .form-control:focus, .form-select:focus {
+            border-color: #A94730;
+            box-shadow: 0 0 0 .2rem rgba(169, 71, 48, .12);
+        }
+
+    textarea.form-control {
+        min-height: 105px;
+    }
+
+    .required-mark {
+        color: #c0392b;
+    }
+
+    .btn-orange {
+        background: #A94730;
+        color: white;
+        border: 1px solid #A94730;
+        border-radius: 9px;
+        padding: 11px 22px;
+        font-weight: 600;
+    }
+
+        .btn-orange:hover {
+            background: #783020;
+            border-color: #783020;
+            color: white;
+        }
+
+    .btn-light-outline {
+        background: white;
+        color: #783020;
+        border: 1px solid #d9c3ba;
+        border-radius: 9px;
+        padding: 11px 22px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+        .btn-light-outline:hover {
+            background: #fff5f0;
+            color: #783020;
+        }
+
+    .info-panel {
+        background: #fff8f2;
+        border: 1px solid #f0ded3;
+        border-radius: 12px;
+        padding: 18px;
+        height: 100%;
+    }
+
+        .info-panel h6 {
+            color: #783020;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .info-panel p, .info-panel li {
+            color: #6e5a52;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+    .form-check-input:checked {
+        background-color: #A94730;
+        border-color: #A94730;
+    }
+
+    .validation-summary-errors {
+        background: #fff0ed;
+        border: 1px solid #f2c5bb;
+        border-radius: 9px;
+        padding: 12px 16px;
+        color: #a12d1d;
+        margin-bottom: 20px;
+    }
+
+    .field-validation-error {
+        color: #c0392b;
+        font-size: 13px;
+    }
+
+    @@media (max-width: 768px) {
+        .inventory-card {
+            padding: 18px;
+        }
+
+        .inventory-header {
+            padding: 22px;
+        }
+    }
+</style>
+
+<div class="container-fluid inventory-page">
+
+    <div class="inventory-header">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h2> <i class="bi bi-box-seam me-2"></i> Add Inventory Item</h2>
+                <p>Register a new ingredient, utensil, equipment or kitchen supply.</p>
+            </div>
+
+            <a asp-action="Index" class="btn btn-light text-dark fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i> Back to Inventory
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-8">
+            <div class="inventory-card">
+
+                <h5 class="section-heading">
+                    <i class="bi bi-info-circle me-2"></i> Basic Item Information
+                </h5>
+
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly"></div>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label asp-for="ItemName" class="form-label">
+                                Item Name <span class="required-mark">*</span>
+                            </label>
+                            <input asp-for="ItemName" class="form-control"
+                                   placeholder="e.g. Rice, Chicken, Dinner Plate" />
+                            <span asp-validation-for="ItemName" class="field-validation-error"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ItemCode" class="form-label">Item Code</label>
+                            <input asp-for="ItemCode" class="form-control"
+                                   placeholder="e.g. INV-001" />
+                            <span asp-validation-for="ItemCode" class="field-validation-error"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="InventoryCategoryId" class="form-label">
+                                Inventory Category <span class="required-mark">*</span>
+                            </label>
+                            <select asp-for="InventoryCategoryId"
+                                    asp-items="ViewBag.Categories"
+                                    class="form-select">
+                                <option value="">-- Select Category --</option>
+                            </select>
+                            <span asp-validation-for="InventoryCategoryId" class="field-validation-error"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Unit" class="form-label">
+                                Unit <span class="required-mark">*</span>
+                            </label>
+                            <select asp-for="Unit" class="form-select">
+                                <option value="">-- Select Unit --</option>
+                                <option value="KG">Kilogram (KG)</option>
+                                <option value="Gram">Gram</option>
+                                <option value="Litre">Litre</option>
+                                <option value="ML">Millilitre (ML)</option>
+                                <option value="Piece">Piece</option>
+                                <option value="Packet">Packet</option>
+                                <option value="Box">Box</option>
+                                <option value="Bottle">Bottle</option>
+                                <option value="Set">Set</option>
+                            </select>
+                            <span asp-validation-for="Unit" class="field-validation-error"></span>
+                        </div>
+
+                    </div>
+
+                    <h5 class="section-heading mt-4">
+                        <i class="bi bi-graph-down-arrow me-2"></i> Stock Level Configuration
+                    </h5>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label asp-for="MinimumStockLevel" class="form-label">
+                                Minimum Stock Level
+                            </label>
+                            <input asp-for="MinimumStockLevel" type="number"
+                                   min="0" step="0.01" class="form-control" />
+                            <span asp-validation-for="MinimumStockLevel" class="field-validation-error"></span>
+                            <small class="text-muted">Minimum quantity to keep in inventory.</small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ReorderLevel" class="form-label">
+                                Reorder Level
+                            </label>
+                            <input asp-for="ReorderLevel" type="number"
+                                   min="0" step="0.01" class="form-control" />
+                            <span asp-validation-for="ReorderLevel" class="field-validation-error"></span>
+                            <small class="text-muted">Stock level at which replenishment should be considered.</small>
+                        </div>
+
+                    </div>
+
+                    <h5 class="section-heading mt-4">
+                        <i class="bi bi-link-45deg me-2"></i> Ingredient Connection
+                    </h5>
+
+                    <div class="mb-3">
+                        <label asp-for="IngredientId" class="form-label">
+                            Link to Recipe Ingredient (Optional)
+                        </label>
+                        <select asp-for="IngredientId"
+                                asp-items="ViewBag.Ingredients"
+                                class="form-select">
+                            <option value="">-- No Ingredient Link --</option>
+                        </select>
+                        <span asp-validation-for="IngredientId" class="field-validation-error"></span>
+                        <small class="text-muted">
+                            Use this for food ingredients that are also used in recipe management.
+                        </small>
+                    </div>
+
+                    <h5 class="section-heading mt-4">
+                        <i class="bi bi-card-text me-2"></i> Additional Information
+                    </h5>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control"
+                                  placeholder="Add item details or storage instructions..."></textarea>
+                        <span asp-validation-for="Description" class="field-validation-error"></span>
+                    </div>
+
+                    <div class="form-check form-switch mb-4">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label fw-semibold">
+                            Active Inventory Item
+                        </label>
+                        <div class="form-text">
+                            Active items can be selected for stock transactions.
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 justify-content-end border-top pt-4">
+                        <a asp-action="Index" class="btn-light-outline">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn-orange">
+                            <i class="bi bi-check-circle me-1"></i> Save Inventory Item
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+
+            <div class="info-panel mb-4">
+                <h6><i class="bi bi-lightbulb me-2"></i> Inventory Setup Guide</h6>
+                <p>Follow these guidelines when registering an inventory item:</p>
+                <ul class="ps-3 mb-0">
+                    <li>Choose the correct inventory category.</li>
+                    <li>Use a consistent unit for stock tracking.</li>
+                    <li>Set minimum and reorder levels carefully.</li>
+                    <li>Link food ingredients to Recipe Management when applicable.</li>
+                    <li>Keep inactive items out of new stock transactions.</li>
+                </ul>
+            </div>
+
+            <div class="info-panel">
+                <h6><i class="bi bi-shield-check me-2"></i> Important Notes</h6>
+                <p class="mb-2">
+                    <strong>Stock quantity:</strong> Creating an item only registers it in the inventory catalogue.
+                </p>
+                <p class="mb-0">
+                    <strong>Stock In:</strong> Use the Stock In operation to record received quantities and create inventory batches.
+                </p>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

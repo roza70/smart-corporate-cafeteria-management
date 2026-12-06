@@ -1,5 +1,6 @@
 ﻿
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using smart_corporate_cafeteria_management.Data;
@@ -8,21 +9,27 @@ using System.Data;
 
 namespace smart_corporate_cafeteria_management.Controllers
 {
-    [Authorize(Roles = "Admin,Kitchen Staff")]
+    [Authorize]
     public class MealCollectionController : Controller
     {
         private readonly CafeteriaDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public MealCollectionController(CafeteriaDbContext context)
+        public MealCollectionController(
+            CafeteriaDbContext context,
+            UserManager<ApplicationUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
 
         // =====================================
         // DISPLAY TODAY'S MEAL COLLECTION PAGE
+        // ADMIN AND KITCHEN STAFF ONLY
         // =====================================
 
         [HttpGet]
+        [Authorize(Roles = "Admin,Kitchen Staff")]
         public async Task<IActionResult> Index()
         {
             var today = DateTime.Today;
@@ -40,6 +47,7 @@ namespace smart_corporate_cafeteria_management.Controllers
 
         // =====================================
         // GENERATE DAILY UNIQUE TOKENS
+        // ADMIN ONLY
         // =====================================
 
         [HttpPost]
@@ -51,7 +59,9 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             // Expire previous unused tokens
             var expiredTokens = await _context.MealTokens
-                .Where(t => t.TokenDate < today && t.Status == "Active")
+                .Where(t =>
+                    t.TokenDate < today &&
+                    t.Status == "Active")
                 .ToListAsync();
 
             foreach (var token in expiredTokens)
@@ -143,10 +153,12 @@ namespace smart_corporate_cafeteria_management.Controllers
 
         // =====================================
         // PROCESS LUNCH COLLECTION USING TOKEN
+        // ADMIN AND KITCHEN STAFF ONLY
         // =====================================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin,Kitchen Staff")]
         public async Task<IActionResult> Collect(string tokenNumber)
         {
             if (string.IsNullOrWhiteSpace(tokenNumber))
@@ -159,14 +171,12 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             var today = DateTime.Today;
 
-            // Use transaction to protect collection processing
             await using var transaction =
                 await _context.Database.BeginTransactionAsync(
                     IsolationLevel.Serializable);
 
             try
             {
-                // Find today's active token
                 var token = await _context.MealTokens
                     .FirstOrDefaultAsync(t =>
                         t.TokenNumber == tokenNumber.Trim() &&
@@ -185,7 +195,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                // Check whether employee already collected lunch
                 var alreadyCollected = await _context.MealCollections
                     .AnyAsync(m =>
                         m.EmployeeID == token.EmployeeID &&
@@ -203,11 +212,9 @@ namespace smart_corporate_cafeteria_management.Controllers
                     return RedirectToAction(nameof(Index));
                 }
 
-                // Mark token as used
                 token.Status = "Used";
                 token.UsedAt = DateTime.Now;
 
-                // Create collection record
                 var collection = new MealCollection
                 {
                     EmployeeID = token.EmployeeID,
@@ -242,9 +249,12 @@ namespace smart_corporate_cafeteria_management.Controllers
 
         // =====================================
         // MEAL COLLECTION HISTORY
+        // ADMIN / KITCHEN STAFF: ALL HISTORY
+        // EMPLOYEE: OWN HISTORY ONLY
         // =====================================
 
         [HttpGet]
+        [Authorize(Roles = "Admin,Kitchen Staff,Employee")]
         public async Task<IActionResult> History(
             DateTime? startDate,
             DateTime? endDate,
@@ -254,6 +264,23 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .AsNoTracking()
                 .Include(m => m.Employee)
                 .AsQueryable();
+
+            // Employee can see only their own history
+            if (User.IsInRole("Employee"))
+            {
+                var currentUser =
+                    await _userManager.GetUserAsync(User);
+
+                if (currentUser?.EmployeeId == null)
+                {
+                    return Forbid();
+                }
+
+                int employeeId = currentUser.EmployeeId.Value;
+
+                query = query.Where(m =>
+                    m.EmployeeID == employeeId);
+            }
 
             // Filter by starting date
             if (startDate.HasValue)
@@ -272,8 +299,10 @@ namespace smart_corporate_cafeteria_management.Controllers
                     m.CollectionDate < exclusiveEndDate);
             }
 
-            // Search by employee name or employee ID
-            if (!string.IsNullOrWhiteSpace(search))
+            // Search by employee name or ID
+            // Employee cannot search other employees
+            if (!string.IsNullOrWhiteSpace(search) &&
+                !User.IsInRole("Employee"))
             {
                 search = search.Trim();
 
@@ -283,15 +312,19 @@ namespace smart_corporate_cafeteria_management.Controllers
                      m.Employee.EmployeeId.ToString().Contains(search)));
             }
 
-            // Get filtered collection history
             var history = await query
                 .OrderByDescending(m => m.CollectionDate)
                 .ThenByDescending(m => m.CollectionTime)
                 .ToListAsync();
 
-            ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
-            ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
-            ViewBag.Search = search;
+            ViewBag.StartDate =
+                startDate?.ToString("yyyy-MM-dd");
+
+            ViewBag.EndDate =
+                endDate?.ToString("yyyy-MM-dd");
+
+            ViewBag.Search =
+                User.IsInRole("Employee") ? null : search;
 
             return View(history);
         }

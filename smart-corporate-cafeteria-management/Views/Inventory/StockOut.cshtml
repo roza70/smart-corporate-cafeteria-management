@@ -1,0 +1,227 @@
+﻿@{
+    ViewData["Title"] = "Stock Out";
+}
+
+<div class="container-fluid py-4">
+
+    <!-- Page Header -->
+    <div class="p-4 mb-4 rounded-4 text-white"
+         style="background: linear-gradient(120deg, #A94730, #783020);">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <h2 class="fw-bold mb-2">
+                    <i class="bi bi-box-arrow-up-right me-2"></i>
+                    Stock Out / Ingredient Issue
+                </h2>
+
+                <p class="mb-0">
+                    Issue available ingredients and inventory items for kitchen operations.
+                </p>
+            </div>
+
+            <span class="badge bg-light text-dark px-3 py-2">
+                Inventory Transaction
+            </span>
+        </div>
+    </div>
+
+    <!-- Error Message -->
+    @if (ViewBag.ErrorMessage != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show rounded-3"
+             role="alert">
+
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            @ViewBag.ErrorMessage
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    }
+
+    <!-- Stock Out Form -->
+    <div class="row justify-content-center">
+
+        <div class="col-xl-8 col-lg-10">
+
+            <div class="card border-0 shadow-sm rounded-4">
+
+                <div class="card-header bg-white border-0 p-4 pb-0">
+                    <h4 class="fw-bold mb-1" style="color:#783020;">
+                        Issue Inventory Stock
+                    </h4>
+
+                    <p class="text-muted mb-0">
+                        Complete the information below to record a stock issue.
+                    </p>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <form asp-controller="Inventory"
+                          asp-action="StockOut"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <!-- Inventory Item -->
+                        <div class="mb-4">
+
+                            <label for="inventoryItemId"
+                                   class="form-label fw-semibold">
+                                Select Inventory Item
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <select id="inventoryItemId"
+                                    name="inventoryItemId"
+                                    class="form-select form-select-lg rounded-3"
+                                    asp-items="ViewBag.InventoryItems"
+                                    required>
+
+                                <option value="">
+                                    -- Select an inventory item --
+                                </option>
+
+                            </select>
+
+                            <div class="form-text">
+                                Select the ingredient or inventory item you want to issue.
+                            </div>
+                        </div>
+
+                        <!-- Issue Quantity -->
+                        <div class="mb-4">
+
+                            <label for="quantity"
+                                   class="form-label fw-semibold">
+                                Issue Quantity
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <input type="number"
+                                   id="quantity"
+                                   name="quantity"
+                                   class="form-control form-control-lg rounded-3"
+                                   min="0.01"
+                                   step="0.01"
+                                   placeholder="Enter issue quantity"
+                                   required />
+
+                            <div class="form-text">
+                                Enter the quantity required for kitchen operations.
+                            </div>
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="mb-4">
+
+                            <label for="notes"
+                                   class="form-label fw-semibold">
+                                Purpose / Notes
+                            </label>
+
+                            <textarea id="notes"
+                                      name="notes"
+                                      class="form-control rounded-3"
+                                      rows="4"
+                                      maxlength="500"
+                                      placeholder="Example: Chicken issued for today's lunch preparation"></textarea>
+
+                            <div class="form-text">
+                                Maximum 500 characters.
+                            </div>
+                        </div>
+
+                        <!-- FEFO Information -->
+                        <div class="alert rounded-3 mb-4"
+                             style="background:#FFF3ED; border:1px solid #F0D0C3;">
+
+                            <div class="d-flex gap-3">
+
+                                <i class="bi bi-info-circle-fill fs-4"
+                                   style="color:#A94730;"></i>
+
+                                <div>
+                                    <strong style="color:#783020;">
+                                        Automatic FEFO Batch Allocation
+                                    </strong>
+
+                                    <p class="text-muted small mb-0 mt-1">
+                                        The system will automatically deduct stock
+                                        from eligible batches with the earliest
+                                        expiry dates first.
+                                    </p>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-flex justify-content-between flex-wrap gap-2">
+
+                            <a asp-controller="Inventory"
+                               asp-action="Index"
+                               class="btn btn-outline-secondary rounded-3 px-4">
+
+                                <i class="bi bi-arrow-left me-1"></i>
+                                Back to Inventory
+
+                            </a>
+
+                            <button type="submit"
+                                    class="btn text-white rounded-3 px-4"
+                                    style="background:#A94730;">
+
+                                <i class="bi bi-box-arrow-up-right me-1"></i>
+                                Issue Stock
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+            <!-- Information Card -->
+            <div class="card border-0 shadow-sm rounded-4 mt-4">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold mb-3" style="color:#783020;">
+                        Important Information
+                    </h5>
+
+                    <ul class="text-muted mb-0">
+                        <li class="mb-2">
+                            Only active inventory items can be selected.
+                        </li>
+
+                        <li class="mb-2">
+                            Issue quantity must be greater than zero.
+                        </li>
+
+                        <li class="mb-2">
+                            The system prevents issuing more stock than available.
+                        </li>
+
+                        <li class="mb-2">
+                            Expired batches are excluded from stock allocation.
+                        </li>
+
+                        <li>
+                            Every stock issue is recorded in transaction history.
+                        </li>
+                    </ul>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>

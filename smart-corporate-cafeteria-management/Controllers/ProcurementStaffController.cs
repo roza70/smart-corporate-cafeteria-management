@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace smart_corporate_cafeteria_management.Controllers
 {
-    [Authorize(Roles = "Procurement Staff")]
+    [Authorize(Roles = "Admin,Procurement Staff")]
     public class ProcurementStaffController : Controller
     {
         public IActionResult Index()

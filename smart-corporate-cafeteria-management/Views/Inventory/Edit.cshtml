@@ -1,0 +1,370 @@
+﻿@model smart_corporate_cafeteria_management.Models.InventoryItem
+
+@{
+    ViewData["Title"] = "Edit Inventory Item";
+}
+
+<style>
+    .edit-page {
+        padding: 24px 0;
+    }
+
+    .edit-header {
+        background: linear-gradient(120deg, #A94730, #783020);
+        color: white;
+        padding: 28px;
+        border-radius: 16px;
+        margin-bottom: 25px;
+    }
+
+        .edit-header h2 {
+            font-weight: 750;
+            margin-bottom: 7px;
+        }
+
+        .edit-header p {
+            margin: 0;
+            opacity: .9;
+        }
+
+    .edit-panel {
+        background: white;
+        border: 1px solid #f0e3dd;
+        border-radius: 16px;
+        padding: 28px;
+        box-shadow: 0 4px 18px rgba(80,40,25,.05);
+    }
+
+    .section-heading {
+        color: #783020;
+        font-size: 17px;
+        font-weight: 750;
+        border-bottom: 1px solid #f0e3dd;
+        padding-bottom: 12px;
+        margin-bottom: 20px;
+    }
+
+    .form-label {
+        color: #59443b;
+        font-weight: 650;
+        font-size: 13px;
+        margin-bottom: 8px;
+    }
+
+    .form-control,
+    .form-select {
+        border: 1px solid #e7d7d0;
+        border-radius: 9px;
+        padding: 11px 13px;
+        min-height: 45px;
+    }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #A94730;
+            box-shadow: 0 0 0 .18rem rgba(169,71,48,.12);
+        }
+
+    textarea.form-control {
+        min-height: 110px;
+    }
+
+    .field-validation-error {
+        color: #c0392b;
+        font-size: 12px;
+        margin-top: 5px;
+        display: block;
+    }
+
+    .validation-summary-errors {
+        color: #c0392b;
+    }
+
+    .primary-btn {
+        background: linear-gradient(120deg, #A94730, #783020);
+        color: white;
+        border: none;
+        border-radius: 9px;
+        padding: 12px 23px;
+        font-weight: 700;
+    }
+
+        .primary-btn:hover {
+            color: white;
+            background: #783020;
+        }
+
+    .secondary-btn {
+        background: #fff1eb;
+        color: #873923;
+        border: 1px solid #f0d6ca;
+        border-radius: 9px;
+        padding: 11px 20px;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+        .secondary-btn:hover {
+            background: #fbe4d9;
+            color: #783020;
+        }
+
+    .info-note {
+        background: #fff8f3;
+        border: 1px solid #f0e3dd;
+        color: #785346;
+        border-radius: 10px;
+        padding: 13px 15px;
+        font-size: 13px;
+    }
+
+    @@media(max-width:768px) {
+        .edit-header {
+            padding: 21px;
+        }
+
+        .edit-panel {
+            padding: 18px;
+        }
+    }
+</style>
+
+<div class="container-fluid edit-page">
+
+    <!-- Header -->
+    <div class="edit-header">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h2>
+                    <i class="bi bi-pencil-square me-2"></i>
+                    Edit Inventory Item
+                </h2>
+                <p>Update inventory information, stock thresholds and linked ingredient.</p>
+            </div>
+
+            <a asp-action="Index" class="secondary-btn">
+                <i class="bi bi-arrow-left me-2"></i>
+                Back to Inventory
+            </a>
+        </div>
+    </div>
+
+    <div class="edit-panel">
+
+        <form asp-action="Edit"
+              asp-route-id="@Model.InventoryItemId"
+              method="post">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden"
+                   asp-for="InventoryItemId" />
+
+            <div asp-validation-summary="ModelOnly"
+                 class="alert alert-danger"
+                 role="alert"></div>
+
+            <!-- Basic Information -->
+            <div class="section-heading">
+                <i class="bi bi-box-seam me-2"></i>
+                Basic Item Information
+            </div>
+
+            <div class="row g-4 mb-4">
+
+                <div class="col-md-6">
+                    <label asp-for="ItemName" class="form-label">
+                        Item Name <span class="text-danger">*</span>
+                    </label>
+
+                    <input asp-for="ItemName"
+                           class="form-control"
+                           placeholder="Enter inventory item name" />
+
+                    <span asp-validation-for="ItemName"
+                          class="field-validation-error"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="ItemCode" class="form-label">
+                        Item Code
+                    </label>
+
+                    <input asp-for="ItemCode"
+                           class="form-control"
+                           placeholder="Example: RICE-001" />
+
+                    <span asp-validation-for="ItemCode"
+                          class="field-validation-error"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="InventoryCategoryId" class="form-label">
+                        Inventory Category <span class="text-danger">*</span>
+                    </label>
+
+                    <select asp-for="InventoryCategoryId"
+                            asp-items="ViewBag.Categories"
+                            class="form-select">
+                        <option value="">-- Select Category --</option>
+                    </select>
+
+                    <span asp-validation-for="InventoryCategoryId"
+                          class="field-validation-error"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Unit" class="form-label">
+                        Unit <span class="text-danger">*</span>
+                    </label>
+
+                    <input asp-for="Unit"
+                           class="form-control"
+                           placeholder="Example: KG, Litre, Pieces" />
+
+                    <span asp-validation-for="Unit"
+                          class="field-validation-error"></span>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label">
+                        Description
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              placeholder="Enter item description..."></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="field-validation-error"></span>
+                </div>
+
+            </div>
+
+            <!-- Stock Configuration -->
+            <div class="section-heading">
+                <i class="bi bi-clipboard-data me-2"></i>
+                Stock Configuration
+            </div>
+
+            <div class="row g-4 mb-4">
+
+                <div class="col-md-6">
+                    <label asp-for="MinimumStockLevel" class="form-label">
+                        Minimum Stock Level
+                    </label>
+
+                    <input asp-for="MinimumStockLevel"
+                           type="number"
+                           min="0"
+                           step="0.01"
+                           class="form-control" />
+
+                    <span asp-validation-for="MinimumStockLevel"
+                          class="field-validation-error"></span>
+
+                    <small class="text-muted">
+                        Minimum acceptable inventory quantity.
+                    </small>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="ReorderLevel" class="form-label">
+                        Reorder Level
+                    </label>
+
+                    <input asp-for="ReorderLevel"
+                           type="number"
+                           min="0"
+                           step="0.01"
+                           class="form-control" />
+
+                    <span asp-validation-for="ReorderLevel"
+                          class="field-validation-error"></span>
+
+                    <small class="text-muted">
+                        Alert threshold for replenishment.
+                    </small>
+                </div>
+
+            </div>
+
+            <!-- Ingredient Linking -->
+            <div class="section-heading">
+                <i class="bi bi-link-45deg me-2"></i>
+                Ingredient Integration
+            </div>
+
+            <div class="row g-4 mb-4">
+
+                <div class="col-md-6">
+                    <label asp-for="IngredientId" class="form-label">
+                        Linked Ingredient
+                    </label>
+
+                    <select asp-for="IngredientId"
+                            asp-items="ViewBag.Ingredients"
+                            class="form-select">
+                        <option value="">-- No Ingredient Linked --</option>
+                    </select>
+
+                    <span asp-validation-for="IngredientId"
+                          class="field-validation-error"></span>
+
+                    <small class="text-muted">
+                        An ingredient can be linked to only one inventory item.
+                    </small>
+                </div>
+
+            </div>
+
+            <!-- Status -->
+            <div class="section-heading">
+                <i class="bi bi-toggle-on me-2"></i>
+                Item Status
+            </div>
+
+            <div class="info-note mb-4">
+                <div class="form-check">
+                    <input asp-for="IsActive"
+                           class="form-check-input"
+                           type="checkbox" />
+
+                    <label asp-for="IsActive"
+                           class="form-check-label fw-semibold">
+                        Active Inventory Item
+                    </label>
+                </div>
+
+                <div class="mt-2">
+                    Uncheck this option to deactivate the item.
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="d-flex flex-wrap justify-content-end gap-2">
+
+                <a asp-action="Index"
+                   class="secondary-btn">
+                    Cancel
+                </a>
+
+                <button type="submit" class="primary-btn">
+                    <i class="bi bi-check-circle me-2"></i>
+                    Save Changes
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

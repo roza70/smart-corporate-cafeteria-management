@@ -30,6 +30,33 @@
     var isKitchenManagement = currentController == "KitchenTask"
         || currentController == "KitchenStaff";
 
+    // Inventory sidebar permission.
+    // Admin and Procurement Staff have access.
+    // Kitchen Staff access depends on actual staff designation.
+    var canViewInventorySidebar = isAdmin || isProcurementStaff;
+
+    if (isKitchenStaff)
+    {
+        var currentUser = await UserManager.GetUserAsync(User);
+
+        if (currentUser?.StaffID != null)
+        {
+            int staffId = currentUser.StaffID.Value;
+
+            canViewInventorySidebar =
+                await DbContext.StaffRoleAssignments
+                    .AsNoTracking()
+                    .AnyAsync(a =>
+                        a.StaffID == staffId &&
+                        a.StaffRole != null &&
+                        (
+                            a.StaffRole.RoleName == "Chef" ||
+                            a.StaffRole.RoleName == "Cafeteria Manager" ||
+                            a.StaffRole.RoleName == "Kitchen Manager"
+                        ));
+        }
+    }
+
     var profileName = User.Identity?.Name ?? "User";
     var profileRole = "User";
 
@@ -142,7 +169,6 @@
             flex-direction: column;
         }
 
-            /* Sidebar scrollbar */
             .sidebar::-webkit-scrollbar {
                 width: 5px;
             }
@@ -247,8 +273,6 @@
             color: #F5C9B7;
         }
 
-        /* STAFF MANAGEMENT SUBMENU */
-
         .staff-submenu {
             margin: 2px 0 8px 18px;
             padding-left: 10px;
@@ -259,8 +283,6 @@
                 font-size: 12px;
                 padding: 9px 10px;
             }
-
-        /* KITCHEN MANAGEMENT SUBMENU */
 
         .kitchen-submenu {
             margin: 2px 0 8px 18px;
@@ -699,19 +721,61 @@
                         Weekly Demand Report
                     </a>
 
-                    <!-- RECIPE MANAGEMENT: ADMIN + KITCHEN STAFF -->
+                    <!-- RECIPE MANAGEMENT -->
                     <a asp-controller="Recipe"
                        asp-action="Index"
-                       class="sidebar-link @(currentController == "Recipe" ? "active" : "")">
+                       class="sidebar-link @(currentController == "Recipe" && currentAction != "Calculator" ? "active" : "")">
                         <i class="bi bi-journal-richtext"></i>
                         Recipe Management
                     </a>
 
-                    <span class="sidebar-link disabled">
+                    <!-- INGREDIENT CALCULATOR -->
+                    <a asp-controller="Recipe"
+                       asp-action="Calculator"
+                       class="sidebar-link @(currentController == "Recipe" && currentAction == "Calculator" ? "active" : "")">
+                        <i class="bi bi-calculator-fill"></i>
+                        Ingredient Calculator
+                    </a>
+
+                    <!-- INGREDIENTS MANAGEMENT -->
+                    <a asp-controller="Ingredient"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Ingredient" ? "active" : "")">
                         <i class="bi bi-box-seam"></i>
-                        Inventory
-                        <small class="coming-soon">Soon</small>
-                    </span>
+                        Ingredients Management
+                    </a>
+
+                    <!-- QUICK INGREDIENT PLANNER -->
+                    <a asp-controller="IngredientPlan"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "IngredientPlan" ? "active" : "")">
+                        <i class="bi bi-clipboard2-data"></i>
+                        Quick Ingredient Planner
+                    </a>
+                </nav>
+            }
+
+            <!-- INVENTORY MANAGEMENT -->
+            @if (canViewInventorySidebar)
+            {
+                <div class="sidebar-label">INVENTORY MANAGEMENT</div>
+
+                <nav>
+                    <a asp-controller="Inventory"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Inventory" && currentAction != "LowStockAlerts" ? "active" : "")">
+
+                        <i class="bi bi-box-seam"></i>
+                        Inventory Management
+                    </a>
+
+                    <a asp-controller="Inventory"
+                       asp-action="LowStockAlerts"
+                       class="sidebar-link @(currentController == "Inventory" && currentAction == "LowStockAlerts" ? "active" : "")">
+
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        Low Stock Alerts
+                    </a>
                 </nav>
             }
 
@@ -764,11 +828,13 @@
                         </a>
                     }
 
-                    <span class="sidebar-link disabled">
+                    <a asp-controller="MealCollection"
+                       asp-action="History"
+                       class="sidebar-link @(currentController == "MealCollection" && currentAction == "History" ? "active" : "")">
+
                         <i class="bi bi-clock-history"></i>
                         Meal History
-                        <small class="coming-soon">Soon</small>
-                    </span>
+                    </a>
                 </nav>
             }
 

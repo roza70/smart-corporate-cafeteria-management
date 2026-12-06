@@ -15,6 +15,13 @@ namespace smart_corporate_cafeteria_management.Controllers
         private readonly CafeteriaDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
 
+        private static readonly string[] AllowedDesignations =
+        {
+            "Chef",
+            "Kitchen Manager",
+            "Cafeteria Manager"
+        };
+
         public IngredientPlanController(
             CafeteriaDbContext context,
             UserManager<ApplicationUser> userManager)
@@ -23,10 +30,42 @@ namespace smart_corporate_cafeteria_management.Controllers
             _userManager = userManager;
         }
 
+        // Checks Admin or approved Kitchen Staff designation.
+        private async Task<bool> HasIngredientPlanAccessAsync()
+        {
+            if (User.IsInRole("Admin"))
+            {
+                return true;
+            }
+
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null || !user.StaffID.HasValue)
+            {
+                return false;
+            }
+
+            var staffId = user.StaffID.Value;
+
+            return await _context.Set<CafeteriaStaff>()
+                .AsNoTracking()
+                .AnyAsync(staff =>
+                    staff.StaffID == staffId &&
+                    staff.Status &&
+                    staff.StaffRoleAssignments.Any(assignment =>
+                        assignment.StaffRole != null &&
+                        AllowedDesignations.Contains(
+                            assignment.StaffRole.RoleName)));
+        }
+
         // GET: IngredientPlan
-        // Shows all saved ingredient plans.
         public async Task<IActionResult> Index()
         {
+            if (!await HasIngredientPlanAccessAsync())
+            {
+                return Forbid();
+            }
+
             var plans = await _context.IngredientPlans
                 .AsNoTracking()
                 .Include(p => p.CreatedByUser)
@@ -38,14 +77,19 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // GET: IngredientPlan/Details/5
-        // Shows one saved plan with its ingredients.
         public async Task<IActionResult> Details(int id)
         {
+            if (!await HasIngredientPlanAccessAsync())
+            {
+                return Forbid();
+            }
+
             var plan = await _context.IngredientPlans
                 .AsNoTracking()
                 .Include(p => p.CreatedByUser)
                 .Include(p => p.Items)
-                .FirstOrDefaultAsync(p => p.IngredientPlanId == id);
+                .FirstOrDefaultAsync(
+                    p => p.IngredientPlanId == id);
 
             if (plan == null)
             {
@@ -56,10 +100,14 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // GET: IngredientPlan/Create
-        // Loads all active ingredients for selection.
         [HttpGet]
         public async Task<IActionResult> Create()
         {
+            if (!await HasIngredientPlanAccessAsync())
+            {
+                return Forbid();
+            }
+
             var model = new IngredientPlanCreateViewModel();
 
             await LoadActiveIngredientsAsync(model);
@@ -68,18 +116,21 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // POST: IngredientPlan/Create
-        // Saves the selected ingredients and their quantities.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
             IngredientPlanCreateViewModel model)
         {
+            if (!await HasIngredientPlanAccessAsync())
+            {
+                return Forbid();
+            }
+
             var selectedItems = model.Ingredients?
                 .Where(i => i.IsSelected)
                 .ToList()
                 ?? new List<IngredientPlanIngredientViewModel>();
 
-            // At least one ingredient must be selected.
             if (!selectedItems.Any())
             {
                 ModelState.AddModelError(
@@ -87,7 +138,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                     "Please select at least one ingredient.");
             }
 
-            // Check for duplicate ingredient IDs.
             if (selectedItems
                 .GroupBy(i => i.IngredientId)
                 .Any(g => g.Count() > 1))
@@ -97,7 +147,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                     "Duplicate ingredients are not allowed.");
             }
 
-            // Every selected ingredient needs a valid quantity.
             foreach (var item in selectedItems)
             {
                 if (!item.Quantity.HasValue ||
@@ -108,12 +157,11 @@ namespace smart_corporate_cafeteria_management.Controllers
                     ModelState.AddModelError(
                         nameof(model.Ingredients),
                         "Enter a valid positive quantity with up to 3 decimal places for every selected ingredient.");
+
                     break;
                 }
             }
 
-            // Reload active ingredients from the database.
-            // Posted ingredient names and units are not trusted.
             var selectedIds = selectedItems
                 .Select(i => i.IngredientId)
                 .Distinct()
@@ -124,7 +172,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                             selectedIds.Contains(i.IngredientId))
                 .ToListAsync();
 
-            // Make sure every selected ingredient still exists and is active.
             if (activeIngredients.Count != selectedIds.Count)
             {
                 ModelState.AddModelError(
@@ -145,10 +192,10 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return Forbid();
             }
 
-            // Create the main ingredient plan.
             var plan = new IngredientPlan
             {
                 PlanName = model.PlanName.Trim(),
+
                 Notes = string.IsNullOrWhiteSpace(model.Notes)
                     ? null
                     : model.Notes.Trim(),
@@ -159,7 +206,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                 Items = new List<IngredientPlanItem>()
             };
 
-            // Save each selected ingredient with its quantity.
             foreach (var selected in selectedItems)
             {
                 var ingredient = activeIngredients
@@ -169,8 +215,9 @@ namespace smart_corporate_cafeteria_management.Controllers
                 {
                     IngredientId = ingredient.IngredientId,
 
-                    // Save snapshots to preserve historical information.
-                    IngredientNameSnapshot = ingredient.IngredientName,
+                    IngredientNameSnapshot =
+                        ingredient.IngredientName,
+
                     UnitSnapshot = ingredient.Unit,
 
                     Quantity = selected.Quantity!.Value
@@ -184,7 +231,8 @@ namespace smart_corporate_cafeteria_management.Controllers
             TempData["SuccessMessage"] =
                 "Ingredient plan saved successfully!";
 
-            return RedirectToAction(nameof(Details),
+            return RedirectToAction(
+                nameof(Details),
                 new { id = plan.IngredientPlanId });
         }
 

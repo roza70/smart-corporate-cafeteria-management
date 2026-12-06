@@ -1,0 +1,276 @@
+﻿@model smart_corporate_cafeteria_management.Models.Ingredient
+
+@{
+    ViewData["Title"] = "Edit Ingredient";
+}
+
+<div class="container-fluid py-4 ingredient-edit-page">
+
+    <div class="mb-4">
+        <a asp-controller="Ingredient"
+           asp-action="Index"
+           class="back-link">
+            <i class="bi bi-arrow-left me-2"></i>
+            Back to Ingredients
+        </a>
+
+        <h2 class="fw-bold mt-3 mb-1">Edit Ingredient</h2>
+        <p class="text-muted mb-0">
+            Update the ingredient information.
+        </p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+
+            <div class="card edit-card">
+
+                <div class="card-header edit-card-header">
+                    <div class="d-flex align-items-center gap-3">
+
+                        <div class="header-icon">
+                            <i class="bi bi-pencil-square"></i>
+                        </div>
+
+                        <div>
+                            <h5 class="mb-1 fw-bold">Ingredient Information</h5>
+                            <small>Edit the details below.</small>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+
+                    <form asp-controller="Ingredient"
+                          asp-action="Edit"
+                          asp-route-id="@Model.IngredientId"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="text-danger mb-3"></div>
+
+                        <!-- Ingredient Name -->
+                        <div class="mb-4">
+
+                            <label asp-for="IngredientName"
+                                   class="form-label fw-semibold">
+                                Ingredient Name
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <div class="input-group custom-input">
+
+                                <span class="input-group-text">
+                                    <i class="bi bi-egg-fried"></i>
+                                </span>
+
+                                <input asp-for="IngredientName"
+                                       class="form-control"
+                                       placeholder="Enter ingredient name" />
+
+                            </div>
+
+                            <span asp-validation-for="IngredientName"
+                                  class="text-danger small"></span>
+
+                        </div>
+
+                        <!-- Unit -->
+                        <div class="mb-4">
+
+                            <label asp-for="Unit"
+                                   class="form-label fw-semibold">
+                                Measurement Unit
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <div class="input-group custom-input">
+
+                                <span class="input-group-text">
+                                    <i class="bi bi-rulers"></i>
+                                </span>
+
+                                <input asp-for="Unit"
+                                       class="form-control"
+                                       list="unitOptions"
+                                       placeholder="Enter measurement unit" />
+
+                            </div>
+
+                            <datalist id="unitOptions">
+                                <option value="kg"></option>
+                                <option value="gram"></option>
+                                <option value="litre"></option>
+                                <option value="ml"></option>
+                                <option value="piece"></option>
+                                <option value="packet"></option>
+                                <option value="bottle"></option>
+                                <option value="dozen"></option>
+                            </datalist>
+
+                            <span asp-validation-for="Unit"
+                                  class="text-danger small"></span>
+
+                        </div>
+
+                        <!-- Status Information -->
+                        <div class="status-info mb-4">
+
+                            <i class="bi bi-info-circle-fill me-2"></i>
+
+                            Current Status:
+
+                            @if (Model.IsActive)
+                            {
+                                <strong class="text-success">Active</strong>
+                            }
+                            else
+                            {
+                                <strong class="text-secondary">Inactive</strong>
+                            }
+
+                            <div class="small mt-1">
+                                To change the status, use the status button
+                                on the Ingredient Management page.
+                            </div>
+
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-flex justify-content-end gap-2 flex-wrap">
+
+                            <a asp-controller="Ingredient"
+                               asp-action="Index"
+                               class="btn btn-cancel">
+                                Cancel
+                            </a>
+
+                            <button type="submit"
+                                    class="btn btn-update">
+                                <i class="bi bi-check-circle me-2"></i>
+                                Update Ingredient
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<style>
+    .ingredient-edit-page {
+        color: #34302e;
+    }
+
+    .back-link {
+        color: #A94730;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+        .back-link:hover {
+            color: #783020;
+        }
+
+    .edit-card {
+        border: 1px solid #eee5df;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 5px 20px rgba(0,0,0,.05);
+    }
+
+    .edit-card-header {
+        background: #fff8f2;
+        border-bottom: 1px solid #f0e5dd;
+        padding: 22px 25px;
+    }
+
+        .edit-card-header small {
+            color: #88766e;
+        }
+
+    .header-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        background: #A94730;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 23px;
+    }
+
+    .form-label {
+        color: #4b3932;
+        margin-bottom: 9px;
+    }
+
+    .custom-input .input-group-text {
+        background: #fff8f2;
+        border-color: #e8ded7;
+        color: #A94730;
+    }
+
+    .custom-input .form-control {
+        min-height: 48px;
+        border-color: #e8ded7;
+    }
+
+        .custom-input .form-control:focus {
+            border-color: #A94730;
+            box-shadow: 0 0 0 .2rem rgba(169,71,48,.10);
+        }
+
+    .status-info {
+        padding: 13px 15px;
+        background: #fff8f2;
+        color: #66544c;
+        border-radius: 9px;
+        font-size: 14px;
+    }
+
+    .btn-update {
+        background: #A94730;
+        color: white;
+        border-radius: 8px;
+        padding: 11px 20px;
+        font-weight: 600;
+        border: none;
+    }
+
+        .btn-update:hover {
+            background: #783020;
+            color: white;
+        }
+
+    .btn-cancel {
+        background: #f3efec;
+        color: #5f514b;
+        border-radius: 8px;
+        padding: 11px 20px;
+        font-weight: 600;
+    }
+
+        .btn-cancel:hover {
+            background: #e8dfda;
+            color: #34302e;
+        }
+</style>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

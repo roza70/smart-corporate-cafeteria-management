@@ -1,0 +1,461 @@
+﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.Ingredient>
+
+@{
+    ViewData["Title"] = "Ingredient Management";
+
+    var ingredients = Model?.ToList()
+        ?? new List<smart_corporate_cafeteria_management.Models.Ingredient>();
+
+    var totalIngredients = ingredients.Count;
+    var activeIngredients = ingredients.Count(i => i.IsActive);
+    var inactiveIngredients = ingredients.Count(i => !i.IsActive);
+}
+
+<div class="container-fluid py-4 ingredient-page">
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Ingredient Management</h2>
+            <p class="text-muted mb-0">
+                Manage kitchen ingredients, units and availability.
+            </p>
+        </div>
+
+        <a asp-controller="Ingredient"
+           asp-action="Create"
+           class="btn btn-add-ingredient">
+            <i class="bi bi-plus-circle me-2"></i>
+            Add New Ingredient
+        </a>
+    </div>
+
+    <!-- Success Message -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="summary-card total-card">
+                <div>
+                    <p>Total Ingredients</p>
+                    <h3>@totalIngredients</h3>
+                </div>
+                <div class="summary-icon">
+                    <i class="bi bi-basket2"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="summary-card active-card">
+                <div>
+                    <p>Active Ingredients</p>
+                    <h3>@activeIngredients</h3>
+                </div>
+                <div class="summary-icon">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="summary-card inactive-card">
+                <div>
+                    <p>Inactive Ingredients</p>
+                    <h3>@inactiveIngredients</h3>
+                </div>
+                <div class="summary-icon">
+                    <i class="bi bi-pause-circle"></i>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Ingredient Table -->
+    <div class="card ingredient-table-card">
+
+        <div class="card-header bg-white border-0 p-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h5 class="fw-bold mb-1">All Ingredients</h5>
+                    <small class="text-muted">
+                        View and manage available kitchen ingredients.
+                    </small>
+                </div>
+
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text"
+                           id="ingredientSearch"
+                           class="form-control"
+                           placeholder="Search ingredient..." />
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle mb-0" id="ingredientTable">
+
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Ingredient Name</th>
+                        <th>Unit</th>
+                        <th>Status</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @if (ingredients.Any())
+                    {
+                        var counter = 1;
+
+                        foreach (var ingredient in ingredients)
+                        {
+                            <tr>
+                                <td>@counter</td>
+
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="ingredient-icon">
+                                            <i class="bi bi-egg-fried"></i>
+                                        </div>
+                                        <span class="fw-semibold">
+                                            @ingredient.IngredientName
+                                        </span>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <span class="unit-badge">
+                                        @ingredient.Unit
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @if (ingredient.IsActive)
+                                    {
+                                        <span class="status-badge active-status">
+                                            <i class="bi bi-check-circle-fill"></i>
+                                            Active
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-badge inactive-status">
+                                            <i class="bi bi-pause-circle-fill"></i>
+                                            Inactive
+                                        </span>
+                                    }
+                                </td>
+
+                                <td>
+                                    <div class="d-flex justify-content-center gap-2">
+
+                                        <a asp-controller="Ingredient"
+                                           asp-action="Edit"
+                                           asp-route-id="@ingredient.IngredientId"
+                                           class="btn btn-sm btn-edit"
+                                           title="Edit Ingredient">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+
+                                        <form asp-controller="Ingredient"
+                                              asp-action="ToggleStatus"
+                                              asp-route-id="@ingredient.IngredientId"
+                                              method="post"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Are you sure you want to change this ingredient status?');">
+
+                                            @Html.AntiForgeryToken()
+
+                                            @if (ingredient.IsActive)
+                                            {
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-deactivate"
+                                                        title="Deactivate">
+                                                    <i class="bi bi-pause-circle"></i>
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-activate"
+                                                        title="Activate">
+                                                    <i class="bi bi-check-circle"></i>
+                                                </button>
+                                            }
+
+                                        </form>
+
+                                    </div>
+                                </td>
+                            </tr>
+
+                            counter++;
+                        }
+                    }
+                    else
+                    {
+                        <tr id="emptyRow">
+                            <td colspan="5" class="text-center py-5">
+                                <i class="bi bi-basket display-4 text-muted"></i>
+                                <h6 class="mt-3 fw-bold">No Ingredients Found</h6>
+                                <p class="text-muted mb-0">
+                                    Add your first kitchen ingredient to get started.
+                                </p>
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer bg-white border-0 p-3">
+            <small class="text-muted">
+                Showing @totalIngredients ingredient(s)
+            </small>
+        </div>
+
+    </div>
+
+</div>
+
+<style>
+    .ingredient-page {
+        color: #34302e;
+    }
+
+    .btn-add-ingredient {
+        background: #A94730;
+        color: white;
+        border: none;
+        padding: 11px 20px;
+        border-radius: 9px;
+        font-weight: 600;
+        transition: .2s;
+    }
+
+        .btn-add-ingredient:hover {
+            background: #783020;
+            color: white;
+            transform: translateY(-2px);
+        }
+
+    .summary-card {
+        padding: 22px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 125px;
+        box-shadow: 0 3px 14px rgba(0,0,0,.04);
+        border: 1px solid #eee8e4;
+    }
+
+        .summary-card p {
+            margin-bottom: 8px;
+            color: #756c68;
+            font-size: 14px;
+        }
+
+        .summary-card h3 {
+            font-weight: 750;
+            margin: 0;
+            font-size: 28px;
+        }
+
+    .total-card {
+        background: #fff8f2;
+    }
+
+    .active-card {
+        background: #f0f9f2;
+    }
+
+    .inactive-card {
+        background: #f5f5f5;
+    }
+
+    .summary-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 23px;
+        background: white;
+        color: #A94730;
+    }
+
+    .active-card .summary-icon {
+        color: #23834a;
+    }
+
+    .inactive-card .summary-icon {
+        color: #777;
+    }
+
+    .ingredient-table-card {
+        border: 1px solid #eee8e4;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 3px 14px rgba(0,0,0,.04);
+    }
+
+    .search-box {
+        position: relative;
+        width: 260px;
+    }
+
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            top: 12px;
+            color: #999;
+        }
+
+        .search-box input {
+            padding-left: 36px;
+            border-radius: 8px;
+            border: 1px solid #e7dfda;
+        }
+
+    #ingredientTable thead {
+        background: #fff8f2;
+    }
+
+    #ingredientTable th {
+        color: #6f5147;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 15px 18px;
+        white-space: nowrap;
+    }
+
+    #ingredientTable td {
+        padding: 15px 18px;
+        border-bottom: 1px solid #f0ece9;
+    }
+
+    #ingredientTable tbody tr:hover {
+        background: #fffcfa;
+    }
+
+    .ingredient-icon {
+        width: 36px;
+        height: 36px;
+        background: #fff0e8;
+        color: #A94730;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .unit-badge {
+        background: #f4f1ee;
+        color: #665c57;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+    .active-status {
+        color: #237b45;
+        background: #e9f7ed;
+    }
+
+    .inactive-status {
+        color: #777;
+        background: #eeeeee;
+    }
+
+    .btn-edit {
+        color: #A94730;
+        background: #fff0e8;
+    }
+
+        .btn-edit:hover {
+            color: white;
+            background: #A94730;
+        }
+
+    .btn-deactivate {
+        color: #b56a19;
+        background: #fff5e5;
+    }
+
+        .btn-deactivate:hover {
+            color: white;
+            background: #b56a19;
+        }
+
+    .btn-activate {
+        color: #23834a;
+        background: #e9f7ed;
+    }
+
+        .btn-activate:hover {
+            color: white;
+            background: #23834a;
+        }
+
+    @@media (max-width: 768px) {
+        .search-box {
+            width: 100%;
+        }
+
+        .btn-add-ingredient {
+            width: 100%;
+            text-align: center;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const searchInput = document.getElementById("ingredientSearch");
+        const table = document.getElementById("ingredientTable");
+
+        if (!searchInput || !table) return;
+
+        searchInput.addEventListener("input", function() {
+            const searchValue = this.value.toLowerCase().trim();
+            const rows = table.querySelectorAll("tbody tr");
+
+            rows.forEach(function(row) {
+                if (row.id === "emptyRow") return;
+
+                const rowText = row.innerText.toLowerCase();
+                row.style.display =
+                    rowText.includes(searchValue) ? "" : "none";
+            });
+        });
+    });
+</script>

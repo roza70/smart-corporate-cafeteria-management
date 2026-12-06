@@ -1,0 +1,339 @@
+﻿@model smart_corporate_cafeteria_management.Models.InventoryBatch
+
+@{
+    ViewData["Title"] = "Stock In";
+}
+
+<div class="container-fluid py-4 stock-in-page">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Stock In</h2>
+            <p class="text-muted mb-0">
+                Record newly received inventory items and batches.
+            </p>
+        </div>
+
+        <a asp-controller="Inventory"
+           asp-action="Index"
+           class="btn btn-outline-secondary rounded-3">
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to Inventory
+        </a>
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-8">
+
+            <div class="card border-0 shadow-sm rounded-4">
+
+                <div class="card-header border-0 text-white p-4 stock-header">
+                    <h5 class="fw-bold mb-1">
+                        <i class="bi bi-box-arrow-in-down me-2"></i>
+                        Receive New Stock
+                    </h5>
+                    <small>Enter the details of the received inventory.</small>
+                </div>
+
+                <div class="card-body p-4">
+
+                    <form asp-action="StockIn"
+                          asp-controller="Inventory"
+                          method="post">
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="alert alert-danger"
+                             role="alert"></div>
+
+                        <h6 class="fw-bold mb-3 section-title">
+                            Inventory Information
+                        </h6>
+
+                        <div class="mb-3">
+                            <label asp-for="InventoryItemId"
+                                   class="form-label fw-semibold">
+                                Inventory Item <span class="text-danger">*</span>
+                            </label>
+
+                            <select asp-for="InventoryItemId"
+                                    asp-items="ViewBag.InventoryItems"
+                                    class="form-select form-select-lg">
+                                <option value="">-- Select Inventory Item --</option>
+                            </select>
+
+                            <span asp-validation-for="InventoryItemId"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="BatchNumber"
+                                   class="form-label fw-semibold">
+                                Batch Number
+                            </label>
+
+                            <input asp-for="BatchNumber"
+                                   class="form-control"
+                                   placeholder="Enter batch number (optional)" />
+
+                            <span asp-validation-for="BatchNumber"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <h6 class="fw-bold mb-3 section-title">
+                            Quantity and Dates
+                        </h6>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label asp-for="ReceivedQuantity"
+                                       class="form-label fw-semibold">
+                                    Received Quantity <span class="text-danger">*</span>
+                                </label>
+
+                                <input asp-for="ReceivedQuantity"
+                                       type="number"
+                                       min="0.01"
+                                       step="0.01"
+                                       class="form-control"
+                                       placeholder="Enter quantity" />
+
+                                <span asp-validation-for="ReceivedQuantity"
+                                      class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="ReceivedDate"
+                                       class="form-label fw-semibold">
+                                    Received Date <span class="text-danger">*</span>
+                                </label>
+
+                                <input asp-for="ReceivedDate"
+                                       type="date"
+                                       asp-format="{0:yyyy-MM-dd}"
+                                       class="form-control" />
+
+                                <span asp-validation-for="ReceivedDate"
+                                      class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="ExpiryDate"
+                                       class="form-label fw-semibold">
+                                    Expiry Date
+                                </label>
+
+                                <input asp-for="ExpiryDate"
+                                       type="date"
+                                       asp-format="{0:yyyy-MM-dd}"
+                                       class="form-control" />
+
+                                <span asp-validation-for="ExpiryDate"
+                                      class="text-danger small"></span>
+
+                                <small class="text-muted">
+                                    Optional for non-perishable items.
+                                </small>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="SupplierId"
+                                       class="form-label fw-semibold">
+                                    Supplier
+                                </label>
+
+                                <select asp-for="SupplierId"
+                                        asp-items="ViewBag.Suppliers"
+                                        class="form-select">
+                                    <option value="">-- Select Supplier (Optional) --</option>
+                                </select>
+
+                                <span asp-validation-for="SupplierId"
+                                      class="text-danger small"></span>
+                            </div>
+
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <h6 class="fw-bold mb-3 section-title">
+                            Additional Information
+                        </h6>
+
+                        <div class="mb-4">
+                            <label asp-for="Notes"
+                                   class="form-label fw-semibold">
+                                Notes
+                            </label>
+
+                            <textarea asp-for="Notes"
+                                      class="form-control"
+                                      rows="3"
+                                      placeholder="Add any additional information..."></textarea>
+
+                            <span asp-validation-for="Notes"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 justify-content-end">
+
+                            <a asp-action="Index"
+                               class="btn btn-light border rounded-3 px-4">
+                                Cancel
+                            </a>
+
+                            <button type="submit"
+                                    class="btn btn-stock px-4 rounded-3">
+                                <i class="bi bi-check-circle me-2"></i>
+                                Save Stock In
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body p-4">
+
+                    <div class="info-icon mb-3">
+                        <i class="bi bi-info-circle"></i>
+                    </div>
+
+                    <h5 class="fw-bold mb-3">Stock In Guidelines</h5>
+
+                    <ul class="guideline-list">
+                        <li>Select an active inventory item.</li>
+                        <li>Received quantity must be greater than zero.</li>
+                        <li>Enter a batch number when available.</li>
+                        <li>Provide expiry date for perishable items.</li>
+                        <li>Supplier information is optional.</li>
+                    </ul>
+
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+
+                    <h6 class="fw-bold mb-3">
+                        <i class="bi bi-shield-check me-2 text-success"></i>
+                        Automatic Records
+                    </h6>
+
+                    <p class="text-muted small mb-2">
+                        When you submit this form, the system automatically:
+                    </p>
+
+                    <div class="record-item">
+                        <i class="bi bi-box-seam"></i>
+                        Creates a new inventory batch.
+                    </div>
+
+                    <div class="record-item">
+                        <i class="bi bi-clock-history"></i>
+                        Records a Stock In transaction.
+                    </div>
+
+                    <div class="record-item">
+                        <i class="bi bi-database-check"></i>
+                        Saves both records to the database.
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    .stock-in-page {
+        color: #3d302b;
+    }
+
+    .stock-header {
+        background: linear-gradient(135deg, #A94730, #783020);
+        border-radius: 16px 16px 0 0;
+    }
+
+    .section-title {
+        color: #A94730;
+    }
+
+    .stock-in-page .form-control,
+    .stock-in-page .form-select {
+        border-radius: 10px;
+        padding: 11px 13px;
+        border-color: #eadfd9;
+    }
+
+        .stock-in-page .form-control:focus,
+        .stock-in-page .form-select:focus {
+            border-color: #A94730;
+            box-shadow: 0 0 0 0.2rem rgba(169, 71, 48, 0.12);
+        }
+
+    .btn-stock {
+        background: #A94730;
+        color: white;
+        border: none;
+        font-weight: 600;
+    }
+
+        .btn-stock:hover {
+            background: #783020;
+            color: white;
+        }
+
+    .info-icon {
+        width: 45px;
+        height: 45px;
+        border-radius: 12px;
+        background: #fff0e9;
+        color: #A94730;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+
+    .guideline-list {
+        padding-left: 20px;
+        margin-bottom: 0;
+    }
+
+        .guideline-list li {
+            margin-bottom: 12px;
+            color: #71645e;
+            font-size: 14px;
+        }
+
+    .record-item {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        margin-top: 15px;
+        font-size: 14px;
+        color: #655851;
+    }
+
+        .record-item i {
+            color: #A94730;
+            font-size: 17px;
+        }
+</style>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

@@ -602,6 +602,138 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.ToTable("IngredientPlanItem", (string)null);
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.InventoryBatch", b =>
+                {
+                    b.Property<int>("InventoryBatchId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryBatchId"));
+
+                    b.Property<string>("BatchNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("ExpiryDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("InventoryItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("ReceivedDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("ReceivedQuantity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("RemainingQuantity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.HasKey("InventoryBatchId");
+
+                    b.HasIndex("InventoryItemId");
+
+                    b.HasIndex("SupplierId");
+
+                    b.ToTable("InventoryBatch", (string)null);
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.InventoryCategory", b =>
+                {
+                    b.Property<int>("InventoryCategoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryCategoryId"));
+
+                    b.Property<string>("CategoryName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.HasKey("InventoryCategoryId");
+
+                    b.ToTable("InventoryCategory", (string)null);
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.InventoryItem", b =>
+                {
+                    b.Property<int>("InventoryItemId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryItemId"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("IngredientId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InventoryCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("ItemCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ItemName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal>("MinimumStockLevel")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<decimal>("ReorderLevel")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("InventoryItemId");
+
+                    b.HasIndex("IngredientId")
+                        .IsUnique()
+                        .HasFilter("[IngredientId] IS NOT NULL");
+
+                    b.HasIndex("InventoryCategoryId");
+
+                    b.ToTable("InventoryItem", (string)null);
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.KitchenTask", b =>
                 {
                     b.Property<int>("TaskID")
@@ -859,6 +991,50 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.ToTable("StaffRoleAssignment", (string)null);
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.StockTransaction", b =>
+                {
+                    b.Property<int>("StockTransactionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("StockTransactionId"));
+
+                    b.Property<int?>("InventoryBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InventoryItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("PerformedByUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("TransactionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TransactionType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("StockTransactionId");
+
+                    b.HasIndex("InventoryBatchId");
+
+                    b.HasIndex("InventoryItemId");
+
+                    b.HasIndex("PerformedByUserId");
+
+                    b.ToTable("StockTransaction", (string)null);
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Supplier", b =>
                 {
                     b.Property<int>("SupplierId")
@@ -1044,6 +1220,46 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.Navigation("IngredientPlan");
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.InventoryBatch", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.InventoryItem", "InventoryItem")
+                        .WithMany("InventoryBatches")
+                        .HasForeignKey("InventoryItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_InventoryBatch_InventoryItem");
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_InventoryBatch_Supplier");
+
+                    b.Navigation("InventoryItem");
+
+                    b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.InventoryItem", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.Ingredient", "Ingredient")
+                        .WithOne()
+                        .HasForeignKey("smart_corporate_cafeteria_management.Models.InventoryItem", "IngredientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_InventoryItem_Ingredient");
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.InventoryCategory", "InventoryCategory")
+                        .WithMany("InventoryItems")
+                        .HasForeignKey("InventoryCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_InventoryItem_InventoryCategory");
+
+                    b.Navigation("Ingredient");
+
+                    b.Navigation("InventoryCategory");
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.KitchenTask", b =>
                 {
                     b.HasOne("smart_corporate_cafeteria_management.Models.CafeteriaStaff", "AssignedToStaff")
@@ -1130,6 +1346,32 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.Navigation("StaffRole");
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.StockTransaction", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.InventoryBatch", "InventoryBatch")
+                        .WithMany()
+                        .HasForeignKey("InventoryBatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_StockTransaction_InventoryBatch");
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.InventoryItem", "InventoryItem")
+                        .WithMany("StockTransactions")
+                        .HasForeignKey("InventoryItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_StockTransaction_InventoryItem");
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("PerformedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_StockTransaction_ApplicationUser");
+
+                    b.Navigation("InventoryBatch");
+
+                    b.Navigation("InventoryItem");
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.CafeteriaStaff", b =>
                 {
                     b.Navigation("StaffRoleAssignments");
@@ -1158,6 +1400,18 @@ namespace smart_corporate_cafeteria_management.Migrations
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.IngredientPlan", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.InventoryCategory", b =>
+                {
+                    b.Navigation("InventoryItems");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.InventoryItem", b =>
+                {
+                    b.Navigation("InventoryBatches");
+
+                    b.Navigation("StockTransactions");
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Recipe", b =>

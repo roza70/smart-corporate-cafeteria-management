@@ -1,0 +1,475 @@
+﻿@model smart_corporate_cafeteria_management.Models.InventoryItem
+
+@{
+    ViewData["Title"] = "Inventory Item Details";
+
+    var batches = Model.InventoryBatches?
+        .OrderByDescending(b => b.ReceivedDate)
+        .ToList() ?? new List<smart_corporate_cafeteria_management.Models.InventoryBatch>();
+
+    var transactions = Model.StockTransactions?
+        .OrderByDescending(t => t.TransactionDate)
+        .ToList() ?? new List<smart_corporate_cafeteria_management.Models.StockTransaction>();
+
+    decimal currentStock = batches.Sum(b => b.RemainingQuantity);
+    decimal totalReceived = batches.Sum(b => b.ReceivedQuantity);
+
+    bool isLowStock = currentStock <= Model.MinimumStockLevel;
+    bool needsReorder = currentStock <= Model.ReorderLevel;
+}
+
+<style>
+    .details-page {
+        padding: 25px;
+        background: #FFF8F2;
+        min-height: 100vh;
+    }
+
+    .page-header {
+        background: linear-gradient(135deg, #A94730, #783020);
+        color: white;
+        padding: 28px;
+        border-radius: 16px;
+        margin-bottom: 25px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+        .page-header h2 {
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .page-header p {
+            margin: 0;
+            opacity: .9;
+        }
+
+    .btn-light-custom {
+        background: white;
+        color: #A94730;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 18px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .btn-orange {
+        background: #A94730;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 18px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+        .btn-orange:hover {
+            background: #783020;
+            color: white;
+        }
+
+    .summary-card, .content-card {
+        background: white;
+        border-radius: 14px;
+        padding: 22px;
+        box-shadow: 0 3px 15px rgba(120, 48, 32, .07);
+        height: 100%;
+    }
+
+    .summary-label {
+        color: #777;
+        font-size: 13px;
+        margin-bottom: 8px;
+    }
+
+    .summary-value {
+        font-size: 27px;
+        font-weight: 700;
+        color: #783020;
+    }
+
+    .section-title {
+        color: #783020;
+        font-weight: 700;
+        font-size: 18px;
+        margin-bottom: 18px;
+    }
+
+    .info-label {
+        color: #888;
+        font-size: 12px;
+        margin-bottom: 4px;
+    }
+
+    .info-value {
+        color: #333;
+        font-weight: 600;
+        margin-bottom: 17px;
+        overflow-wrap: anywhere;
+    }
+
+    .table thead th {
+        background: #FFF1E8;
+        color: #783020;
+        white-space: nowrap;
+        font-size: 13px;
+    }
+
+    .table td {
+        vertical-align: middle;
+        font-size: 13px;
+    }
+
+    .status-badge {
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .active-badge {
+        background: #E4F6EA;
+        color: #218348;
+    }
+
+    .inactive-badge {
+        background: #FCE8E6;
+        color: #B3261E;
+    }
+
+    .low-stock {
+        color: #B3261E;
+        font-weight: 700;
+    }
+
+    .normal-stock {
+        color: #218348;
+        font-weight: 700;
+    }
+
+    .empty-message {
+        text-align: center;
+        color: #888;
+        padding: 25px;
+    }
+
+    @@media (max-width: 768px) {
+        .details-page {
+            padding: 12px;
+        }
+
+        .page-header {
+            padding: 20px;
+        }
+
+        .summary-value {
+            font-size: 22px;
+        }
+    }
+</style>
+
+<div class="details-page">
+
+    <!-- Header -->
+    <div class="page-header">
+        <div>
+            <h2>Inventory Item Details</h2>
+            <p>Complete stock information and transaction history</p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-action="Index" class="btn-light-custom">
+                <i class="bi bi-arrow-left"></i> Back to Inventory
+            </a>
+
+            @if (User.IsInRole("Admin"))
+            {
+                <a asp-action="Edit"
+                   asp-route-id="@Model.InventoryItemId"
+                   class="btn-light-custom">
+                    <i class="bi bi-pencil"></i> Edit Item
+                </a>
+            }
+
+            @if (User.IsInRole("Admin") || User.IsInRole("Procurement Staff"))
+            {
+                <a asp-action="StockIn"
+                   class="btn-light-custom">
+                    <i class="bi bi-box-arrow-in-down"></i> Stock In
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- Stock Summary -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3 col-6">
+            <div class="summary-card">
+                <div class="summary-label">Current Stock</div>
+                <div class="summary-value">
+                    @currentStock.ToString("N2")
+                    <small style="font-size:13px">@Model.Unit</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-6">
+            <div class="summary-card">
+                <div class="summary-label">Total Received</div>
+                <div class="summary-value">
+                    @totalReceived.ToString("N2")
+                    <small style="font-size:13px">@Model.Unit</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-6">
+            <div class="summary-card">
+                <div class="summary-label">Minimum Stock</div>
+                <div class="summary-value">
+                    @Model.MinimumStockLevel.ToString("N2")
+                    <small style="font-size:13px">@Model.Unit</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-6">
+            <div class="summary-card">
+                <div class="summary-label">Reorder Level</div>
+                <div class="summary-value">
+                    @Model.ReorderLevel.ToString("N2")
+                    <small style="font-size:13px">@Model.Unit</small>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Stock Alert -->
+    @if (isLowStock)
+    {
+        <div class="alert alert-danger mb-4">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <strong>Low Stock Alert!</strong>
+            Current stock has reached or fallen below the minimum stock level.
+        </div>
+    }
+    else if (needsReorder)
+    {
+        <div class="alert alert-warning mb-4">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <strong>Reorder Required!</strong>
+            Current stock has reached the reorder level.
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-success mb-4">
+            <i class="bi bi-check-circle-fill"></i>
+            Stock level is currently normal.
+        </div>
+    }
+
+    <div class="row g-4 mb-4">
+
+        <!-- Item Information -->
+        <div class="col-lg-7">
+            <div class="content-card">
+                <h5 class="section-title">
+                    <i class="bi bi-box-seam"></i> Item Information
+                </h5>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="info-label">Item Name</div>
+                        <div class="info-value">@Model.ItemName</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="info-label">Item Code</div>
+                        <div class="info-value">
+                            @(string.IsNullOrWhiteSpace(Model.ItemCode) ? "N/A" : Model.ItemCode)
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="info-label">Category</div>
+                        <div class="info-value">
+                            @(Model.InventoryCategory?.CategoryName ?? "N/A")
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="info-label">Unit</div>
+                        <div class="info-value">@Model.Unit</div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="info-label">Linked Ingredient</div>
+                        <div class="info-value">
+                            @(Model.Ingredient?.IngredientName ?? "Not Linked")
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="info-label">Status</div>
+                        <div class="info-value">
+                            @if (Model.IsActive)
+                            {
+                                <span class="status-badge active-badge">Active</span>
+                            }
+                            else
+                            {
+                                <span class="status-badge inactive-badge">Inactive</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="info-label">Description</div>
+                        <div class="info-value">
+                            @(string.IsNullOrWhiteSpace(Model.Description)
+                                ? "No description available."
+                                : Model.Description)
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stock Status -->
+        <div class="col-lg-5">
+            <div class="content-card">
+                <h5 class="section-title">
+                    <i class="bi bi-clipboard-data"></i> Stock Overview
+                </h5>
+
+                <p class="mb-2">
+                    <strong>Current Stock:</strong>
+                    <span class="@(isLowStock ? "low-stock" : "normal-stock")">
+                        @currentStock.ToString("N2") @Model.Unit
+                    </span>
+                </p>
+
+                <p class="mb-2">
+                    <strong>Minimum Level:</strong>
+                    @Model.MinimumStockLevel.ToString("N2") @Model.Unit
+                </p>
+
+                <p class="mb-2">
+                    <strong>Reorder Level:</strong>
+                    @Model.ReorderLevel.ToString("N2") @Model.Unit
+                </p>
+
+                <hr />
+
+                <p class="text-muted mb-0" style="font-size:13px">
+                    Current stock is calculated from the remaining quantities
+                    of all inventory batches.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Batch History -->
+    <div class="content-card mb-4">
+        <h5 class="section-title">
+            <i class="bi bi-boxes"></i> Stock Batch History
+        </h5>
+
+        @if (batches.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Batch Number</th>
+                            <th>Received Date</th>
+                            <th>Expiry Date</th>
+                            <th>Supplier</th>
+                            <th>Received Qty</th>
+                            <th>Remaining Qty</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var batch in batches)
+                        {
+                            <tr>
+                                <td>@(batch.BatchNumber ?? "N/A")</td>
+                                <td>@batch.ReceivedDate.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    @(batch.ExpiryDate?.ToString("dd MMM yyyy") ?? "N/A")
+                                </td>
+                                <td>@(batch.Supplier?.SupplierName ?? "N/A")</td>
+                                <td>@batch.ReceivedQuantity.ToString("N2") @Model.Unit</td>
+                                <td>@batch.RemainingQuantity.ToString("N2") @Model.Unit</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-message">
+                <i class="bi bi-inbox fs-2"></i>
+                <p class="mb-0 mt-2">No stock batches found.</p>
+            </div>
+        }
+    </div>
+
+    <!-- Transaction History -->
+    <div class="content-card">
+        <h5 class="section-title">
+            <i class="bi bi-clock-history"></i> Stock Transaction History
+        </h5>
+
+        @if (transactions.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Transaction Type</th>
+                            <th>Quantity</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var transaction in transactions)
+                        {
+                            <tr>
+                                <td>@transaction.TransactionDate.ToString("dd MMM yyyy, hh:mm tt")</td>
+                                <td>
+                                    <span class="status-badge active-badge">
+                                        @transaction.TransactionType
+                                    </span>
+                                </td>
+                                <td>
+                                    @transaction.Quantity.ToString("N2") @Model.Unit
+                                </td>
+                                <td>@(transaction.Notes ?? "N/A")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty-message">
+                <i class="bi bi-clock-history fs-2"></i>
+                <p class="mb-0 mt-2">No stock transactions found.</p>
+            </div>
+        }
+    </div>
+
+</div>

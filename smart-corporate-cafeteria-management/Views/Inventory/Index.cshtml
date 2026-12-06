@@ -1,0 +1,524 @@
+﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.InventoryItem>
+
+@{
+    ViewData["Title"] = "Inventory Management";
+
+    var items = Model?.ToList() ?? new List<smart_corporate_cafeteria_management.Models.InventoryItem>();
+
+    var totalItems = items.Count;
+    var activeItems = items.Count(i => i.IsActive);
+    var inactiveItems = items.Count(i => !i.IsActive);
+    var categoriesCount = items.Select(i => i.InventoryCategoryId).Distinct().Count();
+}
+
+<style>
+    .inventory-page {
+        padding: 24px 0;
+    }
+
+    .inventory-header {
+        background: linear-gradient(120deg, #A94730, #783020);
+        color: white;
+        padding: 28px;
+        border-radius: 16px;
+        margin-bottom: 25px;
+    }
+
+        .inventory-header h2 {
+            font-weight: 750;
+            margin-bottom: 7px;
+        }
+
+        .inventory-header p {
+            margin: 0;
+            opacity: .9;
+        }
+
+    .inventory-btn {
+        background: white;
+        color: #873923;
+        border: none;
+        border-radius: 9px;
+        padding: 11px 18px;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+        .inventory-btn:hover {
+            background: #fff1e9;
+            color: #783020;
+        }
+
+    .stat-card {
+        background: white;
+        border: 1px solid #f0e3dd;
+        border-radius: 14px;
+        padding: 20px;
+        height: 100%;
+        box-shadow: 0 4px 15px rgba(80,40,25,.04);
+    }
+
+    .stat-icon {
+        width: 44px;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: #fff0e9;
+        color: #A94730;
+        font-size: 20px;
+        margin-bottom: 14px;
+    }
+
+    .stat-label {
+        color: #806c63;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .stat-value {
+        color: #35241e;
+        font-size: 27px;
+        font-weight: 750;
+        margin-top: 4px;
+    }
+
+    .inventory-panel {
+        background: white;
+        border: 1px solid #f0e3dd;
+        border-radius: 15px;
+        padding: 22px;
+        box-shadow: 0 4px 15px rgba(80,40,25,.04);
+    }
+
+    .panel-title {
+        color: #783020;
+        font-weight: 750;
+        font-size: 18px;
+    }
+
+    .filter-control {
+        border: 1px solid #e7d7d0;
+        border-radius: 9px;
+        padding: 10px 12px;
+        min-height: 43px;
+    }
+
+        .filter-control:focus {
+            border-color: #A94730;
+            box-shadow: 0 0 0 .18rem rgba(169,71,48,.12);
+        }
+
+    .inventory-table {
+        vertical-align: middle;
+        margin-bottom: 0;
+    }
+
+        .inventory-table thead th {
+            background: #fff8f3;
+            color: #785346;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            font-weight: 750;
+            padding: 15px 12px;
+            border-bottom: 1px solid #f0e2dc;
+            white-space: nowrap;
+        }
+
+        .inventory-table tbody td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #f4ebe7;
+            color: #4f403a;
+        }
+
+        .inventory-table tbody tr:hover {
+            background: #fffbf8;
+        }
+
+    .item-name {
+        color: #442b22;
+        font-weight: 700;
+    }
+
+    .item-code {
+        font-size: 12px;
+        color: #927e75;
+        margin-top: 3px;
+    }
+
+    .category-badge {
+        background: #fff0e9;
+        color: #A94730;
+        border-radius: 20px;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 650;
+        white-space: nowrap;
+    }
+
+    .status-active {
+        background: #e9f7ef;
+        color: #247548;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .status-inactive {
+        background: #f1eeee;
+        color: #786d69;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .action-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        text-decoration: none;
+        background: #fff1eb;
+        color: #A94730;
+        margin-right: 4px;
+    }
+
+        .action-link:hover {
+            background: #A94730;
+            color: white;
+        }
+
+    .empty-state {
+        text-align: center;
+        padding: 55px 15px;
+        color: #8c776d;
+    }
+
+        .empty-state i {
+            font-size: 42px;
+            color: #d7a18d;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+    @@media(max-width:768px) {
+        .inventory-header {
+            padding: 21px;
+        }
+
+        .inventory-panel {
+            padding: 15px;
+        }
+    }
+</style>
+
+<div class="container-fluid inventory-page">
+
+    <!-- Header -->
+    <div class="inventory-header">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <h2>
+                    <i class="bi bi-box-seam me-2"></i>
+                    Inventory Management
+                </h2>
+                <p>Manage kitchen ingredients, utensils, equipment and supplies.</p>
+            </div>
+
+            @if (User.IsInRole("Admin"))
+            {
+                <a asp-action="Create" class="inventory-btn">
+                    <i class="bi bi-plus-circle me-2"></i>
+                    Add New Item
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-6 col-xl-3">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="bi bi-boxes"></i>
+                </div>
+                <div class="stat-label">Total Items</div>
+                <div class="stat-value">@totalItems</div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="bi bi-check-circle"></i>
+                </div>
+                <div class="stat-label">Active Items</div>
+                <div class="stat-value">@activeItems</div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="bi bi-pause-circle"></i>
+                </div>
+                <div class="stat-label">Inactive Items</div>
+                <div class="stat-value">@inactiveItems</div>
+            </div>
+        </div>
+
+        <div class="col-6 col-xl-3">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="bi bi-tags"></i>
+                </div>
+                <div class="stat-label">Categories Used</div>
+                <div class="stat-value">@categoriesCount</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Inventory Table -->
+    <div class="inventory-panel">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div>
+                <div class="panel-title">
+                    <i class="bi bi-list-ul me-2"></i>
+                    Inventory Items
+                </div>
+                <small class="text-muted">View and manage registered inventory items.</small>
+            </div>
+
+            <span class="category-badge">
+                @totalItems Records
+            </span>
+        </div>
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>
+                @TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <!-- Search and Filters -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-5">
+                <label class="form-label fw-semibold small">Search Item</label>
+                <input type="text"
+                       id="inventorySearch"
+                       class="form-control filter-control"
+                       placeholder="Search by item name or code..." />
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label fw-semibold small">Category</label>
+                <select id="categoryFilter" class="form-select filter-control">
+                    <option value="">All Categories</option>
+                    @foreach (var category in items
+                        .Where(i => i.InventoryCategory != null)
+                        .Select(i => i.InventoryCategory!.CategoryName)
+                        .Distinct()
+                        .OrderBy(c => c))
+                    {
+                        <option value="@category">@category</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small">Status</label>
+                <select id="statusFilter" class="form-select filter-control">
+                    <option value="">All Status</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="table-responsive">
+            <table class="table inventory-table" id="inventoryTable">
+
+                <thead>
+                    <tr>
+                        <th>Item Information</th>
+                        <th>Category</th>
+                        <th>Unit</th>
+                        <th>Minimum Stock</th>
+                        <th>Reorder Level</th>
+                        <th>Status</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var item in items)
+                    {
+                        <tr class="inventory-row"
+                            data-name="@item.ItemName"
+                            data-code="@item.ItemCode"
+                            data-category="@(item.InventoryCategory?.CategoryName ?? "")"
+                            data-status="@(item.IsActive ? "Active" : "Inactive")">
+
+                            <td>
+                                <div class="item-name">@item.ItemName</div>
+                                <div class="item-code">
+                                    @(string.IsNullOrWhiteSpace(item.ItemCode)
+                                        ? "No item code"
+                                        : item.ItemCode)
+                                </div>
+                            </td>
+
+                            <td>
+                                <span class="category-badge">
+                                    @(item.InventoryCategory?.CategoryName ?? "Uncategorized")
+                                </span>
+                            </td>
+
+                            <td class="fw-semibold">@item.Unit</td>
+
+                            <td>@item.MinimumStockLevel.ToString("0.##")</td>
+
+                            <td>@item.ReorderLevel.ToString("0.##")</td>
+
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="status-active">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="status-inactive">Inactive</span>
+                                }
+                            </td>
+
+                            <td class="text-center">
+                                <a asp-action="Details"
+                                   asp-route-id="@item.InventoryItemId"
+                                   class="action-link"
+                                   title="View Details">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <a asp-action="Edit"
+                                       asp-route-id="@item.InventoryItemId"
+                                       class="action-link"
+                                       title="Edit Item">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                }
+
+                                @if (item.IsActive &&
+                                    (User.IsInRole("Admin") ||
+                                     User.IsInRole("Procurement Staff")))
+                                {
+                                    <a asp-action="StockIn"
+                                       class="action-link"
+                                       title="Stock In">
+                                        <i class="bi bi-box-arrow-in-down"></i>
+                                    </a>
+                                }
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+        </div>
+
+        <div id="noResults" class="empty-state" style="display:none;">
+            <i class="bi bi-search"></i>
+            <h5>No matching inventory items</h5>
+            <p>Try changing your search or filter criteria.</p>
+        </div>
+
+        @if (!items.Any())
+        {
+            <div class="empty-state">
+                <i class="bi bi-box-seam"></i>
+                <h5>No Inventory Items Found</h5>
+                <p>Start by adding your first inventory item.</p>
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <a asp-action="Create" class="btn btn-danger mt-2">
+                        <i class="bi bi-plus-circle me-1"></i>
+                        Add First Item
+                    </a>
+                }
+            </div>
+        }
+
+    </div>
+
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            const searchInput = document.getElementById("inventorySearch");
+            const categoryFilter = document.getElementById("categoryFilter");
+            const statusFilter = document.getElementById("statusFilter");
+            const rows = document.querySelectorAll(".inventory-row");
+            const noResults = document.getElementById("noResults");
+
+            function filterInventory() {
+
+                const search = searchInput.value.toLowerCase().trim();
+                const category = categoryFilter.value.toLowerCase();
+                const status = statusFilter.value;
+
+                let visibleCount = 0;
+
+                rows.forEach(row => {
+
+                    const name = (row.dataset.name || "").toLowerCase();
+                    const code = (row.dataset.code || "").toLowerCase();
+                    const rowCategory = (row.dataset.category || "").toLowerCase();
+                    const rowStatus = row.dataset.status;
+
+                    const matchesSearch =
+                        name.includes(search) || code.includes(search);
+
+                    const matchesCategory =
+                        category === "" || rowCategory === category;
+
+                    const matchesStatus =
+                        status === "" || rowStatus === status;
+
+                    const visible =
+                        matchesSearch && matchesCategory && matchesStatus;
+
+                    row.style.display = visible ? "" : "none";
+
+                    if (visible) visibleCount++;
+                });
+
+                noResults.style.display =
+                    rows.length > 0 && visibleCount === 0 ? "block" : "none";
+            }
+
+            searchInput.addEventListener("input", filterInventory);
+            categoryFilter.addEventListener("change", filterInventory);
+            statusFilter.addEventListener("change", filterInventory);
+        });
+    </script>
+}

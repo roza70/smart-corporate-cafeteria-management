@@ -1,0 +1,254 @@
+﻿@model smart_corporate_cafeteria_management.Models.Ingredient
+
+@{
+    ViewData["Title"] = "Add New Ingredient";
+}
+
+<div class="container-fluid py-4 ingredient-create-page">
+
+    <div class="mb-4">
+        <a asp-controller="Ingredient"
+           asp-action="Index"
+           class="back-link">
+            <i class="bi bi-arrow-left me-2"></i>
+            Back to Ingredients
+        </a>
+
+        <h2 class="fw-bold mt-3 mb-1">Add New Ingredient</h2>
+        <p class="text-muted mb-0">
+            Add a new ingredient to the kitchen ingredient list.
+        </p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+
+            <div class="card create-card">
+
+                <div class="card-header create-card-header">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="header-icon">
+                            <i class="bi bi-basket2"></i>
+                        </div>
+
+                        <div>
+                            <h5 class="mb-1 fw-bold">Ingredient Information</h5>
+                            <small>Enter the ingredient details below.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+
+                    <form asp-controller="Ingredient"
+                          asp-action="Create"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="text-danger mb-3"></div>
+
+                        <!-- Ingredient Name -->
+                        <div class="mb-4">
+                            <label asp-for="IngredientName"
+                                   class="form-label fw-semibold">
+                                Ingredient Name
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <div class="input-group custom-input">
+                                <span class="input-group-text">
+                                    <i class="bi bi-egg-fried"></i>
+                                </span>
+
+                                <input asp-for="IngredientName"
+                                       class="form-control"
+                                       placeholder="Example: Chicken, Onion, Rice" />
+                            </div>
+
+                            <span asp-validation-for="IngredientName"
+                                  class="text-danger small"></span>
+
+                            <small class="text-muted">
+                                Enter the name of the kitchen ingredient.
+                            </small>
+                        </div>
+
+                        <!-- Unit -->
+                        <div class="mb-4">
+                            <label asp-for="Unit"
+                                   class="form-label fw-semibold">
+                                Measurement Unit
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <div class="input-group custom-input">
+                                <span class="input-group-text">
+                                    <i class="bi bi-rulers"></i>
+                                </span>
+
+                                <input asp-for="Unit"
+                                       class="form-control"
+                                       list="unitOptions"
+                                       placeholder="Example: kg, litre, piece" />
+                            </div>
+
+                            <datalist id="unitOptions">
+                                <option value="kg"></option>
+                                <option value="gram"></option>
+                                <option value="litre"></option>
+                                <option value="ml"></option>
+                                <option value="piece"></option>
+                                <option value="packet"></option>
+                                <option value="bottle"></option>
+                                <option value="dozen"></option>
+                            </datalist>
+
+                            <span asp-validation-for="Unit"
+                                  class="text-danger small"></span>
+
+                            <small class="text-muted">
+                                Select or type the unit used to measure this ingredient.
+                            </small>
+                        </div>
+
+                        <!-- Status Information -->
+                        <div class="status-info mb-4">
+                            <i class="bi bi-check-circle-fill me-2"></i>
+                            This ingredient will be created as Active.
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-flex justify-content-end gap-2 flex-wrap">
+
+                            <a asp-controller="Ingredient"
+                               asp-action="Index"
+                               class="btn btn-cancel">
+                                Cancel
+                            </a>
+
+                            <button type="submit"
+                                    class="btn btn-save">
+                                <i class="bi bi-check-circle me-2"></i>
+                                Save Ingredient
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    .ingredient-create-page {
+        color: #34302e;
+    }
+
+    .back-link {
+        color: #A94730;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+        .back-link:hover {
+            color: #783020;
+        }
+
+    .create-card {
+        border: 1px solid #eee5df;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 5px 20px rgba(0,0,0,.05);
+    }
+
+    .create-card-header {
+        background: #fff8f2;
+        border-bottom: 1px solid #f0e5dd;
+        padding: 22px 25px;
+    }
+
+        .create-card-header small {
+            color: #88766e;
+        }
+
+    .header-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        background: #A94730;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 23px;
+    }
+
+    .form-label {
+        color: #4b3932;
+        margin-bottom: 9px;
+    }
+
+    .custom-input .input-group-text {
+        background: #fff8f2;
+        border-color: #e8ded7;
+        color: #A94730;
+    }
+
+    .custom-input .form-control {
+        min-height: 48px;
+        border-color: #e8ded7;
+    }
+
+        .custom-input .form-control:focus {
+            border-color: #A94730;
+            box-shadow: 0 0 0 .2rem rgba(169,71,48,.10);
+        }
+
+    .status-info {
+        padding: 13px 15px;
+        background: #edf8f0;
+        color: #267544;
+        border-radius: 9px;
+        font-size: 14px;
+    }
+
+    .btn-save {
+        background: #A94730;
+        color: white;
+        border-radius: 8px;
+        padding: 11px 20px;
+        font-weight: 600;
+        border: none;
+    }
+
+        .btn-save:hover {
+            background: #783020;
+            color: white;
+        }
+
+    .btn-cancel {
+        background: #f3efec;
+        color: #5f514b;
+        border-radius: 8px;
+        padding: 11px 20px;
+        font-weight: 600;
+    }
+
+        .btn-cancel:hover {
+            background: #e8dfda;
+            color: #34302e;
+        }
+</style>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

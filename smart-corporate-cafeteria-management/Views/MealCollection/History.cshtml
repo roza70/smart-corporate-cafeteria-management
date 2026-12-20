@@ -6,6 +6,10 @@
     var history = Model?.ToList() ?? new List<smart_corporate_cafeteria_management.Models.MealCollection>();
 
     var approvedCount = history.Count(m => m.Status == "Approved");
+
+    var feedbackCollectionIds =
+        ViewBag.FeedbackCollectionIds as List<int>
+        ?? new List<int>();
 }
 
 <div class="container-fluid py-4">
@@ -109,17 +113,20 @@
                                value="@ViewBag.EndDate" />
                     </div>
 
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">
-                            Employee Name / ID
-                        </label>
+                    @if (!User.IsInRole("Employee"))
+                    {
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">
+                                Employee Name / ID
+                            </label>
 
-                        <input type="text"
-                               name="search"
-                               class="form-control"
-                               placeholder="Search employee..."
-                               value="@ViewBag.Search" />
-                    </div>
+                            <input type="text"
+                                   name="search"
+                                   class="form-control"
+                                   placeholder="Search employee..."
+                                   value="@ViewBag.Search" />
+                        </div>
+                    }
 
                     <div class="col-md-2 d-flex gap-2">
 
@@ -178,6 +185,11 @@
                                 <th>Collection Date</th>
                                 <th>Collection Time</th>
                                 <th>Status</th>
+
+                                @if (User.IsInRole("Employee"))
+                                {
+                                    <th>Feedback</th>
+                                }
                             </tr>
                         </thead>
 
@@ -221,6 +233,43 @@
                                             </span>
                                         }
                                     </td>
+
+                                    @if (User.IsInRole("Employee"))
+                                    {
+                                        <td>
+
+                                            @if (item.Status == "Approved")
+                                            {
+                                                @if (feedbackCollectionIds.Contains(item.CollectionID))
+                                                {
+                                                    <span class="badge bg-success">
+                                                        <i class="bi bi-check-circle me-1"></i>
+                                                        Submitted
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <a asp-controller="EmployeeFeedback"
+                                                       asp-action="Create"
+                                                       asp-route-collectionId="@item.CollectionID"
+                                                       class="btn btn-sm text-white rounded-3"
+                                                       style="background-color: #A94730;">
+
+                                                        <i class="bi bi-star me-1"></i>
+                                                        Give Feedback
+
+                                                    </a>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">
+                                                    Not Available
+                                                </span>
+                                            }
+
+                                        </td>
+                                    }
 
                                 </tr>
                             }

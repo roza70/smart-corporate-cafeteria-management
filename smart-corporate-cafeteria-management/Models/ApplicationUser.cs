@@ -13,5 +13,8 @@ namespace smart_corporate_cafeteria_management.Models
 
         // Require password change after first login
         public bool MustChangePassword { get; set; } = false;
+
+        // Profile photo path
+        public string? ProfilePhotoPath { get; set; }
     }
 }

@@ -146,6 +146,9 @@ app.UseRouting();
 // STATIC FILES
 // ==========================================
 
+// Added for runtime uploaded profile photos
+app.UseStaticFiles();
+
 app.MapStaticAssets();
 
 

@@ -11,13 +11,23 @@ namespace smart_corporate_cafeteria_management.Controllers
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IWebHostEnvironment _environment;
+
+        private const long MaxProfilePhotoSize = 2 * 1024 * 1024;
+
+        private readonly string[] _allowedExtensions =
+        {
+            ".jpg", ".jpeg", ".png", ".webp"
+        };
 
         public AccountController(
             SignInManager<ApplicationUser> signInManager,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            IWebHostEnvironment environment)
         {
             _signInManager = signInManager;
             _userManager = userManager;
+            _environment = environment;
         }
 
         // GET: Login
@@ -180,6 +190,239 @@ namespace smart_corporate_cafeteria_management.Controllers
                 "Your password has been changed successfully.";
 
             return await RedirectToRoleDashboard(user);
+        }
+
+        // ==========================================
+        // PROFILE PHOTO MANAGEMENT
+        // ==========================================
+
+        // GET: Profile
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> Profile()
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                await _signInManager.SignOutAsync();
+                return RedirectToAction(nameof(Login));
+            }
+
+            ViewBag.ProfilePhotoPath = user.ProfilePhotoPath;
+
+            return View();
+        }
+
+        // POST: Upload Profile Photo
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UploadProfilePhoto(
+            IFormFile? profilePhoto)
+        {
+            var user = await _userManager.GetUserAsync(User);
+
+            if (user == null)
+            {
+                await _signInManager.SignOutAsync();
+                return RedirectToAction(nameof(Login));
+            }
+
+            if (profilePhoto == null || profilePhoto.Length == 0)
+            {
+                TempData["ErrorMessage"] = "Please select a photo.";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            // Validate file size
+            if (profilePhoto.Length > MaxProfilePhotoSize)
+            {
+                TempData["ErrorMessage"] =
+                    "Profile photo cannot exceed 2 MB.";
+
+                return RedirectToAction(nameof(Profile));
+            }
+
+            // Validate extension
+            string extension = Path.GetExtension(
+                profilePhoto.FileName).ToLowerInvariant();
+
+            if (!_allowedExtensions.Contains(extension))
+            {
+                TempData["ErrorMessage"] =
+                    "Only JPG, JPEG, PNG and WEBP images are allowed.";
+
+                return RedirectToAction(nameof(Profile));
+            }
+
+            // Validate actual image signature
+            bool validImage;
+
+            using (var stream = profilePhoto.OpenReadStream())
+            {
+                byte[] header = new byte[12];
+
+                int bytesRead = await stream.ReadAsync(
+                    header.AsMemory(0, header.Length));
+
+                validImage = IsValidImage(header, bytesRead, extension);
+            }
+
+            if (!validImage)
+            {
+                TempData["ErrorMessage"] =
+                    "The uploaded file is not a valid image.";
+
+                return RedirectToAction(nameof(Profile));
+            }
+
+            // Create upload directory
+            string uploadFolder = Path.Combine(
+                _environment.WebRootPath,
+                "uploads",
+                "profile-photos");
+
+            Directory.CreateDirectory(uploadFolder);
+
+            // Generate a unique server-side filename
+            string fileName = Guid.NewGuid().ToString("N") + extension;
+
+            string filePath = Path.Combine(uploadFolder, fileName);
+
+            string relativePath =
+                "/uploads/profile-photos/" + fileName;
+
+            // Save new photo
+            try
+            {
+                using (var fileStream = new FileStream(
+                    filePath,
+                    FileMode.CreateNew,
+                    FileAccess.Write,
+                    FileShare.None))
+                {
+                    await profilePhoto.CopyToAsync(fileStream);
+                }
+            }
+            catch (IOException)
+            {
+                TempData["ErrorMessage"] =
+                    "Unable to save the profile photo. Please try again.";
+
+                return RedirectToAction(nameof(Profile));
+            }
+
+            // Keep the old photo path until database update succeeds
+            string? oldPhotoPath = user.ProfilePhotoPath;
+
+            user.ProfilePhotoPath = relativePath;
+
+            var updateResult = await _userManager.UpdateAsync(user);
+
+            if (!updateResult.Succeeded)
+            {
+                // Remove newly uploaded file if database update fails
+                if (System.IO.File.Exists(filePath))
+                {
+                    System.IO.File.Delete(filePath);
+                }
+
+                TempData["ErrorMessage"] =
+                    "Profile photo could not be updated.";
+
+                return RedirectToAction(nameof(Profile));
+            }
+
+            // Delete previous photo only after successful update
+            DeleteOldProfilePhoto(oldPhotoPath, uploadFolder);
+
+            await _signInManager.RefreshSignInAsync(user);
+
+            TempData["SuccessMessage"] =
+                "Profile photo updated successfully.";
+
+            return RedirectToAction(nameof(Profile));
+        }
+
+        // Validate image file signatures
+        private static bool IsValidImage(
+            byte[] header,
+            int bytesRead,
+            string extension)
+        {
+            if (extension == ".jpg" || extension == ".jpeg")
+            {
+                return bytesRead >= 3 &&
+                       header[0] == 0xFF &&
+                       header[1] == 0xD8 &&
+                       header[2] == 0xFF;
+            }
+
+            if (extension == ".png")
+            {
+                byte[] pngSignature =
+                {
+                    0x89, 0x50, 0x4E, 0x47,
+                    0x0D, 0x0A, 0x1A, 0x0A
+                };
+
+                return bytesRead >= 8 &&
+                       header.AsSpan(0, 8).SequenceEqual(pngSignature);
+            }
+
+            if (extension == ".webp")
+            {
+                return bytesRead >= 12 &&
+                       header[0] == 'R' &&
+                       header[1] == 'I' &&
+                       header[2] == 'F' &&
+                       header[3] == 'F' &&
+                       header[8] == 'W' &&
+                       header[9] == 'E' &&
+                       header[10] == 'B' &&
+                       header[11] == 'P';
+            }
+
+            return false;
+        }
+
+        // Delete previous photo from our own upload folder only
+        private static void DeleteOldProfilePhoto(
+            string? oldPhotoPath,
+            string uploadFolder)
+        {
+            if (string.IsNullOrWhiteSpace(oldPhotoPath))
+                return;
+
+            const string expectedPrefix =
+                "/uploads/profile-photos/";
+
+            if (!oldPhotoPath.StartsWith(
+                expectedPrefix,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            string oldFileName = oldPhotoPath[
+                expectedPrefix.Length..];
+
+            // Only allow a simple filename
+            if (string.IsNullOrWhiteSpace(oldFileName) ||
+                oldFileName != Path.GetFileName(oldFileName))
+            {
+                return;
+            }
+
+            string oldFilePath = Path.Combine(
+                uploadFolder,
+                oldFileName);
+
+            if (System.IO.File.Exists(oldFilePath))
+            {
+                System.IO.File.Delete(oldFilePath);
+            }
         }
 
         // Redirect user according to Identity Role

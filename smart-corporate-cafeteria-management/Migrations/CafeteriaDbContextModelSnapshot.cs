@@ -203,6 +203,9 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<string>("ProfilePhotoPath")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
@@ -434,6 +437,45 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.HasIndex("DepartmentId");
 
                     b.ToTable("Employee", (string)null);
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.EmployeeFeedback", b =>
+                {
+                    b.Property<int>("FeedbackId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("FeedbackId"));
+
+                    b.Property<int?>("CollectionID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Comments")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("MealDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SubmittedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("FeedbackId");
+
+                    b.HasIndex("CollectionID")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_EmployeeFeedback_CollectionID")
+                        .HasFilter("[CollectionID] IS NOT NULL");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("EmployeeFeedbacks", (string)null);
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.FoodCategory", b =>
@@ -1386,6 +1428,25 @@ namespace smart_corporate_cafeteria_management.Migrations
                         .HasConstraintName("FK_Employee_Department");
 
                     b.Navigation("Department");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.EmployeeFeedback", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.MealCollection", "MealCollection")
+                        .WithOne()
+                        .HasForeignKey("smart_corporate_cafeteria_management.Models.EmployeeFeedback", "CollectionID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_EmployeeFeedback_MealCollection");
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_EmployeeFeedback_ApplicationUser");
+
+                    b.Navigation("MealCollection");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.FoodItem", b =>

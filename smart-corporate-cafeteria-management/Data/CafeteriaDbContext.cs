@@ -59,8 +59,11 @@ namespace smart_corporate_cafeteria_management.Data
         // Purchase Payment Management
         public DbSet<PurchasePayment> PurchasePayments { get; set; }
 
-        //food waste
+        // Food Waste
         public DbSet<FoodWaste> FoodWastes { get; set; }
+
+        // Employee Feedback
+        public DbSet<EmployeeFeedback> EmployeeFeedbacks { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -219,6 +222,49 @@ namespace smart_corporate_cafeteria_management.Data
                 entity.HasOne(mc => mc.Employee)
                     .WithMany()
                     .HasForeignKey(mc => mc.EmployeeID);
+            });
+
+            // ======================================
+            // EMPLOYEE FEEDBACK
+            // ======================================
+
+            modelBuilder.Entity<EmployeeFeedback>(entity =>
+            {
+                entity.ToTable("EmployeeFeedbacks");
+
+                entity.HasKey(e => e.FeedbackId);
+
+                entity.Property(e => e.Rating)
+                    .IsRequired();
+
+                entity.Property(e => e.Comments)
+                    .HasMaxLength(1000);
+
+                entity.Property(e => e.SubmittedAt)
+                    .IsRequired();
+
+                // Optional MealCollection relationship.
+                // Employee feedback can have a collection.
+                // Staff feedback can have NULL CollectionID.
+                entity.HasOne(e => e.MealCollection)
+                    .WithOne()
+                    .HasForeignKey<EmployeeFeedback>(e => e.CollectionID)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_EmployeeFeedback_MealCollection");
+
+                // Only non-null CollectionID values must be unique.
+                entity.HasIndex(e => e.CollectionID)
+                    .IsUnique()
+                    .HasFilter("[CollectionID] IS NOT NULL")
+                    .HasDatabaseName("UQ_EmployeeFeedback_CollectionID");
+
+                // ApplicationUser relationship.
+                // One user can submit multiple feedback records.
+                entity.HasOne(e => e.User)
+                    .WithMany()
+                    .HasForeignKey(e => e.UserId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_EmployeeFeedback_ApplicationUser");
             });
 
             // MealToken

@@ -1,0 +1,623 @@
+﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.EmployeeFeedback>
+
+@using System.Collections.Generic
+
+@{
+    ViewData["Title"] = User.IsInRole("Admin")
+        ? "Feedback Management"
+        : "Community Feedback";
+
+    var feedbackList = Model?.ToList()
+        ?? new List<smart_corporate_cafeteria_management.Models.EmployeeFeedback>();
+
+    var userDisplayNames = ViewBag.UserDisplayNames as Dictionary<string, string>
+        ?? new Dictionary<string, string>();
+
+    var userRoles = ViewBag.UserRoles as Dictionary<string, string>
+        ?? new Dictionary<string, string>();
+
+    var userProfilePhotos = ViewBag.UserProfilePhotos as Dictionary<string, string?>
+        ?? new Dictionary<string, string?>();
+
+    var profilePhotos = ViewBag.ProfilePhotos as Dictionary<int, string?>
+        ?? new Dictionary<int, string?>();
+
+    var totalFeedback = feedbackList.Count;
+
+    var averageRating = totalFeedback > 0
+        ? feedbackList.Average(f => f.Rating)
+        : 0;
+
+    var fiveStarCount = feedbackList.Count(f => f.Rating == 5);
+}
+
+<style>
+    .feedback-page {
+        max-width: 1050px;
+        margin: 0 auto;
+    }
+
+    .feedback-heading {
+        color: #783020;
+        font-weight: 800;
+    }
+
+    .feedback-subtitle {
+        color: #8B817A;
+        font-size: 14px;
+    }
+
+    .feedback-stat-card {
+        background: white;
+        border: 0;
+        border-radius: 18px;
+        padding: 20px;
+        height: 100%;
+        box-shadow: 0 4px 18px rgba(120, 48, 32, 0.06);
+    }
+
+    .feedback-stat-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #FCE8DC;
+        color: #A94730;
+        font-size: 20px;
+        margin-bottom: 12px;
+    }
+
+    .feedback-stat-number {
+        color: #A94730;
+        font-size: 27px;
+        font-weight: 800;
+        margin: 0;
+    }
+
+    .feedback-stat-label {
+        color: #8B817A;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .community-feed {
+        max-width: 850px;
+        margin: 28px auto 0;
+    }
+
+    .feed-card {
+        background: #FFFFFF;
+        border: 1px solid #F0E4DC;
+        border-radius: 20px;
+        margin-bottom: 22px;
+        overflow: hidden;
+        box-shadow: 0 5px 20px rgba(120, 48, 32, 0.06);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+        .feed-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 9px 25px rgba(120, 48, 32, 0.10);
+        }
+
+    .feed-header {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 19px 21px 12px;
+    }
+
+    .feed-avatar {
+        width: 49px;
+        height: 49px;
+        min-width: 49px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid #F4B183;
+        background: #FCE8DC;
+    }
+
+    .feed-avatar-fallback {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #783020;
+        font-size: 19px;
+        font-weight: 800;
+    }
+
+    .feed-employee-name {
+        color: #293B30;
+        font-size: 15px;
+        font-weight: 750;
+        margin: 0;
+    }
+
+    .feed-role {
+        display: inline-block;
+        margin-top: 5px;
+        padding: 4px 9px;
+        border-radius: 20px;
+        background: #FCE8DC;
+        color: #A94730;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .feed-meta {
+        color: #93877F;
+        font-size: 11px;
+        margin-top: 5px;
+    }
+
+    .verified-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #EDF6EF;
+        color: #39734A;
+        padding: 5px 9px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 700;
+        margin-left: auto;
+        white-space: nowrap;
+    }
+
+    .general-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #FFF2E8;
+        color: #A94730;
+        padding: 5px 9px;
+        border-radius: 20px;
+        font-size: 10px;
+        font-weight: 700;
+        margin-left: auto;
+        white-space: nowrap;
+    }
+
+    .feed-rating-section {
+        padding: 4px 21px 14px;
+    }
+
+    .feed-stars {
+        color: #F4A623;
+        font-size: 18px;
+        letter-spacing: 2px;
+    }
+
+    .rating-number {
+        color: #8B817A;
+        font-size: 12px;
+        font-weight: 600;
+        margin-left: 7px;
+    }
+
+    .feed-comment {
+        padding: 0 21px 19px;
+        color: #435047;
+        font-size: 14px;
+        line-height: 1.8;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+
+    .no-comment {
+        color: #A49A93;
+        font-style: italic;
+    }
+
+    .feed-footer {
+        background: #FFFAF7;
+        border-top: 1px solid #F3E9E2;
+        padding: 13px 21px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .feed-date {
+        color: #8B817A;
+        font-size: 11px;
+    }
+
+        .feed-date i {
+            color: #A94730;
+            margin-right: 5px;
+        }
+
+    .feed-details-btn {
+        color: white;
+        background: #A94730;
+        border: none;
+        border-radius: 9px;
+        padding: 7px 13px;
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+        .feed-details-btn:hover {
+            color: white;
+            background: #783020;
+        }
+
+    .empty-feed {
+        text-align: center;
+        background: white;
+        border-radius: 20px;
+        padding: 65px 20px;
+        border: 1px dashed #E8C9B9;
+    }
+
+    .empty-feed-icon {
+        font-size: 55px;
+        color: #D9A18A;
+    }
+
+    @@media (max-width: 576px) {
+        .feed-header {
+            padding: 15px 14px 10px;
+        }
+
+        .feed-rating-section {
+            padding: 4px 14px 12px;
+        }
+
+        .feed-comment {
+            padding: 0 14px 15px;
+        }
+
+        .feed-footer {
+            padding: 12px 14px;
+        }
+
+        .feed-avatar {
+            width: 43px;
+            height: 43px;
+            min-width: 43px;
+        }
+
+        .verified-badge,
+        .general-badge {
+            font-size: 9px;
+        }
+    }
+</style>
+
+<div class="feedback-page mt-3 mb-5">
+
+    <!-- PAGE HEADER -->
+    <div class="mb-4">
+        <h2 class="feedback-heading">
+            <i class="bi bi-chat-square-heart-fill me-2"></i>
+
+            @(User.IsInRole("Admin")
+                ? "Feedback Management"
+                : "Community Feedback")
+        </h2>
+
+        <p class="feedback-subtitle">
+            Discover experiences, ratings and feedback shared by
+            employees and cafeteria staff.
+        </p>
+    </div>
+
+    <!-- FEEDBACK SUMMARY -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4 col-6">
+            <div class="feedback-stat-card">
+                <div class="feedback-stat-icon">
+                    <i class="bi bi-chat-left-text-fill"></i>
+                </div>
+
+                <div class="feedback-stat-label">
+                    Total Feedback
+                </div>
+
+                <h3 class="feedback-stat-number">
+                    @totalFeedback
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-6">
+            <div class="feedback-stat-card">
+                <div class="feedback-stat-icon">
+                    <i class="bi bi-star-fill"></i>
+                </div>
+
+                <div class="feedback-stat-label">
+                    Average Rating
+                </div>
+
+                <h3 class="feedback-stat-number">
+                    @averageRating.ToString("0.0")
+                    <span style="color:#F4A623;">★</span>
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-12">
+            <div class="feedback-stat-card">
+                <div class="feedback-stat-icon">
+                    <i class="bi bi-award-fill"></i>
+                </div>
+
+                <div class="feedback-stat-label">
+                    Five Star Feedback
+                </div>
+
+                <h3 class="feedback-stat-number">
+                    @fiveStarCount
+                </h3>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- COMMUNITY FEED -->
+    <div class="community-feed">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+
+            <div>
+                <h5 class="fw-bold mb-1" style="color:#783020;">
+                    <i class="bi bi-people-fill me-2"></i>
+                    Community Feed
+                </h5>
+
+                <small class="text-muted">
+                    Real experiences shared by employees and staff
+                </small>
+            </div>
+
+            <span class="badge rounded-pill"
+                  style="background:#FCE8DC;color:#A94730;padding:9px 12px;">
+                @totalFeedback Posts
+            </span>
+
+        </div>
+
+        @if (feedbackList.Any())
+        {
+            @foreach (var feedback in feedbackList)
+            {
+                var employee = feedback.MealCollection?.Employee;
+
+                string authorName = "Community Member";
+                string authorRole = "Community Member";
+                string? photoPath = null;
+
+                // New feedback: identify author using ApplicationUser.
+                if (!string.IsNullOrWhiteSpace(feedback.UserId))
+                {
+                    if (userDisplayNames.TryGetValue(
+                        feedback.UserId,
+                        out var displayName))
+                    {
+                        authorName = displayName;
+                    }
+                    else if (feedback.User != null)
+                    {
+                        authorName = feedback.User.UserName
+                            ?? feedback.User.Email
+                            ?? "Community Member";
+                    }
+
+                    if (userRoles.TryGetValue(
+                        feedback.UserId,
+                        out var role))
+                    {
+                        authorRole = role;
+                    }
+
+                    userProfilePhotos.TryGetValue(
+                        feedback.UserId,
+                        out photoPath
+                    );
+                }
+                else if (employee != null)
+                {
+                    // Legacy feedback: UserId may be null.
+                    authorName = employee.EmployeeName;
+
+                    authorRole = "Employee";
+
+                    profilePhotos.TryGetValue(
+                        employee.EmployeeId,
+                        out photoPath
+                    );
+                }
+
+                var initial = !string.IsNullOrWhiteSpace(authorName)
+                    ? authorName.Trim().Substring(0, 1).ToUpper()
+                    : "C";
+
+                bool isMealFeedback =
+                    feedback.MealCollection != null;
+
+                <article class="feed-card">
+
+                    <!-- AUTHOR INFORMATION -->
+                    <div class="feed-header">
+
+                        @if (!string.IsNullOrWhiteSpace(photoPath))
+                        {
+                            <img src="@photoPath"
+                                 alt="@authorName profile photo"
+                                 class="feed-avatar" />
+                        }
+                        else
+                        {
+                            <div class="feed-avatar feed-avatar-fallback">
+                                @initial
+                            </div>
+                        }
+
+                        <div class="flex-grow-1">
+
+                            <h6 class="feed-employee-name">
+                                @authorName
+                            </h6>
+
+                            <span class="feed-role">
+                                <i class="bi bi-person-badge me-1"></i>
+                                @authorRole
+                            </span>
+
+                            <div class="feed-meta">
+
+                                @if (isMealFeedback)
+                                {
+                                    <i class="bi bi-calendar-event me-1"></i>
+
+                                    <span>
+                                        Meal Date:
+                                        @feedback.MealCollection!.CollectionDate.ToString("dd MMM yyyy")
+                                    </span>
+                                }
+                                else if (feedback.MealDate.HasValue)
+                                {
+                                    <i class="bi bi-calendar-event me-1"></i>
+
+                                    <span>
+                                        Lunch Date:
+                                        @feedback.MealDate.Value.ToString("dd MMM yyyy")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-chat-dots me-1"></i>
+
+                                    <span>
+                                        Meal date not specified
+                                    </span>
+                                }
+
+                            </div>
+
+                        </div>
+
+                        @if (isMealFeedback)
+                        {
+                            <span class="verified-badge">
+                                <i class="bi bi-patch-check-fill"></i>
+                                Verified Meal
+                            </span>
+                        }
+                        else if (feedback.MealDate.HasValue)
+                        {
+                            <span class="general-badge">
+                                <i class="bi bi-calendar-check"></i>
+                                Lunch Feedback
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="general-badge">
+                                <i class="bi bi-chat-heart-fill"></i>
+                                General Feedback
+                            </span>
+                        }
+
+                    </div>
+
+                    <!-- STAR RATING -->
+                    <div class="feed-rating-section">
+
+                        <span class="feed-stars">
+
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                if (i <= feedback.Rating)
+                                {
+                                    <i class="bi bi-star-fill"></i>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-star"></i>
+                                }
+                            }
+
+                        </span>
+
+                        <span class="rating-number">
+                            @feedback.Rating / 5.0
+                        </span>
+
+                    </div>
+
+                    <!-- COMMENT -->
+                    <div class="feed-comment">
+
+                        @if (!string.IsNullOrWhiteSpace(feedback.Comments))
+                        {
+                            @feedback.Comments
+                        }
+                        else
+                        {
+                            <span class="no-comment">
+                                No written comment provided.
+                            </span>
+                        }
+
+                    </div>
+
+                    <!-- POST FOOTER -->
+                    <div class="feed-footer">
+
+                        <div class="feed-date">
+                            <i class="bi bi-clock"></i>
+
+                            Shared on
+                            @feedback.SubmittedAt.ToString("dd MMM yyyy, hh:mm tt")
+                        </div>
+
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a asp-controller="EmployeeFeedback"
+                               asp-action="Details"
+                               asp-route-id="@feedback.FeedbackId"
+                               class="feed-details-btn">
+
+                                <i class="bi bi-eye me-1"></i>
+                                View Details
+
+                            </a>
+                        }
+
+                    </div>
+
+                </article>
+            }
+        }
+        else
+        {
+            <!-- EMPTY FEED -->
+            <div class="empty-feed">
+
+                <i class="bi bi-chat-square-heart empty-feed-icon"></i>
+
+                <h5 class="fw-bold mt-3" style="color:#783020;">
+                    No Feedback Yet
+                </h5>
+
+                <p class="text-muted mb-0">
+                    Employee and staff experiences will appear here
+                    after someone submits feedback.
+                </p>
+
+            </div>
+        }
+
+    </div>
+
+</div>

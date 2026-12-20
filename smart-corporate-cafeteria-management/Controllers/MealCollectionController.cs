@@ -317,6 +317,22 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .ThenByDescending(m => m.CollectionTime)
                 .ToListAsync();
 
+            // =====================================
+            // EMPLOYEE FEEDBACK INTEGRATION
+            // =====================================
+
+            var collectionIds = history
+                .Select(m => m.CollectionID)
+                .ToList();
+
+            var feedbackCollectionIds = await _context.EmployeeFeedbacks
+                .Where(f => f.CollectionID.HasValue &&
+                            collectionIds.Contains(f.CollectionID.Value))
+                .Select(f => f.CollectionID!.Value)
+                .ToListAsync();
+
+            ViewBag.FeedbackCollectionIds = feedbackCollectionIds;
+
             ViewBag.StartDate =
                 startDate?.ToString("yyyy-MM-dd");
 

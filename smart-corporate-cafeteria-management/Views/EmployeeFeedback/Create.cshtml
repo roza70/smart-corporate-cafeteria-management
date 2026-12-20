@@ -1,0 +1,197 @@
+﻿@model smart_corporate_cafeteria_management.Models.EmployeeFeedback
+
+@{
+    ViewData["Title"] = "Submit Feedback";
+
+    bool isEmployee = User.IsInRole("Employee");
+}
+
+<div class="container mt-4 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+
+            <div class="card shadow border-0 rounded-4">
+
+                <div class="card-header text-white p-4 rounded-top-4"
+                     style="background: linear-gradient(135deg, #A94730, #783020);">
+
+                    <h3 class="mb-1">
+                        <i class="bi bi-chat-heart"></i>
+                        Community Feedback
+                    </h3>
+
+                    <p class="mb-0">
+                        Share your experience and help us improve our cafeteria.
+                    </p>
+                </div>
+
+                <div class="card-body p-4">
+
+                    @if (Model.CollectionID.HasValue)
+                    {
+                        <div class="alert alert-light border mb-4">
+                            <strong>Collection ID:</strong>
+                            #@Model.CollectionID
+
+                            <p class="text-muted mb-0 mt-1">
+                                Your feedback is linked to this meal collection.
+                            </p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-light border mb-4">
+                            <strong>Share Your Experience</strong>
+
+                            <p class="text-muted mb-0 mt-1">
+                                You can submit feedback about the overall lunch without selecting a meal collection.
+                            </p>
+                        </div>
+                    }
+
+                    <form asp-action="Create"
+                          asp-controller="EmployeeFeedback"
+                          method="post">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden" asp-for="CollectionID" />
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="text-danger mb-3">
+                        </div>
+
+                        @if (!isEmployee)
+                        {
+                            <div class="mb-4">
+
+                                <label asp-for="MealDate"
+                                       class="form-label fw-bold">
+                                    <i class="bi bi-calendar-event text-warning"></i>
+                                    Which day's lunch are you rating?
+                                </label>
+
+                                <input asp-for="MealDate"
+                                       type="date"
+                                       class="form-control"
+                                       value="@(Model.MealDate?.ToString("yyyy-MM-dd") ?? DateTime.Today.ToString("yyyy-MM-dd"))"
+                                       required />
+
+                                <span asp-validation-for="MealDate"
+                                      class="text-danger">
+                                </span>
+
+                                <small class="text-muted">
+                                    Select the date of the lunch you are reviewing.
+                                </small>
+
+                            </div>
+                        }
+
+                        <div class="mb-4">
+
+                            <label class="form-label fw-bold">
+                                How would you rate your experience?
+                            </label>
+
+                            <div class="d-flex flex-wrap gap-3 mt-2">
+
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <div class="form-check">
+
+                                        <input class="form-check-input"
+                                               type="radio"
+                                               asp-for="Rating"
+                                               value="@i"
+                                               id="rating_@i" />
+
+                                        <label class="form-check-label"
+                                               for="rating_@i">
+                                            @i
+                                            <span class="text-warning">★</span>
+                                        </label>
+
+                                    </div>
+                                }
+
+                            </div>
+
+                            <span asp-validation-for="Rating"
+                                  class="text-danger">
+                            </span>
+
+                        </div>
+
+                        <div class="mb-4">
+
+                            <label asp-for="Comments"
+                                   class="form-label fw-bold">
+                                Your Comments
+                                <span class="text-muted fw-normal">
+                                    (Optional)
+                                </span>
+                            </label>
+
+                            <textarea asp-for="Comments"
+                                      class="form-control"
+                                      rows="5"
+                                      maxlength="1000"
+                                      placeholder="Share your thoughts about food quality, taste, service, or your overall experience..."></textarea>
+
+                            <span asp-validation-for="Comments"
+                                  class="text-danger">
+                            </span>
+
+                            <small class="text-muted">
+                                Maximum 1000 characters.
+                            </small>
+
+                        </div>
+
+                        <div class="d-flex justify-content-between flex-wrap gap-2">
+
+                            @if (isEmployee)
+                            {
+                                <a asp-action="History"
+                                   asp-controller="MealCollection"
+                                   class="btn btn-outline-secondary rounded-3">
+                                    <i class="bi bi-arrow-left"></i>
+                                    Back
+                                </a>
+                            }
+                            else
+                            {
+                                <a asp-action="Index"
+                                   asp-controller="EmployeeFeedback"
+                                   class="btn btn-outline-secondary rounded-3">
+                                    <i class="bi bi-arrow-left"></i>
+                                    Back to Community
+                                </a>
+                            }
+
+                            <button type="submit"
+                                    class="btn text-white rounded-3 px-4"
+                                    style="background-color: #A94730;">
+
+                                <i class="bi bi-send"></i>
+                                Submit Feedback
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

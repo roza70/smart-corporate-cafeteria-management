@@ -884,6 +884,52 @@
                 </nav>
             }
 
+            <!-- PROFILE & COMMUNITY FEEDBACK -->
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="sidebar-label">PROFILE & COMMUNITY</div>
+
+                <nav>
+                    <!-- MY PROFILE: ALL AUTHENTICATED USERS -->
+                    <a asp-controller="Account"
+                       asp-action="Profile"
+                       class="sidebar-link @(currentController == "Account" && currentAction == "Profile" ? "active" : "")">
+
+                        <i class="bi bi-person-circle"></i>
+                        My Profile
+                    </a>
+
+                    <!-- COMMUNITY FEEDBACK: ALL AUTHENTICATED USERS -->
+                    <a asp-controller="EmployeeFeedback"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "EmployeeFeedback" && currentAction != "MyFeedback" ? "active" : "")">
+
+                        <i class="bi bi-chat-square-heart-fill"></i>
+
+                        @if (isAdmin)
+                        {
+                            @:Feedback Management
+                        }
+                        else
+                        {
+                            @:Community Feedback
+                        }
+                    </a>
+
+                    <!-- MY FEEDBACK: ALL FEEDBACK SUBMISSION ROLES -->
+                    @if (isAdmin || isEmployee || isKitchenStaff || isProcurementStaff)
+                    {
+                        <a asp-controller="EmployeeFeedback"
+                           asp-action="MyFeedback"
+                           class="sidebar-link @(currentController == "EmployeeFeedback" && currentAction == "MyFeedback" ? "active" : "")">
+
+                            <i class="bi bi-chat-left-text"></i>
+                            My Feedback
+                        </a>
+                    }
+                </nav>
+            }
+
             <div class="sidebar-bottom">
                 <i class="bi bi-shield-check me-1"></i>
                 Smart Corporate Cafeteria

@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -38,6 +37,10 @@ namespace smart_corporate_cafeteria_management.Controllers
             var today = DateTime.Today;
             var tomorrow = today.AddDays(1);
 
+            // -----------------------------------------
+            // EMPLOYEE INFORMATION
+            // -----------------------------------------
+
             var employee = await _context.Employees
                 .AsNoTracking()
                 .Include(e => e.Department)
@@ -47,6 +50,10 @@ namespace smart_corporate_cafeteria_management.Controllers
             {
                 return Forbid();
             }
+
+            // -----------------------------------------
+            // TODAY'S PUBLISHED MENU
+            // -----------------------------------------
 
             var todayMenu = await _context.DailyMenus
                 .AsNoTracking()
@@ -73,12 +80,20 @@ namespace smart_corporate_cafeteria_management.Controllers
                 })
                 .ToList();
 
+            // -----------------------------------------
+            // TODAY'S MEAL COLLECTIONS
+            // -----------------------------------------
+
             var todayCollections = await _context.MealCollections
                 .AsNoTracking()
                 .CountAsync(mc =>
                     mc.EmployeeID == employeeId &&
                     mc.CollectionDate >= today &&
                     mc.CollectionDate < tomorrow);
+
+            // -----------------------------------------
+            // EMPLOYEE MEAL COLLECTION HISTORY
+            // -----------------------------------------
 
             var collectionHistory = await _context.MealCollections
                 .AsNoTracking()
@@ -88,11 +103,80 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .Take(10)
                 .ToListAsync();
 
+            // -----------------------------------------
+            // EXISTING DASHBOARD DATA
+            // -----------------------------------------
+
             ViewBag.Employee = employee;
             ViewBag.TodayMenuItems = todayMenuItems;
             ViewBag.TodayCollections = todayCollections;
             ViewBag.CollectionHistory = collectionHistory;
             ViewBag.MenuAvailable = todayMenu != null;
+
+            // -----------------------------------------
+            // YESTERDAY'S FOOD WASTE REPORT
+            // -----------------------------------------
+
+            var yesterday = today.AddDays(-1);
+
+            // Retrieve yesterday's food waste records
+            var yesterdayWaste = await _context.FoodWastes
+                .AsNoTracking()
+                .Where(f =>
+                    f.WasteDate >= yesterday &&
+                    f.WasteDate < today)
+                .ToListAsync();
+
+            // Calculate total prepared quantity
+            var totalPrepared = yesterdayWaste.Sum(
+                f => f.PreparedQuantityGrams);
+
+            // Calculate total served quantity
+            var totalServed = yesterdayWaste.Sum(
+                f => f.ServedQuantityGrams);
+
+            // Calculate edible surplus
+            var edibleSurplus = yesterdayWaste.Sum(
+                f => f.EdibleSurplusGrams);
+
+            // Calculate unsafe waste
+            var unsafeWaste = yesterdayWaste.Sum(
+                f => f.UnsafeWasteGrams);
+
+            // Calculate total waste
+            var totalWaste = edibleSurplus + unsafeWaste;
+
+            // -----------------------------------------
+            // ESTIMATED PEOPLE FED CALCULATION
+            // -----------------------------------------
+
+            // Standard serving size: 500 grams
+            const decimal servingSizeGrams = 500m;
+
+            // Only edible surplus is used
+            // Unsafe food is excluded
+            var estimatedPeopleFed = (int)Math.Floor(
+                edibleSurplus / servingSizeGrams);
+
+            // -----------------------------------------
+            // SEND FOOD WASTE DATA TO DASHBOARD VIEW
+            // -----------------------------------------
+
+            ViewBag.WasteDate = yesterday;
+
+            ViewBag.YesterdayPreparedGrams = totalPrepared;
+
+            ViewBag.YesterdayServedGrams = totalServed;
+
+            ViewBag.YesterdayEdibleSurplusGrams = edibleSurplus;
+
+            ViewBag.YesterdayUnsafeWasteGrams = unsafeWaste;
+
+            ViewBag.YesterdayTotalWasteGrams = totalWaste;
+
+            ViewBag.EstimatedPeopleFed = estimatedPeopleFed;
+
+            ViewBag.ServingSizeGrams = servingSizeGrams;
 
             return View();
         }

@@ -52,6 +52,16 @@ namespace smart_corporate_cafeteria_management.Data
         public DbSet<InventoryBatch> InventoryBatches { get; set; }
         public DbSet<StockTransaction> StockTransactions { get; set; }
 
+        // Grocery Purchase Management
+        public DbSet<GroceryPurchase> GroceryPurchases { get; set; }
+        public DbSet<GroceryPurchaseItem> GroceryPurchaseItems { get; set; }
+
+        // Purchase Payment Management
+        public DbSet<PurchasePayment> PurchasePayments { get; set; }
+
+        //food waste
+        public DbSet<FoodWaste> FoodWastes { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             // ASP.NET Core Identity
@@ -334,7 +344,6 @@ namespace smart_corporate_cafeteria_management.Data
             modelBuilder.Entity<Recipe>(entity =>
             {
                 entity.ToTable("Recipe");
-
                 entity.HasKey(e => e.RecipeId);
 
                 entity.Property(e => e.RecipeId)
@@ -377,7 +386,6 @@ namespace smart_corporate_cafeteria_management.Data
             modelBuilder.Entity<Ingredient>(entity =>
             {
                 entity.ToTable("Ingredient");
-
                 entity.HasKey(e => e.IngredientId);
 
                 entity.Property(e => e.IngredientId)
@@ -412,7 +420,6 @@ namespace smart_corporate_cafeteria_management.Data
             modelBuilder.Entity<RecipeIngredient>(entity =>
             {
                 entity.ToTable("RecipeIngredient");
-
                 entity.HasKey(e => e.RecipeIngredientId);
 
                 entity.Property(e => e.RecipeIngredientId)
@@ -440,7 +447,6 @@ namespace smart_corporate_cafeteria_management.Data
             modelBuilder.Entity<IngredientPlan>(entity =>
             {
                 entity.ToTable("IngredientPlan");
-
                 entity.HasKey(e => e.IngredientPlanId);
 
                 entity.Property(e => e.PlanName)
@@ -475,7 +481,6 @@ namespace smart_corporate_cafeteria_management.Data
             modelBuilder.Entity<IngredientPlanItem>(entity =>
             {
                 entity.ToTable("IngredientPlanItem");
-
                 entity.HasKey(e => e.IngredientPlanItemId);
 
                 entity.Property(e => e.IngredientNameSnapshot)
@@ -532,13 +537,16 @@ namespace smart_corporate_cafeteria_management.Data
                     .HasMaxLength(255)
                     .IsUnicode(false)
                     .IsRequired();
+
+                entity.Property(e => e.IsActive)
+                    .HasDefaultValue(true)
+                    .IsRequired();
             });
 
             // Kitchen Task
             modelBuilder.Entity<KitchenTask>(entity =>
             {
                 entity.ToTable("KitchenTask");
-
                 entity.HasKey(e => e.TaskID);
 
                 entity.Property(e => e.TaskTitle)
@@ -569,7 +577,6 @@ namespace smart_corporate_cafeteria_management.Data
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_KitchenTask_CafeteriaStaff");
 
-                // Task Creator - ApplicationUser
                 entity.HasOne(e => e.CreatedByUser)
                     .WithMany()
                     .HasForeignKey(e => e.CreatedByUserId)
@@ -581,7 +588,6 @@ namespace smart_corporate_cafeteria_management.Data
             modelBuilder.Entity<DailyMealDemand>(entity =>
             {
                 entity.ToTable("DailyMealDemand");
-
                 entity.HasKey(e => e.DemandID);
 
                 entity.Property(e => e.DemandDate)
@@ -607,7 +613,6 @@ namespace smart_corporate_cafeteria_management.Data
             modelBuilder.Entity<InventoryCategory>(entity =>
             {
                 entity.ToTable("InventoryCategory");
-
                 entity.HasKey(e => e.InventoryCategoryId);
 
                 entity.Property(e => e.CategoryName)
@@ -626,7 +631,6 @@ namespace smart_corporate_cafeteria_management.Data
             modelBuilder.Entity<InventoryItem>(entity =>
             {
                 entity.ToTable("InventoryItem");
-
                 entity.HasKey(e => e.InventoryItemId);
 
                 entity.Property(e => e.ItemName)
@@ -655,14 +659,12 @@ namespace smart_corporate_cafeteria_management.Data
                     .HasDefaultValue(true)
                     .IsRequired();
 
-                // Category relationship
                 entity.HasOne(e => e.InventoryCategory)
                     .WithMany(e => e.InventoryItems)
                     .HasForeignKey(e => e.InventoryCategoryId)
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_InventoryItem_InventoryCategory");
 
-                // Optional Ingredient relationship
                 entity.HasOne(e => e.Ingredient)
                     .WithOne()
                     .HasForeignKey<InventoryItem>(e => e.IngredientId)
@@ -674,7 +676,6 @@ namespace smart_corporate_cafeteria_management.Data
             modelBuilder.Entity<InventoryBatch>(entity =>
             {
                 entity.ToTable("InventoryBatch");
-
                 entity.HasKey(e => e.InventoryBatchId);
 
                 entity.Property(e => e.BatchNumber)
@@ -698,14 +699,12 @@ namespace smart_corporate_cafeteria_management.Data
                 entity.Property(e => e.Notes)
                     .HasMaxLength(500);
 
-                // Inventory Item relationship
                 entity.HasOne(e => e.InventoryItem)
                     .WithMany(e => e.InventoryBatches)
                     .HasForeignKey(e => e.InventoryItemId)
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_InventoryBatch_InventoryItem");
 
-                // Optional Supplier relationship
                 entity.HasOne(e => e.Supplier)
                     .WithMany()
                     .HasForeignKey(e => e.SupplierId)
@@ -717,7 +716,6 @@ namespace smart_corporate_cafeteria_management.Data
             modelBuilder.Entity<StockTransaction>(entity =>
             {
                 entity.ToTable("StockTransaction");
-
                 entity.HasKey(e => e.StockTransactionId);
 
                 entity.Property(e => e.TransactionType)
@@ -734,26 +732,160 @@ namespace smart_corporate_cafeteria_management.Data
                 entity.Property(e => e.Notes)
                     .HasMaxLength(500);
 
-                // Inventory Item relationship
                 entity.HasOne(e => e.InventoryItem)
                     .WithMany(e => e.StockTransactions)
                     .HasForeignKey(e => e.InventoryItemId)
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_StockTransaction_InventoryItem");
 
-                // Optional Batch relationship
                 entity.HasOne(e => e.InventoryBatch)
                     .WithMany()
                     .HasForeignKey(e => e.InventoryBatchId)
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_StockTransaction_InventoryBatch");
 
-                // User who performed the transaction
                 entity.HasOne<ApplicationUser>()
                     .WithMany()
                     .HasForeignKey(e => e.PerformedByUserId)
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_StockTransaction_ApplicationUser");
+            });
+
+            // ======================================
+            // GROCERY PURCHASE MANAGEMENT
+            // ======================================
+
+            // Grocery Purchase
+            modelBuilder.Entity<GroceryPurchase>(entity =>
+            {
+                entity.ToTable("GroceryPurchase");
+
+                entity.HasKey(e => e.PurchaseId);
+
+                entity.Property(e => e.PurchaseNumber)
+                    .HasMaxLength(50)
+                    .IsRequired();
+
+                entity.HasIndex(e => e.PurchaseNumber)
+                    .IsUnique()
+                    .HasDatabaseName("UQ_GroceryPurchase_PurchaseNumber");
+
+                entity.Property(e => e.PurchaseDate)
+                    .HasColumnType("date")
+                    .IsRequired();
+
+                entity.Property(e => e.TotalAmount)
+                    .HasPrecision(18, 2)
+                    .IsRequired();
+
+                entity.Property(e => e.Notes)
+                    .HasMaxLength(500);
+
+                entity.Property(e => e.CreatedByUserId)
+                    .IsRequired();
+
+                entity.HasOne(e => e.Supplier)
+                    .WithMany()
+                    .HasForeignKey(e => e.SupplierId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_GroceryPurchase_Supplier");
+
+                entity.HasOne(e => e.CreatedByUser)
+                    .WithMany()
+                    .HasForeignKey(e => e.CreatedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_GroceryPurchase_ApplicationUser");
+
+                entity.HasMany(e => e.PurchaseItems)
+                    .WithOne(e => e.GroceryPurchase)
+                    .HasForeignKey(e => e.PurchaseId)
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("FK_GroceryPurchaseItem_GroceryPurchase");
+            });
+
+            // Grocery Purchase Item
+            modelBuilder.Entity<GroceryPurchaseItem>(entity =>
+            {
+                entity.ToTable("GroceryPurchaseItem");
+
+                entity.HasKey(e => e.PurchaseItemId);
+
+                entity.Property(e => e.Quantity)
+                    .HasPrecision(18, 2)
+                    .IsRequired();
+
+                entity.Property(e => e.Unit)
+                    .HasMaxLength(30)
+                    .IsUnicode(false)
+                    .IsRequired();
+
+                entity.Property(e => e.UnitPrice)
+                    .HasPrecision(18, 2)
+                    .IsRequired();
+
+                entity.Property(e => e.TotalPrice)
+                    .HasPrecision(18, 2)
+                    .IsRequired();
+
+                entity.Property(e => e.BatchNumber)
+                    .HasMaxLength(100);
+
+                entity.Property(e => e.ExpiryDate)
+                    .HasColumnType("date");
+
+                entity.HasOne(e => e.InventoryItem)
+                    .WithMany()
+                    .HasForeignKey(e => e.InventoryItemId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_GroceryPurchaseItem_InventoryItem");
+            });
+
+            // ======================================
+            // PURCHASE PAYMENT MANAGEMENT
+            // ======================================
+
+            modelBuilder.Entity<PurchasePayment>(entity =>
+            {
+                entity.ToTable("PurchasePayment");
+
+                entity.HasKey(e => e.PurchasePaymentId);
+
+                entity.Property(e => e.Amount)
+                    .HasColumnType("decimal(18,2)")
+                    .IsRequired();
+
+                entity.Property(e => e.MerchantTransactionId)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.HasIndex(e => e.MerchantTransactionId)
+                    .IsUnique()
+                    .HasDatabaseName("UQ_PurchasePayment_MerchantTransactionId");
+
+                entity.Property(e => e.GatewayTransactionId)
+                    .HasMaxLength(100);
+
+                entity.Property(e => e.Status)
+                    .HasMaxLength(30)
+                    .IsRequired();
+
+                entity.Property(e => e.PaymentMethod)
+                    .HasMaxLength(50);
+
+                entity.Property(e => e.InitiatedByUserId)
+                    .IsRequired();
+
+                entity.HasOne(e => e.GroceryPurchase)
+                    .WithMany()
+                    .HasForeignKey(e => e.PurchaseId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_PurchasePayment_GroceryPurchase");
+
+                entity.HasOne(e => e.InitiatedByUser)
+                    .WithMany()
+                    .HasForeignKey(e => e.InitiatedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .HasConstraintName("FK_PurchasePayment_ApplicationUser");
             });
         }
     }

@@ -1,0 +1,715 @@
+﻿@model smart_corporate_cafeteria_management.ViewModels.GroceryPurchaseViewModel
+
+@{
+    ViewData["Title"] = "Create Grocery Purchase";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold mb-1" style="color:#783020;">
+                <i class="bi bi-cart-plus"></i> Create Grocery Purchase
+            </h2>
+            <p class="text-muted mb-0">
+                Record purchased groceries and update cafeteria inventory.
+            </p>
+        </div>
+
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Purchases
+        </a>
+    </div>
+
+    <form asp-action="Create" method="post" id="purchaseForm">
+        @Html.AntiForgeryToken()
+
+        <div asp-validation-summary="All"
+             class="alert alert-danger"></div>
+
+        <!-- Purchase Information -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="fw-bold mb-0" style="color:#783020;">
+                    <i class="bi bi-receipt"></i> Purchase Information
+                </h5>
+            </div>
+
+            <div class="card-body p-4">
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <label asp-for="SupplierId" class="form-label fw-semibold">
+                            Supplier <span class="text-danger">*</span>
+                        </label>
+
+                        <select asp-for="SupplierId"
+                                asp-items="Model.Suppliers"
+                                class="form-select">
+                            <option value="">-- Select Supplier --</option>
+                        </select>
+
+                        <span asp-validation-for="SupplierId"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label asp-for="PurchaseDate" class="form-label fw-semibold">
+                            Purchase Date <span class="text-danger">*</span>
+                        </label>
+
+                        <input asp-for="PurchaseDate"
+                               type="date"
+                               class="form-control" />
+
+                        <span asp-validation-for="PurchaseDate"
+                              class="text-danger small"></span>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Notes" class="form-label fw-semibold">
+                            Purchase Notes
+                        </label>
+
+                        <textarea asp-for="Notes"
+                                  class="form-control"
+                                  rows="2"
+                                  placeholder="Optional purchase information..."></textarea>
+
+                        <span asp-validation-for="Notes"
+                              class="text-danger small"></span>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Purchase Items -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                    <div>
+                        <h5 class="fw-bold mb-1" style="color:#783020;">
+                            <i class="bi bi-basket"></i> Purchased Items
+                        </h5>
+
+                        <small class="text-muted">
+                            Add all grocery items included in this purchase.
+                        </small>
+                    </div>
+
+                    <button type="button"
+                            class="btn text-white"
+                            id="addItemBtn"
+                            style="background:#A94730;">
+                        <i class="bi bi-plus-circle"></i> Add Item
+                    </button>
+
+                </div>
+            </div>
+
+            <div class="card-body p-4">
+
+                <div class="table-responsive">
+                    <table class="table align-middle" id="itemsTable">
+
+                        <thead style="background:#FFF3EC;">
+                            <tr>
+                                <th style="min-width:190px;">Inventory Item</th>
+                                <th style="min-width:100px;">Quantity</th>
+                                <th style="min-width:100px;">Unit</th>
+                                <th style="min-width:130px;">Unit Price</th>
+                                <th style="min-width:130px;">Line Total</th>
+                                <th style="min-width:140px;">Batch Number</th>
+                                <th style="min-width:190px;">Expiry Date</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="purchaseItemsBody">
+
+                            @for (int i = 0; i < Model.Items.Count; i++)
+                            {
+                                <tr class="purchase-item-row">
+
+                                    <!-- Inventory Item -->
+                                    <td>
+                                        <select name="Items[@i].InventoryItemId"
+                                                class="form-select inventory-select"
+                                                required>
+
+                                            <option value="">-- Select Item --</option>
+
+                                            @foreach (var item in Model.InventoryItems)
+                                            {
+                                                <option value="@item.Value"
+                                                        selected="@(item.Value == Model.Items[i].InventoryItemId.ToString())">
+                                                    @item.Text
+                                                </option>
+                                            }
+                                        </select>
+                                    </td>
+
+                                    <!-- Quantity -->
+                                    <td>
+                                        <input name="Items[@i].Quantity"
+                                               type="number"
+                                               class="form-control quantity-input"
+                                               min="0.01"
+                                               max="1000000"
+                                               step="0.01"
+                                               value="@(Model.Items[i].Quantity > 0 ? Model.Items[i].Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")"
+                                               placeholder="0.00"
+                                               required />
+                                    </td>
+
+                                    <!-- Unit -->
+                                    <td>
+                                        <input type="text"
+                                               class="form-control unit-display"
+                                               value=""
+                                               placeholder="Unit"
+                                               readonly />
+
+                                        <input type="hidden"
+                                               name="Items[@i].Unit"
+                                               class="unit-hidden"
+                                               value="" />
+                                    </td>
+
+                                    <!-- Unit Price -->
+                                    <td>
+                                        <input name="Items[@i].UnitPrice"
+                                               type="number"
+                                               class="form-control price-input"
+                                               min="0.01"
+                                               max="10000000"
+                                               step="0.01"
+                                               value="@(Model.Items[i].UnitPrice > 0 ? Model.Items[i].UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture) : "")"
+                                               placeholder="0.00"
+                                               required />
+                                    </td>
+
+                                    <!-- Line Total -->
+                                    <td>
+                                        <span class="fw-bold line-total">0.00</span>
+                                        <span class="text-muted small">৳</span>
+                                    </td>
+
+                                    <!-- Batch Number -->
+                                    <td>
+                                        <input name="Items[@i].BatchNumber"
+                                               type="text"
+                                               maxlength="100"
+                                               class="form-control"
+                                               placeholder="Optional" />
+                                    </td>
+
+                                    <!-- Expiry Date: Manual + Calendar -->
+                                    <td>
+                                        <div class="input-group expiry-date-group">
+
+                                            <input name="Items[@i].ExpiryDateText"
+                                                   type="text"
+                                                   class="form-control expiry-input"
+                                                   placeholder="dd-MM-yyyy"
+                                                   maxlength="10"
+                                                   autocomplete="off" />
+
+                                            <button type="button"
+                                                    class="btn btn-outline-secondary calendar-btn"
+                                                    title="Choose expiry date from calendar"
+                                                    aria-label="Open expiry date calendar">
+                                                <i class="bi bi-calendar3"></i>
+                                            </button>
+
+                                            <input type="date"
+                                                   class="expiry-picker"
+                                                   tabindex="-1"
+                                                   aria-hidden="true" />
+
+                                        </div>
+
+                                        <small class="text-muted">
+                                            Type or select a date
+                                        </small>
+
+                                        <span class="text-danger small expiry-error"></span>
+                                    </td>
+
+                                    <!-- Remove -->
+                                    <td>
+                                        <button type="button"
+                                                class="btn btn-outline-danger btn-sm remove-item"
+                                                title="Remove item">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="text-muted small mt-2">
+                    <i class="bi bi-info-circle"></i>
+                    Expiry date format: dd-MM-yyyy. You can type the date or choose it
+                    from the calendar. Example: 30-06-2027.
+                    Item unit is loaded from inventory.
+                    Total amounts are calculated on the server before saving.
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Grand Total -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4"
+             style="background:#FFF8F2;">
+
+            <div class="card-body p-4">
+                <div class="row align-items-center">
+
+                    <div class="col-md-7">
+                        <h5 class="fw-bold mb-1" style="color:#783020;">
+                            Purchase Grand Total
+                        </h5>
+
+                        <p class="text-muted mb-0">
+                            Total amount of all purchased items.
+                        </p>
+                    </div>
+
+                    <div class="col-md-5 text-md-end">
+                        <h2 class="fw-bold mb-0" style="color:#A94730;">
+                            ৳ <span id="grandTotal">0.00</span>
+                        </h2>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="d-flex justify-content-end gap-2 flex-wrap">
+
+            <a asp-action="Index"
+               class="btn btn-outline-secondary px-4">
+                Cancel
+            </a>
+
+            <button type="submit"
+                    class="btn text-white px-4"
+                    style="background:#A94730;">
+                <i class="bi bi-check-circle"></i> Save Purchase
+            </button>
+
+        </div>
+
+    </form>
+</div>
+
+<style>
+    .expiry-date-group {
+        position: relative;
+    }
+
+    .expiry-input {
+        min-width: 0;
+    }
+
+    .calendar-btn {
+        color: #783020;
+        border-color: #ced4da;
+        background: #fff;
+    }
+
+        .calendar-btn:hover {
+            color: #fff;
+            background: #A94730;
+            border-color: #A94730;
+        }
+
+    /*
+           The native date input stays visually hidden.
+           JavaScript opens it when the calendar button is clicked.
+        */
+    .expiry-picker {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        overflow: hidden;
+        pointer-events: none;
+        left: 0;
+        bottom: 0;
+    }
+</style>
+
+@section Scripts {
+
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+
+        // Inventory information from database.
+        const inventoryOptions = @Html.Raw(
+                                    System.Text.Json.JsonSerializer.Serialize(
+                                            Model.InventoryItems.Select(x => new
+                                {
+                                    id = x.Value,
+                                                    text = x.Text
+                                })
+                    )
+                    );
+
+        // Get unit from selected inventory item.
+        function getSelectedUnit(select) {
+
+            const selectedText =
+                select.options[select.selectedIndex]?.text || "";
+
+            const match = selectedText.match(/\(([^()]*)\)\s*$/);
+
+            return match ? match[1] : "";
+        }
+
+        // Update unit information.
+        function updateUnit(row) {
+
+            const select = row.querySelector(".inventory-select");
+
+            const unit = getSelectedUnit(select);
+
+            row.querySelector(".unit-display").value = unit;
+
+            row.querySelector(".unit-hidden").value = unit;
+        }
+
+        // Calculate individual item total.
+        function calculateRow(row) {
+
+            const quantity =
+                parseFloat(row.querySelector(".quantity-input").value) || 0;
+
+            const price =
+                parseFloat(row.querySelector(".price-input").value) || 0;
+
+            const total = quantity * price;
+
+            row.querySelector(".line-total").textContent =
+                total.toFixed(2);
+
+            calculateGrandTotal();
+        }
+
+        // Calculate grand total.
+        function calculateGrandTotal() {
+
+            let grandTotal = 0;
+
+            document.querySelectorAll(".purchase-item-row").forEach(row => {
+
+                const quantity =
+                    parseFloat(row.querySelector(".quantity-input").value) || 0;
+
+                const price =
+                    parseFloat(row.querySelector(".price-input").value) || 0;
+
+                grandTotal += quantity * price;
+            });
+
+            document.getElementById("grandTotal").textContent =
+                grandTotal.toFixed(2);
+        }
+
+        // Convert dd-MM-yyyy to yyyy-MM-dd.
+        function convertToPickerDate(value) {
+
+            const match = value.trim().match(
+                /^(\d{2})-(\d{2})-(\d{4})$/
+            );
+
+            if (!match) {
+                return "";
+            }
+
+            const day = Number(match[1]);
+            const month = Number(match[2]);
+            const year = Number(match[3]);
+
+            const date = new Date(year, month - 1, day);
+
+            // Reject impossible dates such as 31-02-2027.
+            if (
+                date.getFullYear() !== year ||
+                date.getMonth() !== month - 1 ||
+                date.getDate() !== day
+            ) {
+                return "";
+            }
+
+            return `${match[3]}-${match[2]}-${match[1]}`;
+        }
+
+        // Convert yyyy-MM-dd to dd-MM-yyyy.
+        function convertToManualDate(value) {
+
+            if (!value) {
+                return "";
+            }
+
+            const parts = value.split("-");
+
+            if (parts.length !== 3) {
+                return "";
+            }
+
+            return `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+
+        // Connect manual date input and calendar picker.
+        function attachExpiryDateEvents(row) {
+
+            const textInput = row.querySelector(".expiry-input");
+            const datePicker = row.querySelector(".expiry-picker");
+            const calendarButton = row.querySelector(".calendar-btn");
+
+            // When user types a valid date, synchronize the calendar.
+            textInput.addEventListener("input", () => {
+
+                const pickerValue =
+                    convertToPickerDate(textInput.value);
+
+                datePicker.value = pickerValue;
+
+                textInput.classList.toggle(
+                    "is-invalid",
+                    textInput.value.trim() !== "" && pickerValue === ""
+                );
+            });
+
+            // When user selects a date from calendar,
+            // update the text input in dd-MM-yyyy format.
+            datePicker.addEventListener("change", () => {
+
+                textInput.value =
+                    convertToManualDate(datePicker.value);
+
+                textInput.classList.remove("is-invalid");
+            });
+
+            // Open the browser's native calendar.
+            calendarButton.addEventListener("click", () => {
+
+                if (typeof datePicker.showPicker === "function") {
+                    datePicker.showPicker();
+                }
+                else {
+                    datePicker.focus();
+                    datePicker.click();
+                }
+            });
+        }
+
+        // Attach events to each row.
+        function attachRowEvents(row) {
+
+            const select = row.querySelector(".inventory-select");
+
+            select.addEventListener("change", () => {
+                updateUnit(row);
+            });
+
+            row.querySelector(".quantity-input")
+                .addEventListener("input", () => {
+                    calculateRow(row);
+                });
+
+            row.querySelector(".price-input")
+                .addEventListener("input", () => {
+                    calculateRow(row);
+                });
+
+            // Calendar and manual typing events.
+            attachExpiryDateEvents(row);
+
+            row.querySelector(".remove-item")
+                .addEventListener("click", () => {
+
+                    const rows =
+                        document.querySelectorAll(".purchase-item-row");
+
+                    if (rows.length <= 1) {
+                        alert("At least one purchase item is required.");
+                        return;
+                    }
+
+                    row.remove();
+
+                    reindexRows();
+
+                    calculateGrandTotal();
+                });
+
+            updateUnit(row);
+
+            calculateRow(row);
+        }
+
+        // Reindex form fields after removing rows.
+        function reindexRows() {
+
+            const rows =
+                document.querySelectorAll(".purchase-item-row");
+
+            rows.forEach((row, index) => {
+
+                row.querySelectorAll("[name]").forEach(input => {
+
+                    input.name = input.name.replace(
+                        /Items\[\d+\]/,
+                        `Items[${index}]`
+                    );
+                });
+            });
+        }
+
+        // Add a new purchase item row.
+        function addPurchaseItem() {
+
+            const tbody =
+                document.getElementById("purchaseItemsBody");
+
+            const index =
+                document.querySelectorAll(".purchase-item-row").length;
+
+            const row = document.createElement("tr");
+
+            row.className = "purchase-item-row";
+
+            row.innerHTML = `
+                        <td>
+                            <select name="Items[${index}].InventoryItemId"
+                                    class="form-select inventory-select"
+                                    required>
+
+                                <option value="">-- Select Item --</option>
+
+                                ${inventoryOptions.map(item =>
+                `<option value="${item.id}">${item.text}</option>`
+            ).join("")}
+
+                            </select>
+                        </td>
+
+                        <td>
+                            <input name="Items[${index}].Quantity"
+                                   type="number"
+                                   class="form-control quantity-input"
+                                   min="0.01"
+                                   max="1000000"
+                                   step="0.01"
+                                   placeholder="0.00"
+                                   required />
+                        </td>
+
+                        <td>
+                            <input type="text"
+                                   class="form-control unit-display"
+                                   placeholder="Unit"
+                                   readonly />
+
+                            <input type="hidden"
+                                   name="Items[${index}].Unit"
+                                   class="unit-hidden" />
+                        </td>
+
+                        <td>
+                            <input name="Items[${index}].UnitPrice"
+                                   type="number"
+                                   class="form-control price-input"
+                                   min="0.01"
+                                   max="10000000"
+                                   step="0.01"
+                                   placeholder="0.00"
+                                   required />
+                        </td>
+
+                        <td>
+                            <span class="fw-bold line-total">0.00</span>
+                            <span class="text-muted small">৳</span>
+                        </td>
+
+                        <td>
+                            <input name="Items[${index}].BatchNumber"
+                                   type="text"
+                                   maxlength="100"
+                                   class="form-control"
+                                   placeholder="Optional" />
+                        </td>
+
+                        <td>
+                            <div class="input-group expiry-date-group">
+
+                                <input name="Items[${index}].ExpiryDateText"
+                                       type="text"
+                                       class="form-control expiry-input"
+                                       placeholder="dd-MM-yyyy"
+                                       maxlength="10"
+                                       autocomplete="off" />
+
+                                <button type="button"
+                                        class="btn btn-outline-secondary calendar-btn"
+                                        title="Choose expiry date from calendar"
+                                        aria-label="Open expiry date calendar">
+                                    <i class="bi bi-calendar3"></i>
+                                </button>
+
+                                <input type="date"
+                                       class="expiry-picker"
+                                       tabindex="-1"
+                                       aria-hidden="true" />
+
+                            </div>
+
+                            <small class="text-muted">Type or select a date</small>
+
+                            <span class="text-danger small expiry-error"></span>
+                        </td>
+
+                        <td>
+                            <button type="button"
+                                    class="btn btn-outline-danger btn-sm remove-item">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    `;
+
+            tbody.appendChild(row);
+
+            attachRowEvents(row);
+        }
+
+        // Add item button.
+        document.getElementById("addItemBtn")
+            .addEventListener("click", addPurchaseItem);
+
+        // Attach events to initial rows.
+        document.querySelectorAll(".purchase-item-row")
+            .forEach(row => attachRowEvents(row));
+
+        // Reindex before submitting.
+        document.getElementById("purchaseForm")
+            .addEventListener("submit", () => {
+
+                reindexRows();
+
+            });
+
+    </script>
+}

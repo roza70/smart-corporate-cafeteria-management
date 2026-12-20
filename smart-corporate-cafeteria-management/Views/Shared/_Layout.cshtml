@@ -18,7 +18,7 @@
     var isProcurementStaff = User.IsInRole("Procurement Staff");
 
     var dashboardController = isAdmin ? "Dashboard"
-        : isKitchenStaff ? "KitchenStaff"
+        : isKitchenStaff ? "KitchenDashboard"
         : isEmployee ? "EmployeeDashboard"
         : isProcurementStaff ? "ProcurementStaff"
         : "Account";
@@ -618,9 +618,9 @@
                 <div class="sidebar-label">KITCHEN MANAGEMENT</div>
 
                 <nav>
-                    <a asp-controller="KitchenStaff"
+                    <a asp-controller="KitchenDashboard"
                        asp-action="Index"
-                       class="sidebar-link @(currentController == "KitchenStaff" ? "active" : "")">
+                       class="sidebar-link @(currentController == "KitchenDashboard" ? "active" : "")">
 
                         <i class="bi bi-speedometer2"></i>
                         Kitchen Dashboard
@@ -752,6 +752,16 @@
                         <i class="bi bi-clipboard2-data"></i>
                         Quick Ingredient Planner
                     </a>
+
+
+                    <!-- FOOD WASTE MANAGEMENT -->
+                    <a asp-controller="FoodWaste"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "FoodWaste" ? "active" : "")">
+
+                        <i class="bi bi-recycle"></i>
+                        Food Waste Management
+                    </a>
                 </nav>
             }
 
@@ -785,18 +795,34 @@
                 <div class="sidebar-label">PROCUREMENT</div>
 
                 <nav>
-                    <span class="sidebar-link disabled">
-                        <i class="bi bi-truck"></i>
-                        Suppliers
-                        <small class="coming-soon">Soon</small>
-                    </span>
+                    <!-- SUPPLIER MANAGEMENT -->
+                    <a asp-controller="Supplier"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Supplier" ? "active" : "")">
 
-                    <span class="sidebar-link disabled">
+                        <i class="bi bi-truck"></i>
+                        Supplier Management
+                    </a>
+
+                    <!-- GROCERY PURCHASE LIST -->
+                    <a asp-controller="GroceryPurchase"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "GroceryPurchase" && currentAction != "Create" ? "active" : "")">
+
                         <i class="bi bi-cart-check"></i>
                         Grocery Purchases
-                        <small class="coming-soon">Soon</small>
-                    </span>
+                    </a>
 
+                    <!-- CREATE NEW PURCHASE -->
+                    <a asp-controller="GroceryPurchase"
+                       asp-action="Create"
+                       class="sidebar-link @(currentController == "GroceryPurchase" && currentAction == "Create" ? "active" : "")">
+
+                        <i class="bi bi-cart-plus"></i>
+                        Create New Purchase
+                    </a>
+
+                    <!-- PURCHASE PAYMENTS: DAY 21 -->
                     <span class="sidebar-link disabled">
                         <i class="bi bi-credit-card"></i>
                         Purchase Payments

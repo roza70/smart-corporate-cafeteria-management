@@ -1,4 +1,5 @@
-﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.KitchenTask>
+﻿
+@model IEnumerable<smart_corporate_cafeteria_management.Models.KitchenTask>
 
 @{
     ViewData["Title"] = "Kitchen Task Management";
@@ -10,6 +11,8 @@
     bool canAssignTasks =
         ViewBag.CanAssignKitchenTasks != null &&
         (bool)ViewBag.CanAssignKitchenTasks;
+
+    bool isAdmin = User.IsInRole("Admin");
 }
 
 <style>
@@ -99,20 +102,143 @@
             color: #A94730;
         }
 
-    .action-form {
-        display: inline-block;
-        margin: 2px;
+    /* ACTION BUTTON LAYOUT */
+
+    .task-actions {
+        min-width: 190px;
+        white-space: nowrap;
     }
+
+    .task-action-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: nowrap;
+    }
+
+    .action-form {
+        display: inline-flex;
+        margin: 0;
+    }
+
+    /* COMMON SOFT BUTTON */
+
+    .btn-soft {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        border: none;
+        border-radius: 8px;
+        padding: 7px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        text-decoration: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    /* EDIT BUTTON */
+
+    .btn-soft-edit {
+        background: #FFF0DC;
+        color: #A76B2C;
+    }
+
+        .btn-soft-edit:hover {
+            background: #F8E2C3;
+            color: #87531F;
+        }
+
+    /* DELETE BUTTON */
+
+    .btn-soft-delete {
+        background: #FCE9E9;
+        color: #B75D5D;
+    }
+
+        .btn-soft-delete:hover {
+            background: #F6DADA;
+            color: #963F3F;
+        }
+
+    /* START BUTTON */
+
+    .btn-soft-start {
+        background: #E8F0FA;
+        color: #6486B5;
+    }
+
+        .btn-soft-start:hover {
+            background: #D9E6F6;
+            color: #496B9B;
+        }
+
+    /* COMPLETE BUTTON */
+
+    .btn-soft-complete {
+        background: #E5F2E8;
+        color: #548263;
+    }
+
+        .btn-soft-complete:hover {
+            background: #D5EADB;
+            color: #386448;
+        }
 
     .no-action {
         color: #8B817A;
         font-size: 12px;
+    }
+
+    .task-finished {
+        color: #548263;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    /* CREATE BUTTON */
+
+    .btn-create-task {
+        background: #E5F2E8;
+        color: #386448;
+        border: none;
+        border-radius: 9px;
+        padding: 9px 16px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: 0.2s ease;
+    }
+
+        .btn-create-task:hover {
+            background: #D5EADB;
+            color: #294D35;
+        }
+
+    /* RESPONSIVE */
+
+    @@media (max-width: 768px) {
+        .task-card {
+            padding: 16px;
+        }
+
+        .task-heading {
+            font-size: 20px;
+        }
+
+        .task-table {
+            min-width: 900px;
+        }
     }
 </style>
 
 <div class="task-page">
 
     <!-- PAGE HEADER -->
+
     <div class="d-flex justify-content-between align-items-center
         flex-wrap gap-3 mb-4">
 
@@ -131,7 +257,7 @@
         {
             <a asp-controller="KitchenTask"
                asp-action="Create"
-               class="btn btn-success">
+               class="btn-create-task">
 
                 <i class="bi bi-plus-circle me-1"></i>
                 Assign New Task
@@ -173,6 +299,7 @@
     }
 
     <!-- TASK TABLE -->
+
     <div class="task-card">
 
         <div class="d-flex justify-content-between
@@ -214,17 +341,20 @@
                             <tr>
 
                                 <!-- TASK ID -->
+
                                 <td>
                                     <strong>#@task.TaskID</strong>
                                 </td>
 
                                 <!-- TASK TITLE -->
+
                                 <td>
                                     <strong>@task.TaskTitle</strong>
 
                                     @if (!string.IsNullOrWhiteSpace(task.Description))
                                     {
                                         <br />
+
                                         <small class="text-muted">
                                             @task.Description
                                         </small>
@@ -232,16 +362,19 @@
                                 </td>
 
                                 <!-- ASSIGNED STAFF -->
+
                                 <td>
                                     @(task.AssignedToStaff?.StaffName ?? "Not Assigned")
                                 </td>
 
                                 <!-- TASK DATE -->
+
                                 <td>
                                     @task.TaskDate.ToString("dd MMM yyyy")
                                 </td>
 
                                 <!-- PRIORITY -->
+
                                 <td>
                                     @if (task.Priority == "High")
                                     {
@@ -267,6 +400,7 @@
                                 </td>
 
                                 <!-- CURRENT STATUS -->
+
                                 <td>
                                     @if (task.Status == "Pending")
                                     {
@@ -296,6 +430,7 @@
                                     @if (task.UpdatedAt.HasValue)
                                     {
                                         <br />
+
                                         <small class="text-muted">
                                             Updated:
                                             @task.UpdatedAt.Value.ToString("dd MMM, hh:mm tt")
@@ -303,10 +438,40 @@
                                     }
                                 </td>
 
-                                <!-- STATUS UPDATE ACTION -->
-                                <td>
+                                <!-- ACTIONS -->
 
-                                    @if (canUpdateStatus)
+                                <td class="task-actions">
+
+                                    @* ADMIN: EDIT AND DELETE *@
+
+                                    @if (isAdmin)
+                                    {
+                                        <div class="task-action-group">
+
+                                            <a asp-controller="KitchenTask"
+                                               asp-action="Edit"
+                                               asp-route-id="@task.TaskID"
+                                               class="btn-soft btn-soft-edit">
+
+                                                <i class="bi bi-pencil-square"></i>
+                                                Edit
+                                            </a>
+
+                                            <a asp-controller="KitchenTask"
+                                               asp-action="Delete"
+                                               asp-route-id="@task.TaskID"
+                                               class="btn-soft btn-soft-delete">
+
+                                                <i class="bi bi-trash"></i>
+                                                Delete
+                                            </a>
+
+                                        </div>
+                                    }
+
+                                    @* KITCHEN STAFF: UPDATE TASK STATUS *@
+
+                                    else if (canUpdateStatus)
                                     {
                                         if (task.Status == "Pending")
                                         {
@@ -326,9 +491,9 @@
                                                        value="In Progress" />
 
                                                 <button type="submit"
-                                                        class="btn btn-sm btn-primary">
+                                                        class="btn-soft btn-soft-start">
 
-                                                    <i class="bi bi-play-fill me-1"></i>
+                                                    <i class="bi bi-play-fill"></i>
                                                     Start Task
                                                 </button>
 
@@ -352,9 +517,9 @@
                                                        value="Completed" />
 
                                                 <button type="submit"
-                                                        class="btn btn-sm btn-success">
+                                                        class="btn-soft btn-soft-complete">
 
-                                                    <i class="bi bi-check-circle me-1"></i>
+                                                    <i class="bi bi-check-circle"></i>
                                                     Complete Task
                                                 </button>
 
@@ -362,12 +527,15 @@
                                         }
                                         else if (task.Status == "Completed")
                                         {
-                                            <span class="text-success small fw-semibold">
+                                            <span class="task-finished">
                                                 <i class="bi bi-check-circle-fill me-1"></i>
                                                 Finished
                                             </span>
                                         }
                                     }
+
+                                    @* OTHER USERS *@
+
                                     else
                                     {
                                         <span class="no-action">
@@ -407,6 +575,7 @@
     </div>
 
     <!-- STATUS WORKFLOW INFORMATION -->
+
     <div class="card border-0 shadow-sm mt-4">
 
         <div class="card-body">

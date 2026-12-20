@@ -1,5 +1,14 @@
 ﻿@{
     ViewData["Title"] = "Procurement Dashboard";
+
+    decimal edibleSurplusGrams = Convert.ToDecimal(
+        ViewBag.YesterdayEdibleSurplusGrams ?? 0m);
+
+    int estimatedPeopleFed = Convert.ToInt32(
+        ViewBag.EstimatedPeopleFed ?? 0);
+
+    decimal servingSizeGrams = Convert.ToDecimal(
+        ViewBag.ServingSizeGrams ?? 500m);
 }
 
 <div class="container-fluid py-4">
@@ -233,6 +242,78 @@
             </div>
         </div>
 
+    </div>
+
+    <!-- Food Donation Awareness Message -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card border-0 shadow-sm rounded-4"
+                 style="background: linear-gradient(120deg, #FFF8F2, #FCE8DF);">
+
+                <div class="card-body p-4 text-center">
+
+                    <div class="mb-3">
+                        <i class="bi bi-heart-fill"
+                           style="font-size: 2.5rem; color: #A94730;"></i>
+                    </div>
+
+                    <h4 class="fw-bold mb-2" style="color:#783020;">
+                        Every Meal Matters!
+                    </h4>
+
+                    <h6 class="fw-semibold mb-3" style="color:#A94730;">
+                        Reduce Food Waste • Share Hope • Feed Lives
+                    </h6>
+
+                    <p class="fw-semibold mb-3">
+                        Don't Waste Good Food — Someone Out There Needs It!
+                    </p>
+
+                    <!-- Yesterday's Food Waste Insight -->
+                    <div class="p-3 rounded-3 mb-3"
+                         style="background-color:#FFFFFF; border-left:4px solid #A94730;">
+
+                        <p class="fw-bold mb-1" style="color:#783020;">
+                            <i class="bi bi-recycle me-2"></i>
+                            Yesterday's Food Waste Insight
+                        </p>
+
+                        <p class="mb-0" style="color:#783020;">
+
+                            Yesterday's safe edible surplus was
+
+                            <strong>
+                                @edibleSurplusGrams.ToString("N0")g
+                            </strong>,
+
+                            which could provide meals for approximately
+
+                            <strong>
+                                @estimatedPeopleFed people
+                            </strong>
+
+                            (@servingSizeGrams.ToString("N0")g per serving).
+
+                        </p>
+
+                    </div>
+
+                    <div class="alert alert-warning rounded-3 mb-0">
+                        <strong>
+                            <i class="bi bi-shield-exclamation me-1"></i>
+                            Food Safety Comes First!
+                        </strong>
+
+                        <p class="small mb-0 mt-2">
+                            Only food that meets proper food safety, storage
+                            and handling requirements is suitable for donation.
+                            Unsafe food must never be donated.
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+        </div>
     </div>
 
 </div>

@@ -1,0 +1,430 @@
+﻿@model smart_corporate_cafeteria_management.Models.PurchasePayment
+
+@{
+    ViewData["Title"] = "Payment Details";
+
+    string status = Model.Status?.ToLowerInvariant() ?? "unknown";
+
+    string statusClass = status switch
+    {
+        "paid" => "paid",
+        "pending" => "pending",
+        "failed" => "failed",
+        "cancelled" => "cancelled",
+        _ => "unknown"
+    };
+
+    string statusText = status switch
+    {
+        "paid" => "Payment Successful",
+        "pending" => "Awaiting Payment",
+        "failed" => "Payment Failed",
+        "cancelled" => "Payment Cancelled",
+        _ => "Unknown Status"
+    };
+}
+
+<style>
+    .payment-details-page {
+        padding: 25px 0 40px;
+        background: #fff8f2;
+        min-height: 85vh;
+    }
+
+    .details-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
+
+        .details-header h2 {
+            color: #783020;
+            font-weight: 800;
+            margin: 0 0 6px;
+        }
+
+    .details-subtitle {
+        color: #89756d;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .details-card {
+        background: white;
+        border-radius: 16px;
+        padding: 28px;
+        box-shadow: 0 5px 20px rgba(120, 48, 32, .07);
+        border: 1px solid #f1ded5;
+        max-width: 1050px;
+    }
+
+    .payment-amount {
+        background: linear-gradient(135deg, #fff1e8, #fff8f4);
+        border: 1px solid #f4ded3;
+        border-radius: 14px;
+        padding: 27px 20px;
+        margin-bottom: 25px;
+        text-align: center;
+    }
+
+        .payment-amount small {
+            color: #80594c;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .payment-amount h2 {
+            color: #a94730;
+            font-weight: 850;
+            font-size: 32px;
+            margin: 0;
+        }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 15px;
+        border-radius: 30px;
+        font-size: 12px;
+        font-weight: 750;
+        margin-top: 15px;
+    }
+
+    .paid {
+        background: #d9f5e5;
+        color: #176b3a;
+    }
+
+    .pending {
+        background: #fff0c2;
+        color: #8a6200;
+    }
+
+    .failed {
+        background: #ffe0df;
+        color: #a12620;
+    }
+
+    .cancelled {
+        background: #e8e8e8;
+        color: #555;
+    }
+
+    .unknown {
+        background: #eee;
+        color: #555;
+    }
+
+    .section-heading {
+        color: #783020;
+        font-size: 16px;
+        font-weight: 800;
+        margin: 25px 0 15px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+    .details-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+    }
+
+    .detail-item {
+        padding: 16px;
+        background: #fffaf7;
+        border: 1px solid #f2e5df;
+        border-radius: 11px;
+        min-width: 0;
+    }
+
+    .detail-label {
+        color: #85675d;
+        font-size: 12px;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .detail-value {
+        color: #3e2922;
+        font-weight: 700;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+
+    .copy-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .copy-btn {
+        flex-shrink: 0;
+        background: #fff1e8;
+        color: #a94730;
+        border: 1px solid #f1d6c9;
+        border-radius: 7px;
+        padding: 5px 9px;
+        font-size: 11px;
+        cursor: pointer;
+    }
+
+        .copy-btn:hover {
+            background: #a94730;
+            color: white;
+        }
+
+    .back-btn {
+        background: #a94730;
+        color: white;
+        padding: 10px 17px;
+        border-radius: 9px;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 13px;
+        transition: .2s;
+    }
+
+        .back-btn:hover {
+            background: #783020;
+            color: white;
+        }
+
+    .information-note {
+        background: #fff8f4;
+        border: 1px solid #f1ded5;
+        border-radius: 10px;
+        padding: 14px 16px;
+        color: #80675d;
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    @@media (max-width: 650px) {
+        .payment-details-page {
+            padding: 15px 0 25px;
+        }
+
+        .details-card {
+            padding: 17px;
+        }
+
+        .details-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .payment-amount h2 {
+            font-size: 26px;
+        }
+
+        .details-header {
+            align-items: flex-start;
+        }
+    }
+</style>
+
+<div class="container-fluid payment-details-page">
+
+    <div class="details-header">
+        <div>
+            <h2>
+                <i class="fas fa-file-invoice-dollar me-2"></i>
+                Payment Details
+            </h2>
+
+            <p class="details-subtitle">
+                Complete information about this grocery purchase payment.
+            </p>
+        </div>
+
+        <a asp-controller="Payment"
+           asp-action="Index"
+           class="back-btn">
+            <i class="fas fa-arrow-left me-2"></i>
+            Back to History
+        </a>
+    </div>
+
+    <div class="details-card">
+
+        <!-- PAYMENT AMOUNT AND STATUS -->
+
+        <div class="payment-amount">
+            <small>Total Payment Amount</small>
+
+            <h2>৳ @Model.Amount.ToString("N2")</h2>
+
+            <span class="status-badge @statusClass">
+                @if (status == "paid")
+                {
+                    <i class="fas fa-check-circle"></i>
+                }
+                else if (status == "pending")
+                {
+                    <i class="fas fa-clock"></i>
+                }
+                else
+                {
+                    <i class="fas fa-info-circle"></i>
+                }
+
+                @statusText
+            </span>
+        </div>
+
+        <!-- PAYMENT INFORMATION -->
+
+        <h5 class="section-heading">
+            <i class="fas fa-wallet"></i>
+            Payment Information
+        </h5>
+
+        <div class="details-grid">
+
+            <div class="detail-item">
+                <span class="detail-label">Payment ID</span>
+                <div class="detail-value">
+                    #@Model.PurchasePaymentId
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Purchase ID</span>
+                <div class="detail-value">
+                    #@Model.PurchaseId
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Merchant Transaction ID</span>
+                <div class="copy-row">
+                    <span class="detail-value">
+                        @Model.MerchantTransactionId
+                    </span>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.MerchantTransactionId))
+                    {
+                        <button type="button"
+                                class="copy-btn"
+                                onclick="copyPaymentText('@Model.MerchantTransactionId')">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Gateway Transaction ID</span>
+                <div class="copy-row">
+                    <span class="detail-value">
+                        @(string.IsNullOrWhiteSpace(Model.GatewayTransactionId)
+                            ? "Not available"
+                            : Model.GatewayTransactionId)
+                    </span>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.GatewayTransactionId))
+                    {
+                        <button type="button"
+                                class="copy-btn"
+                                onclick="copyPaymentText('@Model.GatewayTransactionId')">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Payment Method</span>
+                <div class="detail-value">
+                    @(Model.PaymentMethod ?? "Not available")
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Payment Status</span>
+                <div class="detail-value">
+                    @statusText
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Payment Date</span>
+                <div class="detail-value">
+                    @(Model.PaymentDate?.ToString("dd MMM yyyy, hh:mm tt")
+                        ?? "Not completed")
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Initiated By</span>
+                <div class="detail-value">
+                    @(Model.InitiatedByUser?.UserName ?? "Not available")
+                </div>
+            </div>
+
+            <div class="detail-item">
+                <span class="detail-label">Created At</span>
+                <div class="detail-value">
+                    @Model.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")
+                </div>
+            </div>
+
+        </div>
+
+        <!-- GROCERY PURCHASE INFORMATION -->
+        @if (Model.GroceryPurchase != null)
+        {
+            <h5 class="section-heading">
+                <i class="fas fa-shopping-basket"></i>
+                Grocery Purchase Information
+            </h5>
+
+            <div class="details-grid">
+
+                <div class="detail-item">
+                    <span class="detail-label">Purchase Reference</span>
+                    <div class="detail-value">
+                        #@Model.GroceryPurchase.PurchaseId
+                    </div>
+                </div>
+
+                <div class="detail-item">
+                    <span class="detail-label">Purchase Total</span>
+                    <div class="detail-value">
+                        ৳ @Model.GroceryPurchase.TotalAmount.ToString("N2")
+                    </div>
+                </div>
+
+            </div>
+        }
+
+        <hr class="my-4" />
+
+        <div class="information-note">
+            <i class="fas fa-shield-alt me-2"></i>
+            This page displays the recorded payment information.
+            Payment status is updated only after successful server-side
+            verification with SSLCommerz.
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function copyPaymentText(value) {
+        navigator.clipboard.writeText(value)
+            .then(function() {
+                alert("Transaction ID copied successfully.");
+            })
+            .catch(function() {
+                alert("Unable to copy transaction ID.");
+            });
+    }
+</script>

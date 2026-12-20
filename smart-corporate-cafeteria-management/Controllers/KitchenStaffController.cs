@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -12,6 +11,8 @@ namespace smart_corporate_cafeteria_management.Controllers
     {
         private readonly CafeteriaDbContext _context;
 
+        private const decimal ServingSizeGrams = 500m;
+
         public KitchenStaffController(CafeteriaDbContext context)
         {
             _context = context;
@@ -23,7 +24,10 @@ namespace smart_corporate_cafeteria_management.Controllers
             var today = DateTime.Today;
             var tomorrow = today.AddDays(1);
 
-            // Today's Published Menu
+            // -----------------------------------------
+            // TODAY'S PUBLISHED MENU
+            // -----------------------------------------
+
             var todayMenu = await _context.DailyMenus
                 .AsNoTracking()
                 .Include(m => m.DailyMenuItems)
@@ -38,12 +42,18 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .Select(mi => mi.FoodItem!.FoodName)
                 .ToList() ?? new List<string>();
 
-            // Total Recipes
+            // -----------------------------------------
+            // TOTAL RECIPES
+            // -----------------------------------------
+
             var totalRecipes = await _context.Recipes
                 .AsNoTracking()
                 .CountAsync();
 
-            // Today's Approved Meal Collections
+            // -----------------------------------------
+            // TODAY'S APPROVED MEAL COLLECTIONS
+            // -----------------------------------------
+
             var todayCollections = await _context.MealCollections
                 .AsNoTracking()
                 .CountAsync(mc =>
@@ -51,7 +61,10 @@ namespace smart_corporate_cafeteria_management.Controllers
                     mc.CollectionDate < tomorrow &&
                     mc.Status == "Approved");
 
-            // Today's Meal Demand Plan
+            // -----------------------------------------
+            // TODAY'S MEAL DEMAND PLAN
+            // -----------------------------------------
+
             var todayDemand = await _context.DailyMealDemands
                 .AsNoTracking()
                 .FirstOrDefaultAsync(d => d.DemandDate == today);
@@ -64,7 +77,10 @@ namespace smart_corporate_cafeteria_management.Controllers
             int extraMeals = Math.Max(
                 todayCollections - expectedMeals, 0);
 
-            // Existing Dashboard Data
+            // -----------------------------------------
+            // EXISTING DASHBOARD DATA
+            // -----------------------------------------
+
             ViewBag.TodayMenu = todayMenu;
             ViewBag.TodayMenuItems = todayMenuItems;
             ViewBag.TodayMenuItemsCount = todayMenuItems.Count;
@@ -163,10 +179,63 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             ViewBag.TodayKitchenTasks = todayKitchenTasks;
 
+            // -----------------------------------------
+            // YESTERDAY'S FOOD WASTE REPORT
+            // -----------------------------------------
+
+            var yesterday = today.AddDays(-1);
+
+            var yesterdayWaste = await _context.FoodWastes
+                .AsNoTracking()
+                .Where(f =>
+                    f.WasteDate >= yesterday &&
+                    f.WasteDate < today)
+                .ToListAsync();
+
+            // Total prepared food
+            var totalPrepared = yesterdayWaste.Sum(
+                f => f.PreparedQuantityGrams);
+
+            // Total served food
+            var totalServed = yesterdayWaste.Sum(
+                f => f.ServedQuantityGrams);
+
+            // Edible surplus food
+            var edibleSurplus = yesterdayWaste.Sum(
+                f => f.EdibleSurplusGrams);
+
+            // Unsafe food waste
+            var unsafeWaste = yesterdayWaste.Sum(
+                f => f.UnsafeWasteGrams);
+
+            // Total food waste
+            var totalWaste = edibleSurplus + unsafeWaste;
+
+            // Only edible surplus is considered for donation
+            // Unsafe food is never included in this calculation
+            var estimatedPeopleFed = (int)Math.Floor(
+                edibleSurplus / ServingSizeGrams);
+
+            // Send Food Waste Report data to View
+            ViewBag.WasteDate = yesterday;
+
+            ViewBag.YesterdayPreparedGrams = totalPrepared;
+            ViewBag.YesterdayServedGrams = totalServed;
+
+            ViewBag.YesterdayEdibleSurplusGrams = edibleSurplus;
+            ViewBag.YesterdayUnsafeWasteGrams = unsafeWaste;
+            ViewBag.YesterdayTotalWasteGrams = totalWaste;
+
+            ViewBag.EstimatedPeopleFed = estimatedPeopleFed;
+            ViewBag.ServingSizeGrams = ServingSizeGrams;
+
             return View();
         }
 
-        // Published Daily Menus
+        // -----------------------------------------
+        // PUBLISHED DAILY MENUS
+        // -----------------------------------------
+
         [Authorize(Roles = "Admin,Kitchen Staff")]
         public async Task<IActionResult> PublishedMenus()
         {

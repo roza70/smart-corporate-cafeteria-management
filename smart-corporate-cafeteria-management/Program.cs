@@ -1,20 +1,68 @@
 
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
 using smart_corporate_cafeteria_management.Data;
 using smart_corporate_cafeteria_management.Models;
+using smart_corporate_cafeteria_management.Configuration;
+using smart_corporate_cafeteria_management.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// MVC Services
+
+// ==========================================
+// SSLCOMMERZ CONFIGURATION DIAGNOSTIC
+// ==========================================
+
+var sslConfig = builder.Configuration.GetSection("SslCommerz");
+
+var storeId = sslConfig["StoreId"];
+var storePassword = sslConfig["StorePassword"];
+
+Console.WriteLine("===== PASSWORD FORMAT CHECK =====");
+Console.WriteLine($"Password Loaded: {!string.IsNullOrEmpty(storePassword)}");
+Console.WriteLine($"Password Length: {storePassword?.Length ?? 0}");
+Console.WriteLine($"Contains Leading/Trailing Spaces: {storePassword != storePassword?.Trim()}");
+Console.WriteLine("=================================");
+
+Console.WriteLine("===== CREDENTIAL FORMAT CHECK =====");
+Console.WriteLine($"Store ID Length: {storeId?.Length ?? 0}");
+Console.WriteLine($"Store ID Has Outer Spaces: {storeId != storeId?.Trim()}");
+Console.WriteLine($"Password Length: {storePassword?.Length ?? 0}");
+Console.WriteLine($"Password Has Outer Spaces: {storePassword != storePassword?.Trim()}");
+Console.WriteLine("===================================");
+
+Console.WriteLine("===== SSLCOMMERZ CONFIG TEST =====");
+Console.WriteLine("Store ID Loaded: " +
+    !string.IsNullOrWhiteSpace(sslConfig["StoreId"]));
+Console.WriteLine("Store Password Loaded: " +
+    !string.IsNullOrWhiteSpace(sslConfig["StorePassword"]));
+Console.WriteLine("Gateway URL: " + sslConfig["BaseUrl"]);
+Console.WriteLine("=================================");
+
+
+// ==========================================
+// MVC SERVICES
+// ==========================================
+
 builder.Services.AddControllersWithViews();
 
-// Database Connection
+
+// ==========================================
+// DATABASE CONNECTION
+// ==========================================
+
 builder.Services.AddDbContext<CafeteriaDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// ASP.NET Core Identity Configuration
+
+// ==========================================
+// ASP.NET CORE IDENTITY CONFIGURATION
+// ==========================================
+
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
@@ -33,22 +81,56 @@ builder.Services
     .AddEntityFrameworkStores<CafeteriaDbContext>()
     .AddDefaultTokenProviders();
 
-// Login and Access Denied Paths
+
+// ==========================================
+// LOGIN AND ACCESS DENIED PATHS
+// ==========================================
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
+
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = true;
 });
 
+
+// ==========================================
+// SSLCOMMERZ CONFIGURATION
+// ==========================================
+
+builder.Services.Configure<SslCommerzSettings>(
+    builder.Configuration.GetSection("SslCommerz"));
+
+
+// ==========================================
+// SSLCOMMERZ PAYMENT SERVICE
+// ==========================================
+
+builder.Services.AddHttpClient<SslCommerzService>();
+
+
+// ==========================================
+// BUILD APPLICATION
+// ==========================================
+
 var app = builder.Build();
 
-// Seed Roles and Admin
+
+// ==========================================
+// SEED ROLES AND ADMIN
+// ==========================================
+
 await IdentityRoleSeeder.SeedRolesAsync(app.Services);
+
 await IdentityAdminSeeder.SeedAdminAsync(app.Services);
 
-// HTTP Request Pipeline
+
+// ==========================================
+// HTTP REQUEST PIPELINE
+// ==========================================
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -59,11 +141,28 @@ app.UseHttpsRedirection();
 
 app.UseRouting();
 
+
+// ==========================================
+// STATIC FILES
+// ==========================================
+
+app.MapStaticAssets();
+
+
+// ==========================================
+// AUTHENTICATION
+// ==========================================
+
 app.UseAuthentication();
 
-// Global First Login Password Protection
-app.Use(async (context, next) =>
+
+// ==========================================
+// GLOBAL FIRST LOGIN PASSWORD PROTECTION
+// ==========================================
+
+app.Use(async (HttpContext context, RequestDelegate next) =>
 {
+    // Check whether the user is authenticated
     if (context.User.Identity?.IsAuthenticated == true)
     {
         var path = context.Request.Path;
@@ -83,6 +182,7 @@ app.Use(async (context, next) =>
             System.IO.Path.HasExtension(
                 path.Value ?? string.Empty);
 
+        // Check other application requests
         if (!isAllowedPath && !isStaticAsset)
         {
             var userManager = context.RequestServices
@@ -91,6 +191,7 @@ app.Use(async (context, next) =>
             var user = await userManager.GetUserAsync(
                 context.User);
 
+            // Force temporary-password users to change password
             if (user != null && user.MustChangePassword)
             {
                 context.Response.Redirect(
@@ -101,16 +202,29 @@ app.Use(async (context, next) =>
         }
     }
 
-    await next();
+    // Continue to the next middleware
+    await next(context);
 });
+
+
+// ==========================================
+// AUTHORIZATION
+// ==========================================
 
 app.UseAuthorization();
 
-app.MapStaticAssets();
 
-// Default Page: Public Landing Page
+// ==========================================
+// DEFAULT ROUTE
+// ==========================================
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+
+
+// ==========================================
+// RUN APPLICATION
+// ==========================================
 
 app.Run();

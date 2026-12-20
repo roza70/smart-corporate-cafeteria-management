@@ -1,0 +1,261 @@
+﻿@{
+    ViewData["Title"] = "Kitchen Staff Dashboard";
+
+    DateTime wasteDate = ViewBag.WasteDate is DateTime date
+        ? date
+        : DateTime.Today.AddDays(-1);
+
+    decimal totalWasteGrams = ViewBag.YesterdayTotalWasteGrams == null
+        ? 0m : Convert.ToDecimal(ViewBag.YesterdayTotalWasteGrams);
+
+    decimal edibleSurplusGrams = ViewBag.YesterdayEdibleSurplusGrams == null
+        ? 0m : Convert.ToDecimal(ViewBag.YesterdayEdibleSurplusGrams);
+
+    decimal unsafeWasteGrams = ViewBag.YesterdayUnsafeWasteGrams == null
+        ? 0m : Convert.ToDecimal(ViewBag.YesterdayUnsafeWasteGrams);
+
+    decimal servingSizeGrams = ViewBag.ServingSizeGrams == null
+        ? 500m : Convert.ToDecimal(ViewBag.ServingSizeGrams);
+
+    int estimatedPeopleFed = ViewBag.EstimatedPeopleFed == null
+        ? 0 : Convert.ToInt32(ViewBag.EstimatedPeopleFed);
+}
+
+<div class="container-fluid py-4">
+
+    <!-- Welcome Heading -->
+    <div class="mb-4">
+        <h2 class="fw-bold" style="color: #783020;">
+            <i class="bi bi-fire me-2"></i>
+            Kitchen Staff Dashboard
+        </h2>
+        <p class="text-muted mb-0">
+            Welcome to your Kitchen Management Dashboard.
+            Let's prepare meals responsibly and reduce food waste.
+        </p>
+    </div>
+
+    <!-- Yesterday's Food Waste Summary -->
+    <div class="mb-4">
+        <h4 class="fw-bold mb-1" style="color: #783020;">
+            <i class="bi bi-recycle me-2"></i>
+            Food Waste Awareness
+        </h4>
+
+        <p class="text-muted">
+            Yesterday's food waste report:
+            <strong>@wasteDate.ToString("dd MMM yyyy")</strong>
+        </p>
+
+        <div class="row g-3">
+
+            <!-- Total Waste -->
+            <div class="col-md-6 col-xl-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-2">Total Food Waste</p>
+                        <h3 class="fw-bold mb-0" style="color: #A94730;">
+                            @((totalWasteGrams / 1000m).ToString("N2")) kg
+                        </h3>
+                        <small class="text-muted">
+                            Edible surplus + Unsafe waste
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edible Surplus -->
+            <div class="col-md-6 col-xl-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-2">Edible Surplus</p>
+                        <h3 class="fw-bold mb-0 text-success">
+                            @((edibleSurplusGrams / 1000m).ToString("N2")) kg
+                        </h3>
+                        <small class="text-muted">
+                            Potentially suitable for donation after safety checks
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unsafe Waste -->
+            <div class="col-md-6 col-xl-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-2">Unsafe Waste</p>
+                        <h3 class="fw-bold mb-0 text-danger">
+                            @((unsafeWasteGrams / 1000m).ToString("N2")) kg
+                        </h3>
+                        <small class="text-muted">
+                            Not suitable for donation
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Estimated People Fed -->
+            <div class="col-md-6 col-xl-3">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-2">Estimated People Fed</p>
+                        <h3 class="fw-bold mb-0" style="color: #A94730;">
+                            @estimatedPeopleFed
+                        </h3>
+                        <small class="text-muted">
+                            Based on edible surplus only
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Donation Awareness -->
+    <div class="p-4 rounded-4 shadow-sm border"
+         style="background-color: #FFFFFF;">
+
+        <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="fs-1" style="color: #A94730;">
+                <i class="bi bi-heart-fill"></i>
+            </div>
+
+            <div>
+                <h4 class="fw-bold mb-0"
+                    style="font-family: Georgia, serif; color: #783020;">
+                    Every Meal Matters!
+                </h4>
+                <span class="small text-muted">
+                    Reduce Food Waste • Share Hope • Feed Lives
+                </span>
+            </div>
+        </div>
+
+        <h5 class="fw-bold mb-3"
+            style="font-family: Georgia, serif; color: #A94730;">
+            Don't Waste Good Food — Someone Out There Needs It!
+        </h5>
+
+        <!-- Yesterday's Food Waste Insight -->
+        <div class="p-3 rounded-3 mb-3"
+             style="background-color: #FFF8F2; border-left: 4px solid #A94730;">
+
+            <h6 class="fw-bold mb-2" style="color: #783020;">
+                <i class="bi bi-lightbulb me-2"></i>
+                Yesterday's Food Waste Insight
+            </h6>
+
+            <p class="mb-0 text-dark" style="line-height: 1.8;">
+                Yesterday's safe edible surplus was
+                <strong>@edibleSurplusGrams.ToString("N0")g</strong>,
+                which could provide meals for approximately
+                <strong>
+                    @estimatedPeopleFed
+                    @(estimatedPeopleFed == 1 ? "person" : "people")
+                </strong>
+                (@servingSizeGrams.ToString("N0")g per serving).
+            </p>
+
+        </div>
+
+        <!-- Yesterday's Waste Message and Calculation -->
+        <div class="p-3 rounded-3 mb-3"
+             style="background-color: #FFF8F2; border-left: 4px solid #A94730;">
+
+            <h6 class="fw-bold mb-3" style="color: #783020;">
+                <i class="bi bi-recycle me-2"></i>
+                Yesterday's Food Waste Report
+            </h6>
+
+            @if (edibleSurplusGrams > 0)
+            {
+                <p class="text-dark mb-3" style="line-height: 1.8;">
+                    Yesterday, <strong>@edibleSurplusGrams.ToString("N0") grams</strong>
+                    of edible surplus food was recorded.
+                    This amount could provide approximately
+                    <strong>@estimatedPeopleFed @(estimatedPeopleFed == 1 ? "person" : "people")</strong>
+                    with a meal, assuming a serving size of
+                    <strong>@servingSizeGrams.ToString("N0") grams</strong>
+                    per person.
+                </p>
+
+                <div class="bg-white border rounded-3 p-3 mb-3">
+
+                    <h6 class="fw-bold mb-3" style="color: #783020;">
+                        <i class="bi bi-calculator me-2"></i>
+                        People Fed Calculation
+                    </h6>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Edible Surplus Food</span>
+                        <strong>
+                            @edibleSurplusGrams.ToString("N0") grams
+                        </strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Serving Size per Person</span>
+                        <strong>
+                            @servingSizeGrams.ToString("N0") grams
+                        </strong>
+                    </div>
+
+                    <hr />
+
+                    <p class="text-center fw-semibold mb-3">
+                        @edibleSurplusGrams.ToString("N0")
+                        ÷
+                        @servingSizeGrams.ToString("N0")
+                        =
+                        @((edibleSurplusGrams / servingSizeGrams).ToString("N2"))
+                    </p>
+
+                    <div class="rounded-3 p-3 text-center"
+                         style="background-color: #FFF8F2;">
+                        <h3 class="fw-bold mb-1" style="color: #A94730;">
+                            @estimatedPeopleFed
+                            @(estimatedPeopleFed == 1 ? "Person" : "People")
+                        </h3>
+
+                        <span class="text-muted small">
+                            Estimated meals that could be provided
+                        </span>
+                    </div>
+                </div>
+
+                <p class="fw-bold mb-0" style="color: #A94730;">
+                    Every gram of safe surplus food can make a difference!
+                </p>
+            }
+            else
+            {
+                <p class="mb-0 text-dark" style="line-height: 1.8;">
+                    No edible surplus food was recorded yesterday.
+                    Let's continue working together to reduce food waste
+                    and make every meal count!
+                </p>
+            }
+        </div>
+
+        <!-- Food Safety Warning -->
+        <div class="p-3 rounded-3"
+             style="background-color: #FFF8F2; border-left: 4px solid #A94730;">
+
+            <p class="fw-bold mb-1"
+               style="font-family: Georgia, serif; color: #783020;">
+                <i class="bi bi-shield-check me-2"></i>
+                Food Safety Comes First!
+            </p>
+
+            <small class="text-muted">
+                Only food that meets proper food safety, storage and handling
+                requirements is suitable for donation. Unsafe food must never
+                be donated. The people-fed figure is an estimate, not a record
+                of actual donations.
+            </small>
+        </div>
+
+    </div>
+
+</div>

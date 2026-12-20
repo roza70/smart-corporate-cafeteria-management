@@ -19,14 +19,13 @@ namespace smart_corporate_cafeteria_management.Controllers
             _context = context;
         }
 
-        // Display tasks according to login role and staff designation
+        // GET: KitchenTask/Index
         public async Task<IActionResult> Index()
         {
             ViewBag.CanUpdateTaskStatus = false;
             ViewBag.CanAssignKitchenTasks = false;
 
-            // Admin can view all tasks and assign tasks
-            // Admin cannot update task status
+            // Admin can view all tasks and assign tasks.
             if (User.IsInRole("Admin"))
             {
                 ViewBag.CanAssignKitchenTasks = true;
@@ -45,13 +44,10 @@ namespace smart_corporate_cafeteria_management.Controllers
             if (staffId == null)
                 return Forbid();
 
-            // Check Cafeteria Manager designation
             bool isManager = await IsStaffManagerAsync(staffId.Value);
 
-            // Cafeteria Manager can assign tasks
             ViewBag.CanAssignKitchenTasks = isManager;
 
-            // Only Chef, Cook and Kitchen Assistant can update status
             bool canUpdateStatus =
                 !isManager &&
                 await IsTaskExecutionStaffAsync(staffId.Value);
@@ -62,8 +58,7 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .AsNoTracking()
                 .Include(t => t.AssignedToStaff);
 
-            // Manager can view all tasks
-            // Other kitchen staff can view their own tasks only
+            // Non-manager kitchen staff can see only their own tasks.
             if (!isManager)
             {
                 query = query.Where(t =>
@@ -80,7 +75,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         // GET: KitchenTask/Create
         public async Task<IActionResult> Create()
         {
-            var isAdmin = User.IsInRole("Admin");
+            bool isAdmin = User.IsInRole("Admin");
 
             if (!isAdmin)
             {
@@ -100,7 +95,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(KitchenTask task)
         {
-            var isAdmin = User.IsInRole("Admin");
+            bool isAdmin = User.IsInRole("Admin");
 
             if (!isAdmin)
             {
@@ -110,7 +105,7 @@ namespace smart_corporate_cafeteria_management.Controllers
                     return Forbid();
             }
 
-            // Validate the assigned staff member
+            // Validate that selected staff member is active.
             var assignedStaff = await _context.CafeteriaStaff
                 .AsNoTracking()
                 .FirstOrDefaultAsync(s =>
@@ -123,8 +118,9 @@ namespace smart_corporate_cafeteria_management.Controllers
                     "AssignedToStaffID",
                     "Please select an active staff member.");
             }
-            else
+            else if (!isAdmin)
             {
+                // Kitchen Manager can assign only kitchen execution staff.
                 var assignedRoles =
                     await _context.StaffRoleAssignments
                         .Join(
@@ -141,24 +137,11 @@ namespace smart_corporate_cafeteria_management.Controllers
                         .Select(x => x.RoleName)
                         .ToListAsync();
 
-                bool validDesignation;
-
-                if (isAdmin)
-                {
-                    // Admin can assign tasks to Cafeteria Managers
-                    validDesignation =
-                        assignedRoles.Contains("Cafeteria Manager");
-                }
-                else
-                {
-                    // Cafeteria Manager can assign tasks to
-                    // Chef, Cook and Kitchen Assistant
-                    validDesignation =
-                        assignedRoles.Any(role =>
-                            role == "Chef" ||
-                            role == "Cook" ||
-                            role == "Kitchen Assistant");
-                }
+                bool validDesignation =
+                    assignedRoles.Any(role =>
+                        role == "Chef" ||
+                        role == "Cook" ||
+                        role == "Kitchen Assistant");
 
                 if (!validDesignation)
                 {
@@ -195,6 +178,122 @@ namespace smart_corporate_cafeteria_management.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // GET: KitchenTask/Edit/5
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            // Only Admin can edit tasks.
+            if (!User.IsInRole("Admin"))
+                return Forbid();
+
+            var task = await _context.KitchenTasks
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.TaskID == id);
+
+            if (task == null)
+                return NotFound();
+
+            await LoadAssignableStaffAsync(isAdmin: true);
+
+            return View(task);
+        }
+
+        // POST: KitchenTask/Edit/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(
+            int id,
+            [Bind("TaskTitle,Description,TaskDate,AssignedToStaffID,Priority")]
+            KitchenTask model)
+        {
+            // Only Admin can edit tasks.
+            if (!User.IsInRole("Admin"))
+                return Forbid();
+
+            var task = await _context.KitchenTasks
+                .FirstOrDefaultAsync(t => t.TaskID == id);
+
+            if (task == null)
+                return NotFound();
+
+            // Admin can select any active cafeteria staff member.
+            bool validActiveStaff = await _context.CafeteriaStaff
+                .AnyAsync(s =>
+                    s.StaffID == model.AssignedToStaffID &&
+                    s.Status);
+
+            if (!validActiveStaff)
+            {
+                ModelState.AddModelError(
+                    "AssignedToStaffID",
+                    "Please select an active staff member.");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                await LoadAssignableStaffAsync(isAdmin: true);
+                return View(model);
+            }
+
+            // Update only editable fields.
+            // Existing task status and creator information are preserved.
+            task.TaskTitle = model.TaskTitle;
+            task.Description = model.Description;
+            task.TaskDate = model.TaskDate;
+            task.AssignedToStaffID = model.AssignedToStaffID;
+            task.Priority = model.Priority;
+            task.UpdatedAt = DateTime.Now;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Kitchen task updated successfully.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // GET: KitchenTask/Delete/5
+        [HttpGet]
+        public async Task<IActionResult> Delete(int id)
+        {
+            if (!User.IsInRole("Admin"))
+                return Forbid();
+
+            var task = await _context.KitchenTasks
+                .AsNoTracking()
+                .Include(t => t.AssignedToStaff)
+                .FirstOrDefaultAsync(t => t.TaskID == id);
+
+            if (task == null)
+                return NotFound();
+
+            return View(task);
+        }
+
+        // POST: KitchenTask/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            if (!User.IsInRole("Admin"))
+                return Forbid();
+
+            var task = await _context.KitchenTasks
+                .FirstOrDefaultAsync(t => t.TaskID == id);
+
+            if (task == null)
+                return NotFound();
+
+            _context.KitchenTasks.Remove(task);
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] =
+                "Kitchen task deleted successfully.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
         // POST: KitchenTask/UpdateStatus
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -202,53 +301,47 @@ namespace smart_corporate_cafeteria_management.Controllers
             int id,
             string status)
         {
-            // Find the task
             var task = await _context.KitchenTasks
                 .FirstOrDefaultAsync(t => t.TaskID == id);
 
             if (task == null)
                 return NotFound();
 
-            // Admin is not allowed to update task status
+            // Admin cannot update task status.
             if (User.IsInRole("Admin"))
                 return Forbid();
 
-            // Only Kitchen Staff can update task status
             if (!User.IsInRole("Kitchen Staff"))
                 return Forbid();
 
-            // Get current active staff profile
             int? staffId = await GetCurrentActiveStaffIdAsync();
 
             if (staffId == null)
                 return Forbid();
 
-            // Cafeteria Manager cannot update task status
             bool isManager =
                 await IsStaffManagerAsync(staffId.Value);
 
             if (isManager)
                 return Forbid();
 
-            // Only Chef, Cook and Kitchen Assistant can update status
             bool isEligibleStaff =
                 await IsTaskExecutionStaffAsync(staffId.Value);
 
             if (!isEligibleStaff)
                 return Forbid();
 
-            // Staff can update only their own assigned task
+            // Staff can update only their own assigned task.
             if (task.AssignedToStaffID != staffId.Value)
                 return Forbid();
 
-            // Only these status values are accepted
             if (status != "In Progress" &&
                 status != "Completed")
             {
                 return BadRequest("Invalid task status.");
             }
 
-            // Enforce the preparation workflow
+            // Enforce Pending -> In Progress -> Completed.
             bool validTransition =
                 (task.Status == "Pending" &&
                  status == "In Progress")
@@ -264,7 +357,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            // Update task status
             task.Status = status;
             task.UpdatedAt = DateTime.Now;
 
@@ -276,7 +368,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // Get current user's active staff ID
+        // Get current user's active staff ID.
         private async Task<int?> GetCurrentActiveStaffIdAsync()
         {
             var userId = User.FindFirstValue(
@@ -305,7 +397,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             return staffId;
         }
 
-        // Check Cafeteria Manager designation
+        // Check Cafeteria Manager designation.
         private async Task<bool> IsStaffManagerAsync(int staffId)
         {
             return await _context.StaffRoleAssignments
@@ -323,7 +415,7 @@ namespace smart_corporate_cafeteria_management.Controllers
                     x.RoleName == "Cafeteria Manager");
         }
 
-        // Check whether staff designation allows task status updates
+        // Check whether staff designation allows task status updates.
         private async Task<bool> IsTaskExecutionStaffAsync(int staffId)
         {
             string[] allowedDesignations =
@@ -348,7 +440,7 @@ namespace smart_corporate_cafeteria_management.Controllers
                     allowedDesignations.Contains(x.RoleName));
         }
 
-        // Check whether current user is a Cafeteria Manager
+        // Check whether current user is a Cafeteria Manager.
         private async Task<bool> IsCurrentUserManagerAsync()
         {
             int? staffId = await GetCurrentActiveStaffIdAsync();
@@ -359,7 +451,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             return await IsStaffManagerAsync(staffId.Value);
         }
 
-        // Find a designation RoleID
+        // Find a designation RoleID.
         private async Task<int?> GetRoleIdAsync(
             params string[] roleNames)
         {
@@ -369,39 +461,113 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .FirstOrDefaultAsync();
         }
 
-        // Load eligible staff members into dropdown
+        // Load staff members into the Assign To dropdown.
         private async Task LoadAssignableStaffAsync(bool isAdmin)
         {
-            var allowedRoles = isAdmin
-                ? new[] { "Cafeteria Manager" }
-                : new[] { "Chef", "Cook", "Kitchen Assistant" };
+            var staffOptions = new List<SelectListItem>();
 
-            var staffList = await (
-                from staff in _context.CafeteriaStaff
-                join assignment in _context.StaffRoleAssignments
-                    on staff.StaffID equals assignment.StaffID
-                join role in _context.StaffRoles
-                    on assignment.RoleID equals role.RoleID
-                where staff.Status &&
-                      allowedRoles.Contains(role.RoleName)
-                select new
+            if (isAdmin)
+            {
+                // STEP 1: Get every active cafeteria staff member.
+                // No designation restriction for Admin.
+                var activeStaff = await _context.CafeteriaStaff
+                    .AsNoTracking()
+                    .Where(s => s.Status)
+                    .OrderBy(s => s.StaffName)
+                    .ToListAsync();
+
+                var staffIds = activeStaff
+                    .Select(s => s.StaffID)
+                    .ToList();
+
+                // STEP 2: Get the designations of those staff members.
+                var roleRows = await (
+                    from assignment in _context.StaffRoleAssignments
+                    join role in _context.StaffRoles
+                        on assignment.RoleID equals role.RoleID
+                    where staffIds.Contains(assignment.StaffID)
+                    select new
+                    {
+                        assignment.StaffID,
+                        role.RoleName
+                    })
+                    .ToListAsync();
+
+                // STEP 3: Group designations by StaffID.
+                // This prevents duplicate staff entries.
+                var roleLookup = roleRows
+                    .GroupBy(x => x.StaffID)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => string.Join(
+                            ", ",
+                            g.Select(x => x.RoleName).Distinct())
+                    );
+
+                // STEP 4: Create one dropdown item per staff member.
+                staffOptions = activeStaff
+                    .Select(s =>
+                    {
+                        string designation =
+                            roleLookup.TryGetValue(
+                                s.StaffID,
+                                out var roles)
+                            ? roles
+                            : "Designation Not Assigned";
+
+                        return new SelectListItem
+                        {
+                            Value = s.StaffID.ToString(),
+                            Text = $"{s.StaffName} ({designation})"
+                        };
+                    })
+                    .ToList();
+            }
+            else
+            {
+                // Kitchen Manager can assign only kitchen execution staff.
+                string[] allowedRoles =
                 {
-                    staff.StaffID,
-                    staff.StaffName,
-                    role.RoleName
-                })
-                .Distinct()
-                .OrderBy(s => s.StaffName)
-                .ToListAsync();
+                    "Chef",
+                    "Cook",
+                    "Kitchen Assistant"
+                };
+
+                var kitchenStaff = await (
+                    from staff in _context.CafeteriaStaff
+                    join assignment in _context.StaffRoleAssignments
+                        on staff.StaffID equals assignment.StaffID
+                    join role in _context.StaffRoles
+                        on assignment.RoleID equals role.RoleID
+                    where staff.Status &&
+                          allowedRoles.Contains(role.RoleName)
+                    select new
+                    {
+                        staff.StaffID,
+                        staff.StaffName,
+                        role.RoleName
+                    })
+                    .Distinct()
+                    .ToListAsync();
+
+                // Group multiple roles under one staff member.
+                staffOptions = kitchenStaff
+                    .GroupBy(s => s.StaffID)
+                    .Select(g => new SelectListItem
+                    {
+                        Value = g.Key.ToString(),
+                        Text = $"{g.First().StaffName} " +
+                               $"({string.Join(", ",
+                                   g.Select(x => x.RoleName).Distinct())})"
+                    })
+                    .OrderBy(s => s.Text)
+                    .ToList();
+            }
 
             ViewBag.AssignableStaff = new SelectList(
-                staffList.Select(s => new
-                {
-                    s.StaffID,
-                    DisplayName = s.StaffName + " (" + s.RoleName + ")"
-                }),
-                "StaffID",
-                "DisplayName"
+                staffOptions,
+                "Value",
+                "Text"
             );
         }
     }

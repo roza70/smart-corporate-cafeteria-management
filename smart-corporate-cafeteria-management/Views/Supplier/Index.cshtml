@@ -1,0 +1,363 @@
+﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.Supplier>
+
+@{
+    ViewData["Title"] = "Supplier Management";
+}
+
+<div class="container-fluid py-4">
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bold" style="color: #783020;">
+                <i class="bi bi-truck me-2"></i>Supplier Management
+            </h2>
+
+            <p class="text-muted mb-0">
+                Manage grocery and ingredient suppliers.
+            </p>
+        </div>
+
+        <a asp-action="Create"
+           class="btn text-white px-4"
+           style="background-color: #A94730;">
+
+            <i class="bi bi-plus-circle me-2"></i>Add Supplier
+        </a>
+    </div>
+
+    <!-- Success Message -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show"
+             role="alert">
+
+            <i class="bi bi-check-circle-fill me-2"></i>
+            @TempData["SuccessMessage"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert">
+            </button>
+        </div>
+    }
+
+    <!-- Supplier Summary -->
+    <div class="row mb-4">
+
+        <div class="col-md-4 mb-3">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Total Suppliers</p>
+
+                    <h3 class="fw-bold mb-0" style="color: #A94730;">
+                        @Model.Count()
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Active Suppliers</p>
+
+                    <h3 class="fw-bold text-success mb-0">
+                        @Model.Count(s => s.IsActive)
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Inactive Suppliers</p>
+
+                    <h3 class="fw-bold text-secondary mb-0">
+                        @Model.Count(s => !s.IsActive)
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Supplier List -->
+    <div class="card border-0 shadow-sm rounded-3">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0" style="color: #783020;">
+                Supplier List
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <!-- Supplier Search -->
+            <form asp-controller="Supplier"
+                  asp-action="Index"
+                  method="get"
+                  class="mb-4">
+
+                <div class="row g-2 align-items-center">
+
+                    <div class="col-md-8 col-lg-9">
+
+                        <div class="input-group">
+
+                            <span class="input-group-text bg-light">
+                                <i class="bi bi-search"
+                                   style="color: #A94730;"></i>
+                            </span>
+
+                            <input type="text"
+                                   name="searchString"
+                                   value="@ViewBag.SearchString"
+                                   class="form-control"
+                                   placeholder="Search by supplier name, contact person, phone or email..." />
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4 col-lg-3">
+
+                        <div class="d-flex gap-2">
+
+                            <button type="submit"
+                                    class="btn text-white flex-grow-1"
+                                    style="background-color: #A94730;">
+
+                                <i class="bi bi-search me-1"></i>
+                                Search
+
+                            </button>
+
+                            <a asp-controller="Supplier"
+                               asp-action="Index"
+                               class="btn btn-outline-secondary">
+
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                Clear
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+            <!-- Search Result Information -->
+            @if (!string.IsNullOrWhiteSpace(ViewBag.SearchString as string))
+            {
+                <div class="alert alert-light border mb-3">
+
+                    <i class="bi bi-info-circle me-2"
+                       style="color: #A94730;"></i>
+
+                    Search results for:
+
+                    <strong>
+                        @ViewBag.SearchString
+                    </strong>
+
+                    <span class="ms-2 text-muted">
+                        (@Model.Count() result(s) found)
+                    </span>
+
+                </div>
+            }
+
+            @if (Model.Any())
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead style="background-color: #FFF1E9;">
+                            <tr>
+                                <th>Supplier Name</th>
+                                <th>Contact Person</th>
+                                <th>Phone</th>
+                                <th>Email</th>
+                                <th>Address</th>
+                                <th>Status</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var supplier in Model)
+                            {
+                                <tr>
+
+                                    <td class="fw-semibold">
+                                        @supplier.SupplierName
+                                    </td>
+
+                                    <td>
+                                        @supplier.ContactPerson
+                                    </td>
+
+                                    <td>
+                                        @supplier.Phone
+                                    </td>
+
+                                    <td>
+                                        @supplier.Email
+                                    </td>
+
+                                    <td>
+                                        @supplier.Address
+                                    </td>
+
+                                    <!-- Supplier Status -->
+                                    <td>
+                                        @if (supplier.IsActive)
+                                        {
+                                            <span class="badge bg-success px-3 py-2">
+                                                <i class="bi bi-check-circle me-1"></i>
+                                                Active
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary px-3 py-2">
+                                                <i class="bi bi-pause-circle me-1"></i>
+                                                Inactive
+                                            </span>
+                                        }
+                                    </td>
+
+                                    <!-- Actions -->
+                                    <td>
+                                        <div class="d-flex justify-content-center gap-2 flex-wrap">
+
+                                            <!-- Details -->
+                                            <a asp-action="Details"
+                                               asp-route-id="@supplier.SupplierId"
+                                               class="btn btn-sm btn-outline-info"
+                                               title="View Details">
+
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+
+                                            <!-- Edit -->
+                                            <a asp-action="Edit"
+                                               asp-route-id="@supplier.SupplierId"
+                                               class="btn btn-sm btn-outline-warning"
+                                               title="Edit Supplier">
+
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+
+                                            <!-- Deactivate / Activate -->
+                                            @if (supplier.IsActive)
+                                            {
+                                                <form asp-action="Deactivate"
+                                                      asp-route-id="@supplier.SupplierId"
+                                                      method="post"
+                                                      class="d-inline">
+
+                                                    @Html.AntiForgeryToken()
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-danger"
+                                                            title="Deactivate Supplier"
+                                                            onclick="return confirm('Are you sure you want to deactivate this supplier?');">
+
+                                                        <i class="bi bi-person-x"></i>
+                                                        Deactivate
+
+                                                    </button>
+
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <form asp-action="Activate"
+                                                      asp-route-id="@supplier.SupplierId"
+                                                      method="post"
+                                                      class="d-inline">
+
+                                                    @Html.AntiForgeryToken()
+
+                                                    <button type="submit"
+                                                            class="btn btn-sm btn-outline-success"
+                                                            title="Activate Supplier"
+                                                            onclick="return confirm('Are you sure you want to activate this supplier?');">
+
+                                                        <i class="bi bi-person-check"></i>
+                                                        Activate
+
+                                                    </button>
+
+                                                </form>
+                                            }
+
+                                        </div>
+                                    </td>
+
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+            else
+            {
+                <!-- Empty State -->
+                <div class="text-center py-5">
+
+                    <i class="bi bi-truck display-4 text-muted"></i>
+
+                    <h5 class="mt-3 fw-bold" style="color: #783020;">
+                        No Suppliers Found
+                    </h5>
+
+                    @if (!string.IsNullOrWhiteSpace(ViewBag.SearchString as string))
+                    {
+                        <p class="text-muted">
+                            No suppliers matched your search.
+                            Try another name, phone number or email.
+                        </p>
+
+                        <a asp-action="Index"
+                           class="btn btn-outline-secondary">
+
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+                            Clear Search
+
+                        </a>
+                    }
+                    else
+                    {
+                        <p class="text-muted">
+                            Start by adding your first grocery supplier.
+                        </p>
+
+                        <a asp-action="Create"
+                           class="btn text-white"
+                           style="background-color: #A94730;">
+
+                            <i class="bi bi-plus-circle me-2"></i>
+                            Add First Supplier
+
+                        </a>
+                    }
+
+                </div>
+            }
+
+        </div>
+    </div>
+
+</div>

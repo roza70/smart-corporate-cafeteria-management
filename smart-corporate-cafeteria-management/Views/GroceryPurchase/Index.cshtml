@@ -1,0 +1,183 @@
+﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.GroceryPurchase>
+
+@{
+    ViewData["Title"] = "Grocery Purchase History";
+
+    var purchases = Model?.ToList()
+        ?? new List<smart_corporate_cafeteria_management.Models.GroceryPurchase>();
+
+    var totalPurchases = purchases.Count;
+    var totalAmount = purchases.Sum(p => p.TotalAmount);
+}
+
+<div class="container-fluid py-4">
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1" style="color:#783020;">
+                <i class="bi bi-cart-check"></i> Grocery Purchase Management
+            </h2>
+            <p class="text-muted mb-0">
+                Manage grocery purchases and view purchase history.
+            </p>
+        </div>
+
+        <a asp-action="Create"
+           class="btn text-white px-4"
+           style="background:#A94730;">
+            <i class="bi bi-plus-circle"></i> New Purchase
+        </a>
+    </div>
+
+    <!-- Success Message -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show"
+             role="alert">
+            <i class="bi bi-check-circle-fill"></i>
+            @TempData["SuccessMessage"]
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Total Purchases</p>
+                            <h3 class="fw-bold mb-0" style="color:#783020;">
+                                @totalPurchases
+                            </h3>
+                        </div>
+
+                        <div class="rounded-3 p-3"
+                             style="background:#FFF0E8;color:#A94730;">
+                            <i class="bi bi-receipt fs-3"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Total Purchase Value</p>
+                            <h3 class="fw-bold mb-0" style="color:#A94730;">
+                                ৳ @totalAmount.ToString("N2")
+                            </h3>
+                        </div>
+
+                        <div class="rounded-3 p-3"
+                             style="background:#FFF0E8;color:#A94730;">
+                            <i class="bi bi-currency-exchange fs-3"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Purchase Table -->
+    <div class="card border-0 shadow-sm rounded-4">
+
+        <div class="card-header bg-white border-0 p-4">
+            <h5 class="fw-bold mb-0" style="color:#783020;">
+                <i class="bi bi-clock-history"></i> Purchase History
+            </h5>
+        </div>
+
+        <div class="card-body p-0">
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead style="background:#FFF3EC;">
+                        <tr>
+                            <th class="px-4 py-3">Purchase Number</th>
+                            <th class="py-3">Supplier</th>
+                            <th class="py-3">Purchase Date</th>
+                            <th class="py-3 text-end">Total Amount</th>
+                            <th class="py-3 text-center">Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @if (purchases.Any())
+                        {
+                            @foreach (var purchase in purchases)
+                            {
+                                <tr>
+                                    <td class="px-4">
+                                        <span class="fw-semibold"
+                                              style="color:#783020;">
+                                            @purchase.PurchaseNumber
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @(purchase.Supplier?.SupplierName
+                                            ?? "Supplier unavailable")
+                                    </td>
+
+                                    <td>
+                                        @purchase.PurchaseDate.ToString("dd MMM yyyy")
+                                    </td>
+
+                                    <td class="text-end fw-semibold">
+                                        ৳ @purchase.TotalAmount.ToString("N2")
+                                    </td>
+
+                                    <td class="text-center">
+                                        <a asp-action="Details"
+                                           asp-route-id="@purchase.PurchaseId"
+                                           class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-eye"></i> Details
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-5">
+                                    <i class="bi bi-basket display-5 text-muted"></i>
+                                    <h6 class="fw-bold mt-3">
+                                        No Purchases Found
+                                    </h6>
+                                    <p class="text-muted mb-3">
+                                        You have not recorded any grocery purchases yet.
+                                    </p>
+
+                                    <a asp-action="Create"
+                                       class="btn text-white"
+                                       style="background:#A94730;">
+                                        <i class="bi bi-plus-circle"></i>
+                                        Create First Purchase
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+</div>

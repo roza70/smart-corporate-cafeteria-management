@@ -1,0 +1,580 @@
+﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.PurchasePayment>
+
+@{
+    ViewData["Title"] = "Payment History";
+
+    var payments = Model?.ToList() ??
+        new List<smart_corporate_cafeteria_management.Models.PurchasePayment>();
+
+    decimal totalAmount = payments
+        .Where(p => string.Equals(
+            p.Status, "Paid", StringComparison.OrdinalIgnoreCase))
+        .Sum(p => p.Amount);
+
+    int totalCount = payments.Count;
+
+    int paidCount = payments.Count(p =>
+        string.Equals(p.Status, "Paid", StringComparison.OrdinalIgnoreCase));
+
+    int pendingCount = payments.Count(p =>
+        string.Equals(p.Status, "Pending", StringComparison.OrdinalIgnoreCase));
+
+    int failedCount = payments.Count(p =>
+        string.Equals(p.Status, "Failed", StringComparison.OrdinalIgnoreCase));
+
+    int cancelledCount = payments.Count(p =>
+        string.Equals(p.Status, "Cancelled", StringComparison.OrdinalIgnoreCase));
+}
+
+<style>
+    .payment-page {
+        padding: 20px 0 35px;
+    }
+
+    .payment-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-bottom: 25px;
+    }
+
+    .payment-title {
+        color: #783020;
+        font-weight: 800;
+        font-size: 27px;
+        margin-bottom: 5px;
+    }
+
+    .payment-subtitle {
+        color: #89756d;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .payment-back-btn {
+        background: #fff4ed;
+        color: #A94730;
+        border: 1px solid #f0d5c8;
+        border-radius: 10px;
+        padding: 10px 16px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: .2s;
+    }
+
+        .payment-back-btn:hover {
+            background: #A94730;
+            color: white;
+        }
+
+    .payment-summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 25px;
+    }
+
+    .summary-card {
+        background: #fff;
+        border: 1px solid #f1e5df;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 4px 15px rgba(90, 45, 30, .05);
+        transition: transform .2s, box-shadow .2s;
+    }
+
+        .summary-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 20px rgba(90, 45, 30, .09);
+        }
+
+    .summary-label {
+        font-size: 13px;
+        color: #89756d;
+        margin-bottom: 9px;
+    }
+
+    .summary-value {
+        color: #783020;
+        font-size: 25px;
+        font-weight: 800;
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .summary-icon {
+        width: 39px;
+        height: 39px;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff1e8;
+        color: #A94730;
+        font-size: 19px;
+        margin-bottom: 12px;
+    }
+
+    .payment-panel {
+        background: #fff;
+        border: 1px solid #f1e5df;
+        border-radius: 16px;
+        box-shadow: 0 5px 20px rgba(90, 45, 30, .05);
+        overflow: hidden;
+    }
+
+    .panel-header {
+        padding: 20px;
+        border-bottom: 1px solid #f2e8e3;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .panel-title {
+        color: #783020;
+        font-size: 18px;
+        font-weight: 750;
+        margin: 0;
+    }
+
+    .payment-search {
+        max-width: 320px;
+        width: 100%;
+        border: 1px solid #ead9d1;
+        border-radius: 9px;
+        padding: 10px 13px;
+        outline: none;
+        font-size: 13px;
+    }
+
+        .payment-search:focus {
+            border-color: #A94730;
+            box-shadow: 0 0 0 3px rgba(169, 71, 48, .1);
+        }
+
+    .table-responsive {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    .payment-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 900px;
+    }
+
+        .payment-table thead {
+            background: #fff8f4;
+        }
+
+        .payment-table th {
+            color: #783020;
+            font-size: 12px;
+            font-weight: 750;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            padding: 15px 17px;
+            white-space: nowrap;
+        }
+
+        .payment-table td {
+            padding: 15px 17px;
+            border-top: 1px solid #f5ece7;
+            color: #55453f;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .payment-table tbody tr:hover {
+            background: #fffaf7;
+        }
+
+    .transaction-id {
+        font-weight: 700;
+        color: #783020;
+        white-space: nowrap;
+    }
+
+    .amount-text {
+        font-weight: 800;
+        color: #783020;
+        white-space: nowrap;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .status-paid {
+        background: #e5f6eb;
+        color: #187443;
+    }
+
+    .status-pending {
+        background: #fff3d9;
+        color: #946200;
+    }
+
+    .status-failed {
+        background: #fde8e7;
+        color: #b42318;
+    }
+
+    .status-cancelled {
+        background: #eee8e5;
+        color: #68554e;
+    }
+
+    .status-default {
+        background: #f1eeee;
+        color: #665c58;
+    }
+
+    .details-btn {
+        display: inline-block;
+        background: #fff1e8;
+        color: #A94730;
+        border: 1px solid #f1d6c9;
+        padding: 7px 12px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+        transition: .2s;
+    }
+
+        .details-btn:hover {
+            background: #A94730;
+            color: #fff;
+        }
+
+    .empty-state {
+        padding: 55px 20px;
+        text-align: center;
+        color: #89756d;
+    }
+
+    .empty-icon {
+        font-size: 42px;
+        color: #d6a08d;
+        margin-bottom: 12px;
+    }
+
+    .empty-state h5 {
+        color: #783020;
+        font-weight: 750;
+    }
+
+    .payment-count {
+        color: #89756d;
+        font-size: 12px;
+    }
+
+    .search-empty {
+        display: none;
+        padding: 25px;
+        text-align: center;
+        color: #89756d;
+        font-size: 13px;
+    }
+
+    @@media (max-width: 992px) {
+        .payment-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 576px) {
+        .payment-summary {
+            grid-template-columns: 1fr;
+        }
+
+        .payment-title {
+            font-size: 23px;
+        }
+
+        .panel-header {
+            align-items: stretch;
+        }
+
+        .payment-search {
+            max-width: 100%;
+        }
+    }
+</style>
+
+<div class="container-fluid payment-page">
+
+    <!-- PAGE HEADER -->
+
+    <div class="payment-header">
+        <div>
+            <h2 class="payment-title">
+                <i class="fas fa-wallet me-2"></i>
+                Payment History
+            </h2>
+
+            <p class="payment-subtitle">
+                Track and manage all grocery purchase payments.
+            </p>
+        </div>
+
+        <a asp-controller="GroceryPurchase"
+           asp-action="Index"
+           class="payment-back-btn">
+            <i class="fas fa-arrow-left me-2"></i>
+            Back to Purchases
+        </a>
+    </div>
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="payment-summary">
+
+        <div class="summary-card">
+            <div class="summary-icon">
+                <i class="fas fa-receipt"></i>
+            </div>
+
+            <div class="summary-label">Total Transactions</div>
+
+            <h3 class="summary-value">@totalCount</h3>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">
+                <i class="fas fa-money-bill-wave"></i>
+            </div>
+
+            <div class="summary-label">Successful Payment Amount</div>
+
+            <h3 class="summary-value">
+                ৳@totalAmount.ToString("N2")
+            </h3>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+
+            <div class="summary-label">Successful Payments</div>
+
+            <h3 class="summary-value">@paidCount</h3>
+        </div>
+
+        <div class="summary-card">
+            <div class="summary-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+
+            <div class="summary-label">Pending Payments</div>
+
+            <h3 class="summary-value">@pendingCount</h3>
+        </div>
+
+    </div>
+
+    <!-- PAYMENT HISTORY TABLE -->
+
+    <div class="payment-panel">
+
+        <div class="panel-header">
+
+            <div>
+                <h4 class="panel-title">
+                    <i class="fas fa-list me-2"></i>
+                    All Transactions
+                </h4>
+
+                <span class="payment-count">
+                    @totalCount transaction(s) found
+                    · @failedCount failed
+                    · @cancelledCount cancelled
+                </span>
+            </div>
+
+            <input type="text"
+                   id="paymentSearch"
+                   class="payment-search"
+                   placeholder="Search transaction, purchase or status..."
+                   autocomplete="off" />
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="payment-table" id="paymentTable">
+
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Transaction ID</th>
+                        <th>Purchase ID</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Initiated By</th>
+                        <th>Status</th>
+                        <th>Payment Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @if (payments.Any())
+                    {
+                        int serial = 1;
+
+                        foreach (var payment in payments)
+                        {
+                            string statusClass =
+                                payment.Status?.ToLowerInvariant() switch
+                                {
+                                    "paid" => "status-paid",
+                                    "pending" => "status-pending",
+                                    "failed" => "status-failed",
+                                    "cancelled" => "status-cancelled",
+                                    _ => "status-default"
+                                };
+
+                            <tr>
+                                <td>@serial</td>
+
+                                <td>
+                                    <span class="transaction-id">
+                                        @payment.MerchantTransactionId
+                                    </span>
+                                </td>
+
+                                <td>
+                                    #@payment.PurchaseId
+                                </td>
+
+                                <td>
+                                    <span class="amount-text">
+                                        ৳@payment.Amount.ToString("N2")
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @(payment.PaymentMethod ?? "N/A")
+                                </td>
+
+                                <td>
+                                    @(payment.InitiatedByUser?.UserName ?? "N/A")
+                                </td>
+
+                                <td>
+                                    <span class="status-badge @statusClass">
+                                        @(payment.Status ?? "Unknown")
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @(payment.PaymentDate.HasValue
+                                        ? payment.PaymentDate.Value.ToString("dd MMM yyyy, hh:mm tt")
+                                        : "Not completed")
+                                </td>
+
+                                <td>
+                                    <a asp-controller="Payment"
+                                       asp-action="Details"
+                                       asp-route-id="@payment.PurchasePaymentId"
+                                       class="details-btn">
+                                        <i class="fas fa-eye me-1"></i>
+                                        Details
+                                    </a>
+                                </td>
+                            </tr>
+
+                            serial++;
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="9">
+                                <div class="empty-state">
+                                    <div class="empty-icon">
+                                        <i class="fas fa-file-invoice-dollar"></i>
+                                    </div>
+
+                                    <h5>No Payment Records Found</h5>
+
+                                    <p class="mb-0">
+                                        Payment transactions will appear here
+                                        after a grocery purchase payment is initiated.
+                                    </p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+            <div id="searchEmpty" class="search-empty">
+                <i class="fas fa-search me-2"></i>
+                No matching transactions found.
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+
+        const searchInput =
+            document.getElementById("paymentSearch");
+
+        const tableBody =
+            document.querySelector("#paymentTable tbody");
+
+        const searchEmpty =
+            document.getElementById("searchEmpty");
+
+        searchInput.addEventListener("input", function() {
+
+            const searchValue =
+                this.value.toLowerCase().trim();
+
+            const rows =
+                tableBody.querySelectorAll("tr");
+
+            let visibleCount = 0;
+
+            rows.forEach(function(row) {
+
+                const rowText =
+                    row.textContent.toLowerCase();
+
+                const isVisible =
+                    rowText.includes(searchValue);
+
+                row.style.display =
+                    isVisible ? "" : "none";
+
+                if (isVisible) {
+                    visibleCount++;
+                }
+            });
+
+            searchEmpty.style.display =
+                visibleCount === 0 ? "block" : "none";
+        });
+    });
+</script>

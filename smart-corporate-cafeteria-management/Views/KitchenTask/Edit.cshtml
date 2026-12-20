@@ -1,0 +1,152 @@
+﻿@model smart_corporate_cafeteria_management.Models.KitchenTask
+
+@{
+    ViewData["Title"] = "Edit Kitchen Task";
+}
+
+<div class="container mt-4">
+    <div class="card shadow-sm">
+
+        <div class="card-header">
+            <h4 class="mb-0">
+                <i class="bi bi-pencil-square me-2"></i>
+                Edit Kitchen Task
+            </h4>
+        </div>
+
+        <div class="card-body">
+
+            <form asp-controller="KitchenTask"
+                  asp-action="Edit"
+                  asp-route-id="@Model.TaskID"
+                  method="post">
+
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3"></div>
+
+                <!-- Task Title -->
+                <div class="mb-3">
+                    <label asp-for="TaskTitle"
+                           class="form-label">
+                        Task Title
+                    </label>
+
+                    <input asp-for="TaskTitle"
+                           class="form-control"
+                           placeholder="Enter task title" />
+
+                    <span asp-validation-for="TaskTitle"
+                          class="text-danger"></span>
+                </div>
+
+                <!-- Task Description -->
+                <div class="mb-3">
+                    <label asp-for="Description"
+                           class="form-label">
+                        Task Description
+                    </label>
+
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="4"
+                              placeholder="Describe the kitchen task"></textarea>
+
+                    <span asp-validation-for="Description"
+                          class="text-danger"></span>
+                </div>
+
+                <!-- Task Date -->
+                <div class="mb-3">
+                    <label asp-for="TaskDate"
+                           class="form-label">
+                        Task Date
+                    </label>
+
+                    <input asp-for="TaskDate"
+                           type="date"
+                           class="form-control" />
+
+                    <span asp-validation-for="TaskDate"
+                          class="text-danger"></span>
+                </div>
+
+                <!-- Assign Staff -->
+                <div class="mb-3">
+                    <label asp-for="AssignedToStaffID"
+                           class="form-label">
+                        Assign To
+                    </label>
+
+                    <select asp-for="AssignedToStaffID"
+                            asp-items="ViewBag.AssignableStaff"
+                            class="form-select">
+
+                        <option value="">
+                            -- Select Staff Member --
+                        </option>
+
+                    </select>
+
+                    <span asp-validation-for="AssignedToStaffID"
+                          class="text-danger"></span>
+
+                    <small class="text-muted">
+                        Select an active cafeteria staff member.
+                        Their designation is displayed beside their name.
+                    </small>
+                </div>
+
+                <!-- Priority -->
+                <div class="mb-3">
+                    <label asp-for="Priority"
+                           class="form-label">
+                        Priority
+                    </label>
+
+                    <select asp-for="Priority"
+                            class="form-select">
+
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+
+                    </select>
+
+                    <span asp-validation-for="Priority"
+                          class="text-danger"></span>
+                </div>
+
+                <!-- Task Status Information -->
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-1"></i>
+
+                    Task status will remain unchanged when editing
+                    task details.
+                </div>
+
+                <!-- Buttons -->
+                <button type="submit"
+                        class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i>
+                    Save Changes
+                </button>
+
+                <a asp-controller="KitchenTask"
+                   asp-action="Index"
+                   class="btn btn-secondary">
+                    Cancel
+                </a>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

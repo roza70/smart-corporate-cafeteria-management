@@ -1,0 +1,263 @@
+﻿@model smart_corporate_cafeteria_management.Models.GroceryPurchase
+
+@{
+    ViewData["Title"] = "Purchase Details";
+
+    var items = Model.PurchaseItems?.ToList()
+        ?? new List<smart_corporate_cafeteria_management.Models.GroceryPurchaseItem>();
+
+    var totalQuantity = items.Sum(x => x.Quantity);
+}
+
+<div class="container-fluid py-4">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1" style="color:#783020;">
+                <i class="bi bi-receipt-cutoff"></i> Purchase Details
+            </h2>
+            <p class="text-muted mb-0">
+                Complete information about this grocery purchase.
+            </p>
+        </div>
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Purchase List
+        </a>
+    </div>
+
+    <!-- Success / Error Messages -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Purchase Information -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+
+        <div class="card-header bg-white border-0 p-4">
+            <h5 class="fw-bold mb-0" style="color:#783020;">
+                <i class="bi bi-info-circle"></i> Purchase Information
+            </h5>
+        </div>
+
+        <div class="card-body px-4 pb-4">
+
+            <div class="row g-4">
+
+                <div class="col-md-6 col-lg-3">
+                    <small class="text-muted">Purchase Number</small>
+                    <h6 class="fw-bold mt-1">@Model.PurchaseNumber</h6>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <small class="text-muted">Supplier</small>
+                    <h6 class="fw-bold mt-1">
+                        @(Model.Supplier?.SupplierName ?? "Unavailable")
+                    </h6>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <small class="text-muted">Purchase Date</small>
+                    <h6 class="fw-bold mt-1">
+                        @Model.PurchaseDate.ToString("dd MMMM yyyy")
+                    </h6>
+                </div>
+
+                <div class="col-md-6 col-lg-3">
+                    <small class="text-muted">Total Items</small>
+                    <h6 class="fw-bold mt-1">@items.Count</h6>
+                </div>
+
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <hr class="my-4" />
+
+                <div>
+                    <small class="text-muted">Purchase Notes</small>
+                    <p class="mb-0 mt-1">@Model.Notes</p>
+                </div>
+            }
+
+        </div>
+    </div>
+
+    <!-- Purchased Items -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+
+        <div class="card-header bg-white border-0 p-4">
+            <h5 class="fw-bold mb-0" style="color:#783020;">
+                <i class="bi bi-basket"></i> Purchased Items
+            </h5>
+        </div>
+
+        <div class="card-body p-0">
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+
+                    <thead style="background:#FFF3EC;">
+                        <tr>
+                            <th class="px-4 py-3">#</th>
+                            <th class="py-3">Inventory Item</th>
+                            <th class="py-3 text-end">Quantity</th>
+                            <th class="py-3">Unit</th>
+                            <th class="py-3 text-end">Unit Price</th>
+                            <th class="py-3">Batch Number</th>
+                            <th class="py-3">Expiry Date</th>
+                            <th class="py-3 text-end">Line Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @if (items.Any())
+                        {
+                            @for (int i = 0; i < items.Count; i++)
+                            {
+                                var item = items[i];
+
+                                <tr>
+                                    <td class="px-4">@(i + 1)</td>
+
+                                    <td class="fw-semibold">
+                                        @(item.InventoryItem?.ItemName
+                                            ?? "Inventory item unavailable")
+                                    </td>
+
+                                    <td class="text-end">
+                                        @item.Quantity.ToString("N2")
+                                    </td>
+
+                                    <td>@item.Unit</td>
+
+                                    <td class="text-end">
+                                        ৳ @item.UnitPrice.ToString("N2")
+                                    </td>
+
+                                    <td>
+                                        @(string.IsNullOrWhiteSpace(item.BatchNumber)
+                                            ? "—"
+                                            : item.BatchNumber)
+                                    </td>
+
+                                    <td>
+                                        @(item.ExpiryDate.HasValue
+                                            ? item.ExpiryDate.Value.ToString("dd MMM yyyy")
+                                            : "Not specified")
+                                    </td>
+
+                                    <td class="text-end fw-semibold">
+                                        ৳ @item.TotalPrice.ToString("N2")
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="8"
+                                    class="text-center text-muted py-4">
+                                    No purchase items found.
+                                </td>
+                            </tr>
+                        }
+
+                    </tbody>
+
+                    @if (items.Any())
+                    {
+                        <tfoot style="background:#FFF8F2;">
+                            <tr>
+                                <th colspan="2" class="px-4 py-3">Total</th>
+
+                                <th class="text-end">
+                                    @totalQuantity.ToString("N2")
+                                </th>
+
+                                <th colspan="4" class="text-end">
+                                    Grand Total
+                                </th>
+
+                                <th class="text-end" style="color:#A94730;">
+                                    ৳ @Model.TotalAmount.ToString("N2")
+                                </th>
+                            </tr>
+                        </tfoot>
+                    }
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Grand Total & Payment -->
+    <div class="row justify-content-end">
+        <div class="col-md-6 col-lg-4">
+
+            <div class="card border-0 shadow-sm rounded-4"
+                 style="background:#FFF8F2;">
+
+                <div class="card-body p-4">
+
+                    <p class="text-muted mb-1">Total Purchase Amount</p>
+
+                    <h2 class="fw-bold mb-3" style="color:#A94730;">
+                        ৳ @Model.TotalAmount.ToString("N2")
+                    </h2>
+
+                    <hr />
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-muted">Payment Purpose</span>
+                        <span class="fw-semibold">Grocery Purchase</span>
+                    </div>
+
+                    @if (User.IsInRole("Admin") || User.IsInRole("Procurement Staff"))
+                    {
+                        <form asp-controller="Payment"
+                              asp-action="Pay"
+                              asp-route-id="@Model.PurchaseId"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="btn btn-lg w-100 text-white fw-semibold"
+                                    style="background:#A94730;"
+                                    disabled="@(Model.TotalAmount <= 0 || !items.Any())">
+
+                                <i class="bi bi-credit-card me-2"></i>
+                                Pay Now
+                            </button>
+
+                        </form>
+
+                        <small class="text-muted d-block text-center mt-2">
+                            Secure payment through SSLCOMMERZ
+                        </small>
+                    }
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>

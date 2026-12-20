@@ -1,0 +1,446 @@
+﻿@model smart_corporate_cafeteria_management.ViewModels.FoodWasteHistoryViewModel
+
+@{
+    ViewData["Title"] = "Food Waste History";
+}
+
+<div class="container mt-4 mb-5">
+
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bold">Food Waste History</h2>
+            <p class="text-muted mb-0">
+                Monitor food waste records and analyze daily performance.
+            </p>
+        </div>
+
+        <a asp-action="Create"
+           class="btn text-white"
+           style="background-color: #A94730;">
+            + Record Food Waste
+        </a>
+    </div>
+
+    <!-- Success Message -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    <!-- Date Filter -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-light">
+            <h5 class="mb-0">Filter Food Waste Records</h5>
+        </div>
+
+        <div class="card-body">
+
+            <form asp-action="Index" method="get">
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">
+                            Start Date
+                        </label>
+
+                        <input type="date"
+                               name="startDate"
+                               value="@Model.StartDate?.ToString("yyyy-MM-dd")"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">
+                            End Date
+                        </label>
+
+                        <input type="date"
+                               name="endDate"
+                               value="@Model.EndDate?.ToString("yyyy-MM-dd")"
+                               class="form-control" />
+                    </div>
+
+                    <div class="col-md-4 d-flex align-items-end gap-2">
+
+                        <button type="submit"
+                                class="btn btn-sm text-white flex-fill"
+                                style="background-color: #A94730;">
+                            Apply Date Filter
+                        </button>
+
+                        <a asp-action="Index"
+                           class="btn btn-sm btn-outline-secondary flex-fill">
+                            Clear
+                        </a>
+
+                    </div>
+
+                </div>
+            </form>
+
+            <!-- Live Search --><div class="mt-4">
+            <label for="foodLiveSearch" class="form-label fw-semibold">
+                Search Food Name
+            </label>
+
+            <div class="row">
+                <div class="col-md-6 d-flex align-items-center gap-2">
+
+                    <input type="search"
+                           id="foodLiveSearch"
+                           class="form-control"
+                           placeholder="Search food..."
+                           autocomplete="off" />
+
+                    <button type="button"
+                            id="foodSearchButton"
+                            class="btn text-white flex-fill"
+                            style="background-color: #A94730; white-space: nowrap;">
+                        Search
+                    </button>
+
+                    <button type="button"
+                            id="foodSearchClear"
+                            class="btn btn-outline-secondary flex-fill">
+                        Clear
+                    </button>
+
+                </div>
+            </div>
+        </div>
+            </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Total Prepared</p>
+                    <h4 class="fw-bold">
+                        <span id="totalPrepared">
+                            @Model.TotalPreparedGrams.ToString("N2")
+                        </span> g
+                    </h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Total Served</p>
+                    <h4 class="fw-bold text-primary">
+                        <span id="totalServed">
+                            @Model.TotalServedGrams.ToString("N2")
+                        </span> g
+                    </h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Edible Surplus</p>
+                    <h4 class="fw-bold text-success">
+                        <span id="totalEdible">
+                            @Model.TotalEdibleSurplusGrams.ToString("N2")
+                        </span> g
+                    </h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Unsafe Waste</p>
+                    <h4 class="fw-bold text-danger">
+                        <span id="totalUnsafe">
+                            @Model.TotalUnsafeWasteGrams.ToString("N2")
+                        </span> g
+                    </h4>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Waste Analysis -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+
+                <div class="col-md-6 mb-3 mb-md-0">
+                    <p class="text-muted mb-1">
+                        Total Recorded Food Waste
+                    </p>
+
+                    <h3 class="fw-bold text-danger">
+                        <span id="totalWaste">
+                            @Model.TotalWasteGrams.ToString("N2")
+                        </span> g
+                    </h3>
+                </div>
+
+                <div class="col-md-6">
+                    <p class="text-muted mb-1">
+                        Overall Waste Percentage
+                    </p>
+
+                    <h3 class="fw-bold">
+                        <span id="wastePercentage">
+                            @Model.WastePercentage.ToString("N2")
+                        </span>%
+                    </h3>
+
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-danger"
+                             id="wasteProgress"
+                             role="progressbar"
+                             style="width: @(Math.Clamp(Model.WastePercentage, 0m, 100m))%">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- History Table -->
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Food Waste Records</h5>
+
+            <span class="badge text-bg-secondary">
+                <span id="visibleRecordCount">
+                    @Model.FoodWastes.Count
+                </span> Records
+            </span>
+        </div>
+
+        <div class="card-body">
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Food Name</th>
+                            <th>Prepared (g)</th>
+                            <th>Served (g)</th>
+                            <th>Edible Surplus (g)</th>
+                            <th>Unsafe Waste (g)</th>
+                            <th>Recorded By</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="foodWasteTableBody">
+
+                        @foreach (var item in Model.FoodWastes)
+                        {
+                            <tr class="food-waste-row"
+                                data-food="@item.FoodName"
+                                data-prepared="@item.PreparedQuantityGrams"
+                                data-served="@item.ServedQuantityGrams"
+                                data-edible="@item.EdibleSurplusGrams"
+                                data-unsafe="@item.UnsafeWasteGrams">
+
+                                <td>
+                                    @item.WasteDate.ToString("dd MMM yyyy")
+                                </td>
+
+                                <td class="fw-semibold">
+                                    @item.FoodName
+                                </td>
+
+                                <td>
+                                    @item.PreparedQuantityGrams.ToString("N2")
+                                </td>
+
+                                <td>
+                                    @item.ServedQuantityGrams.ToString("N2")
+                                </td>
+
+                                <td class="text-success">
+                                    @item.EdibleSurplusGrams.ToString("N2")
+                                </td>
+
+                                <td class="text-danger">
+                                    @item.UnsafeWasteGrams.ToString("N2")
+                                </td>
+
+                                <td>
+                                    @(item.RecordedByUser?.UserName ?? "Unknown")
+                                </td>
+
+                                <td>
+                                    <a asp-action="Details"
+                                       asp-route-id="@item.FoodWasteId"
+                                       class="btn btn-sm btn-outline-primary">
+                                        Details
+                                    </a>
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+                <!-- No Result Message - Outside Table Body -->
+                <div id="noSearchResult"
+                     class="text-center text-muted py-4"
+                     style="display:none;">
+
+                    <h6 class="mb-1">
+                        No matching food records found.
+                    </h6>
+
+                    <small>
+                        Please try another food name.
+                    </small>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+
+    <script>
+        (function() {
+
+            function initializeFoodWasteSearch() {
+
+                const searchInput =
+                    document.getElementById("foodLiveSearch");
+
+                const tableBody =
+                    document.getElementById("foodWasteTableBody");
+
+                const noResult =
+                    document.getElementById("noSearchResult");
+
+                if (!searchInput || !tableBody || !noResult) {
+                    console.error("Food Waste Live Search elements not found.");
+                    return;
+                }
+
+                const rows = Array.from(
+                    tableBody.querySelectorAll("tr.food-waste-row")
+                );
+
+                function formatNumber(value) {
+                    return value.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
+                }
+
+                function updateSummary(prepared, served, edible, unsafe) {
+
+                    const totalWaste = edible + unsafe;
+
+                    const percentage = prepared > 0
+                        ? (totalWaste / prepared) * 100
+                        : 0;
+
+                    document.getElementById("totalPrepared").textContent =
+                        formatNumber(prepared);
+
+                    document.getElementById("totalServed").textContent =
+                        formatNumber(served);
+
+                    document.getElementById("totalEdible").textContent =
+                        formatNumber(edible);
+
+                    document.getElementById("totalUnsafe").textContent =
+                        formatNumber(unsafe);
+
+                    document.getElementById("totalWaste").textContent =
+                        formatNumber(totalWaste);
+
+                    document.getElementById("wastePercentage").textContent =
+                        formatNumber(percentage);
+
+                    document.getElementById("wasteProgress").style.width =
+                        Math.min(percentage, 100) + "%";
+                }
+
+                function performSearch() {
+
+                    const searchText =
+                        searchInput.value.trim().toLocaleLowerCase();
+
+                    let prepared = 0;
+                    let served = 0;
+                    let edible = 0;
+                    let unsafe = 0;
+                    let visibleCount = 0;
+
+                    rows.forEach(function(row) {
+
+                        const foodName =
+                            (row.getAttribute("data-food") || "")
+                                .toLocaleLowerCase();
+
+                        const matches =
+                            foodName.includes(searchText);
+
+                        row.hidden = !matches;
+
+                        if (matches) {
+
+                            visibleCount++;
+
+                            prepared += Number(row.dataset.prepared) || 0;
+                            served += Number(row.dataset.served) || 0;
+                            edible += Number(row.dataset.edible) || 0;
+                            unsafe += Number(row.dataset.unsafe) || 0;
+                        }
+                    });
+
+                    // Update no-result message
+                    noResult.style.display =
+                        visibleCount === 0 ? "block" : "none";
+
+                    // Update visible record count
+                    document.getElementById("visibleRecordCount").textContent =
+                        visibleCount;
+
+                    // Update summary
+                    updateSummary(prepared, served, edible, unsafe);
+                }
+
+                // Search whenever the user types
+                searchInput.addEventListener("input", performSearch);
+
+                // Initial state
+                performSearch();
+            }
+
+            if (document.readyState === "loading") {
+                document.addEventListener(
+                    "DOMContentLoaded",
+                    initializeFoodWasteSearch
+                );
+            } else {
+                initializeFoodWasteSearch();
+            }
+
+
+        })();
+    </script>
+}

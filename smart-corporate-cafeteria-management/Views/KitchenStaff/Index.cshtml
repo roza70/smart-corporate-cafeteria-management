@@ -26,6 +26,21 @@
     int pendingTasks = ViewBag.PendingTasks ?? 0;
     int inProgressTasks = ViewBag.InProgressTasks ?? 0;
     int completedTasks = ViewBag.CompletedTasks ?? 0;
+
+    // Yesterday's Food Waste Report
+    DateTime wasteDate = ViewBag.WasteDate ?? DateTime.Today.AddDays(-1);
+
+    decimal totalPreparedGrams =
+        ViewBag.YesterdayPreparedGrams ?? 0m;
+
+    decimal totalServedGrams =
+        ViewBag.YesterdayServedGrams ?? 0m;
+
+    decimal unsafeWasteGrams =
+        ViewBag.YesterdayUnsafeWasteGrams ?? 0m;
+
+    decimal totalWasteGrams =
+        ViewBag.YesterdayTotalWasteGrams ?? 0m;
 }
 
 <style>
@@ -848,5 +863,431 @@
         </div>
 
     </div>
+
+    <!-- YESTERDAY'S FOOD WASTE REPORT -->
+    <div class="row g-3 mt-4">
+
+        <div class="col-12">
+
+            <div class="section-card">
+
+                <div class="d-flex justify-content-between
+                    align-items-center flex-wrap gap-2 mb-4">
+
+                    <div>
+                        <h5 class="section-title mb-1">
+                            <i class="bi bi-recycle me-2"></i>
+                            Yesterday's Food Waste Report
+                        </h5>
+
+                        <p class="text-muted small mb-0">
+                            Food preparation, consumption and surplus report.
+                        </p>
+                    </div>
+
+                    <span class="status-label status-available">
+                        <i class="bi bi-calendar3 me-1"></i>
+                        @wasteDate.ToString("dd MMMM yyyy")
+                    </span>
+
+                </div>
+
+                <!-- WASTE SUMMARY CARDS -->
+                <div class="row g-3">
+
+                    <!-- TOTAL FOOD WASTE -->
+                    <div class="col-md-6 col-xl-3">
+                        <div class="kitchen-card">
+
+                            <div class="kitchen-icon"
+                                 style="background:#FCE8DC;color:#A94730;">
+                                <i class="bi bi-trash3"></i>
+                            </div>
+
+                            <h3>
+                                @totalWasteGrams.ToString("N0") g
+                            </h3>
+
+                            <p>Total Food Waste</p>
+
+                        </div>
+                    </div>
+
+                    <!-- EDIBLE SURPLUS -->
+                    <div class="col-md-6 col-xl-3">
+                        <div class="kitchen-card">
+
+                            <div class="kitchen-icon"
+                                 style="background:#E5F1E8;color:#386448;">
+                                <i class="bi bi-heart"></i>
+                            </div>
+
+                            <h3>
+                                @Convert.ToDecimal(ViewBag.YesterdayEdibleSurplusGrams ?? 0m).ToString("N0") g
+                            </h3>
+
+                            <p>Edible Surplus Food</p>
+
+                        </div>
+                    </div>
+
+                    <!-- UNSAFE WASTE -->
+                    <div class="col-md-6 col-xl-3">
+                        <div class="kitchen-card">
+
+                            <div class="kitchen-icon"
+                                 style="background:#FFF1D9;color:#A87924;">
+                                <i class="bi bi-exclamation-triangle"></i>
+                            </div>
+
+                            <h3>
+                                @unsafeWasteGrams.ToString("N0") g
+                            </h3>
+
+                            <p>Unsafe Food Waste</p>
+
+                        </div>
+                    </div>
+
+                    <!-- ESTIMATED PEOPLE FED -->
+                    <div class="col-md-6 col-xl-3">
+                        <div class="kitchen-card">
+
+                            <div class="kitchen-icon"
+                                 style="background:#E8EDFA;color:#5266A5;">
+                                <i class="bi bi-people-fill"></i>
+                            </div>
+
+                            <h3>
+                                @Convert.ToInt32(ViewBag.EstimatedPeopleFed ?? 0)
+                            </h3>
+
+                            <p>Estimated People Fed</p>
+
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- PREPARED AND SERVED FOOD -->
+                <div class="row g-3 mt-1">
+
+                    <div class="col-md-6">
+
+                        <div class="kitchen-card">
+
+                            <div class="d-flex align-items-center gap-3">
+
+                                <div class="kitchen-icon mb-0"
+                                     style="background:#E8EDFA;color:#5266A5;">
+                                    <i class="bi bi-egg-fried"></i>
+                                </div>
+
+                                <div>
+                                    <h3 class="mb-1">
+                                        @totalPreparedGrams.ToString("N0") g
+                                    </h3>
+
+                                    <p>Yesterday's Prepared Food</p>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <div class="kitchen-card">
+
+                            <div class="d-flex align-items-center gap-3">
+
+                                <div class="kitchen-icon mb-0"
+                                     style="background:#E5F1E8;color:#386448;">
+                                    <i class="bi bi-check-circle"></i>
+                                </div>
+
+                                <div>
+                                    <h3 class="mb-1">
+                                        @totalServedGrams.ToString("N0") g
+                                    </h3>
+
+                                    <p>Yesterday's Served Food</p>
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- PEOPLE FED CALCULATION -->
+                <div class="mt-4 p-4 rounded-3"
+                     style="background-color:#FFF8F2;
+                    border-left:5px solid #A94730;">
+
+                    <h5 class="fw-bold mb-3"
+                        style="color:#783020;">
+
+                        <i class="bi bi-calculator me-2"></i>
+                        Estimated People Fed Calculation
+
+                    </h5>
+
+                    <p class="text-muted small mb-3">
+                        Only safe and edible surplus food is considered
+                        for this estimation.
+                    </p>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+
+                            <div class="p-3 rounded-3 bg-white h-100">
+
+                                <small class="text-muted d-block mb-2">
+                                    Edible Surplus Food
+                                </small>
+
+                                <h4 class="fw-bold mb-0"
+                                    style="color:#386448;">
+
+                                    @Convert.ToDecimal(ViewBag.YesterdayEdibleSurplusGrams ?? 0m).ToString("N0") g
+
+                                </h4>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <div class="p-3 rounded-3 bg-white h-100">
+
+                                <small class="text-muted d-block mb-2">
+                                    Serving Size per Person
+                                </small>
+
+                                <h4 class="fw-bold mb-0"
+                                    style="color:#A87924;">
+
+                                    @Convert.ToDecimal(ViewBag.ServingSizeGrams ?? 500m).ToString("N0") g
+
+                                </h4>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <div class="p-3 rounded-3 bg-white h-100">
+
+                                <small class="text-muted d-block mb-2">
+                                    Calculation
+                                </small>
+
+                                <h4 class="fw-bold mb-0"
+                                    style="color:#5266A5;">
+
+                                    @Convert.ToDecimal(ViewBag.YesterdayEdibleSurplusGrams ?? 0m).ToString("N0")
+                                    ÷
+                                    @Convert.ToDecimal(ViewBag.ServingSizeGrams ?? 500m).ToString("N0")
+
+                                </h4>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="text-center mt-4 p-3 rounded-3"
+                         style="background-color:#E5F1E8;">
+
+                        <i class="bi bi-people-fill fs-2"
+                           style="color:#386448;"></i>
+
+                        <h2 class="fw-bold mt-2 mb-1"
+                            style="color:#386448;">
+
+                            @Convert.ToInt32(ViewBag.EstimatedPeopleFed ?? 0) People
+
+                        </h2>
+
+                        <p class="mb-0 fw-semibold"
+                           style="color:#386448;">
+
+                            Could Be Fed with Yesterday's Edible Surplus Food
+
+                        </p>
+
+                    </div>
+
+                    <p class="small mt-3 mb-0 text-muted">
+
+                        <i class="bi bi-info-circle me-1"></i>
+
+                        Formula: Edible Surplus Food ÷ Serving Size per Person.
+                        The result is rounded down to a whole person.
+                        Unsafe food is excluded from this calculation.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- DONATION AWARENESS MESSAGE -->
+    <div class="row g-3 mt-3">
+
+        <div class="col-12">
+
+            <div class="p-4 rounded-4 shadow-sm border"
+                 style="background-color:#FFFFFF;">
+
+                <!-- DONATION HEADER -->
+                <div class="text-center mb-4">
+
+                    <i class="bi bi-heart-fill fs-2"
+                       style="color:#A94730;"></i>
+
+                    <h4 class="mt-2 fw-bold"
+                        style="color:#783020;font-family:Georgia,serif;">
+
+                        Every Meal Matters!
+
+                    </h4>
+
+                    <span class="small fw-semibold"
+                          style="color:#A94730;">
+
+                        Reduce Food Waste • Share Hope • Feed Lives
+
+                    </span>
+
+                    <h5 class="mt-3 fw-bold"
+                        style="color:#783020;">
+
+                        Don't Waste Good Food — Someone Out There Needs It!
+
+                    </h5>
+
+                </div>
+
+                <!-- YESTERDAY'S FOOD WASTE INSIGHT -->
+                <div class="p-3 rounded-3 mb-3"
+                     style="background-color:#FFF8F2;
+                    border-left:5px solid #A94730;">
+
+                    <h6 class="fw-bold mb-2"
+                        style="color:#783020;">
+
+                        <i class="bi bi-lightbulb me-2"></i>
+                        Yesterday's Food Waste Insight
+
+                    </h6>
+
+                    <p class="mb-0"
+                       style="color:#783020;">
+
+                        Yesterday's safe edible surplus was
+                        <strong>@Convert.ToDecimal(ViewBag.YesterdayEdibleSurplusGrams ?? 0m).ToString("N0")g</strong>,
+                        which could provide meals for approximately
+                        <strong>@Convert.ToInt32(ViewBag.EstimatedPeopleFed ?? 0) people</strong>
+                        (@Convert.ToDecimal(ViewBag.ServingSizeGrams ?? 500m).ToString("N0")g per serving).
+
+                    </p>
+
+                </div>
+
+                <!-- DONATION AWARENESS MESSAGE -->
+                <div class="p-3 rounded-3 mb-3"
+                     style="background-color:#FFF8F2;
+                    border-left:5px solid #A94730;">
+
+                    <h6 class="fw-bold mb-2"
+                        style="color:#783020;">
+
+                        Yesterday's Food Waste Report
+
+                    </h6>
+
+                    @if (Convert.ToDecimal(ViewBag.YesterdayEdibleSurplusGrams ?? 0m) > 0)
+                    {
+                        <p class="mb-2"
+                           style="color:#76552F;">
+
+                            Yesterday, <strong>
+                            @Convert.ToDecimal(ViewBag.YesterdayEdibleSurplusGrams ?? 0m).ToString("N0") grams
+                        </strong>
+                        of edible surplus food was recorded.
+
+                        This amount could provide approximately
+                        <strong>@Convert.ToInt32(ViewBag.EstimatedPeopleFed ?? 0) people</strong>
+                        with a meal, assuming a serving size of
+                        <strong>@Convert.ToDecimal(ViewBag.ServingSizeGrams ?? 500m).ToString("N0") grams</strong>
+                        per person.
+
+                    </p>
+
+                    <p class="mb-0 fw-semibold"
+                       style="color:#386448;">
+
+                        Every gram of safe surplus food can make a difference!
+
+                    </p>
+                }
+                    else
+                {
+                    <p class="mb-0"
+                       style="color:#76552F;">
+
+                        No edible surplus food was recorded yesterday.
+                        Continue maintaining proper food preparation
+                        and portion management to reduce food waste.
+
+                    </p>
+                }
+
+            </div>
+
+            <!-- FOOD SAFETY WARNING -->
+            <div class="p-3 rounded-3"
+                 style="background-color:#FFF0E8;
+                border-left:5px solid #A94730;">
+
+                <h6 class="fw-bold mb-2"
+                    style="color:#A94730;">
+
+                    <i class="bi bi-shield-exclamation me-2"></i>
+                    Food Safety Comes First!
+
+                </h6>
+
+                <p class="small mb-0"
+                   style="color:#76552F;">
+
+                    Only food that meets proper food safety, storage
+                    and handling requirements is suitable for donation.
+                    Unsafe food must never be donated. The people-fed
+                    figure is an estimate, not a record of actual donations.
+
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
 
 </div>

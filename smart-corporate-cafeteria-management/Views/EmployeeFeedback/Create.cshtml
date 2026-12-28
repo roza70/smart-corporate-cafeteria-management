@@ -2,8 +2,6 @@
 
 @{
     ViewData["Title"] = "Submit Feedback";
-
-    bool isEmployee = User.IsInRole("Employee");
 }
 
 <div class="container mt-4 mb-5">
@@ -27,27 +25,13 @@
 
                 <div class="card-body p-4">
 
-                    @if (Model.CollectionID.HasValue)
-                    {
-                        <div class="alert alert-light border mb-4">
-                            <strong>Collection ID:</strong>
-                            #@Model.CollectionID
+                    <div class="alert alert-light border mb-4">
+                        <strong>Share Your Experience</strong>
 
-                            <p class="text-muted mb-0 mt-1">
-                                Your feedback is linked to this meal collection.
-                            </p>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="alert alert-light border mb-4">
-                            <strong>Share Your Experience</strong>
-
-                            <p class="text-muted mb-0 mt-1">
-                                You can submit feedback about the overall lunch without selecting a meal collection.
-                            </p>
-                        </div>
-                    }
+                        <p class="text-muted mb-0 mt-1">
+                            You can submit multiple feedback entries about your cafeteria experience.
+                        </p>
+                    </div>
 
                     <form asp-action="Create"
                           asp-controller="EmployeeFeedback"
@@ -55,39 +39,36 @@
 
                         @Html.AntiForgeryToken()
 
-                        <input type="hidden" asp-for="CollectionID" />
-
                         <div asp-validation-summary="ModelOnly"
                              class="text-danger mb-3">
                         </div>
 
-                        @if (!isEmployee)
-                        {
-                            <div class="mb-4">
+                        <!-- Meal Date -->
+                        <div class="mb-4">
 
-                                <label asp-for="MealDate"
-                                       class="form-label fw-bold">
-                                    <i class="bi bi-calendar-event text-warning"></i>
-                                    Which day's lunch are you rating?
-                                </label>
+                            <label asp-for="MealDate"
+                                   class="form-label fw-bold">
+                                <i class="bi bi-calendar-event text-warning"></i>
+                                Which day's lunch are you rating?
+                            </label>
 
-                                <input asp-for="MealDate"
-                                       type="date"
-                                       class="form-control"
-                                       value="@(Model.MealDate?.ToString("yyyy-MM-dd") ?? DateTime.Today.ToString("yyyy-MM-dd"))"
-                                       required />
+                            <input asp-for="MealDate"
+                                   type="date"
+                                   class="form-control"
+                                   value="@(Model.MealDate?.ToString("yyyy-MM-dd") ?? DateTime.Today.ToString("yyyy-MM-dd"))"
+                                   required />
 
-                                <span asp-validation-for="MealDate"
-                                      class="text-danger">
-                                </span>
+                            <span asp-validation-for="MealDate"
+                                  class="text-danger">
+                            </span>
 
-                                <small class="text-muted">
-                                    Select the date of the lunch you are reviewing.
-                                </small>
+                            <small class="text-muted">
+                                Select the date of the lunch you are reviewing.
+                            </small>
 
-                            </div>
-                        }
+                        </div>
 
+                        <!-- Rating -->
                         <div class="mb-4">
 
                             <label class="form-label fw-bold">
@@ -123,6 +104,7 @@
 
                         </div>
 
+                        <!-- Comments -->
                         <div class="mb-4">
 
                             <label asp-for="Comments"
@@ -149,26 +131,17 @@
 
                         </div>
 
+                        <!-- Buttons -->
                         <div class="d-flex justify-content-between flex-wrap gap-2">
 
-                            @if (isEmployee)
-                            {
-                                <a asp-action="History"
-                                   asp-controller="MealCollection"
-                                   class="btn btn-outline-secondary rounded-3">
-                                    <i class="bi bi-arrow-left"></i>
-                                    Back
-                                </a>
-                            }
-                            else
-                            {
-                                <a asp-action="Index"
-                                   asp-controller="EmployeeFeedback"
-                                   class="btn btn-outline-secondary rounded-3">
-                                    <i class="bi bi-arrow-left"></i>
-                                    Back to Community
-                                </a>
-                            }
+                            <a asp-action="Index"
+                               asp-controller="EmployeeFeedback"
+                               class="btn btn-outline-secondary rounded-3">
+
+                                <i class="bi bi-arrow-left"></i>
+                                Back to Community
+
+                            </a>
 
                             <button type="submit"
                                     class="btn text-white rounded-3 px-4"

@@ -313,7 +313,7 @@
                     {
                         <button type="button"
                                 class="copy-btn"
-                                onclick="copyPaymentText('@Model.MerchantTransactionId')">
+                                data-copy-payment="@Model.MerchantTransactionId">
                             <i class="fas fa-copy"></i>
                         </button>
                     }
@@ -333,7 +333,7 @@
                     {
                         <button type="button"
                                 class="copy-btn"
-                                onclick="copyPaymentText('@Model.GatewayTransactionId')">
+                                data-copy-payment="@Model.GatewayTransactionId">
                             <i class="fas fa-copy"></i>
                         </button>
                     }
@@ -418,6 +418,12 @@
 </div>
 
 <script>
+    document.querySelectorAll("[data-copy-payment]").forEach(function(button) {
+        button.addEventListener("click", function() {
+            copyPaymentText(button.dataset.copyPayment || "");
+        });
+    });
+
     function copyPaymentText(value) {
         navigator.clipboard.writeText(value)
             .then(function() {

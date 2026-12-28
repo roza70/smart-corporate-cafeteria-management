@@ -1,0 +1,245 @@
+@model smart_corporate_cafeteria_management.ViewModels.ExpenseDetailsViewModel
+
+@{
+    ViewData["Title"] = "Expense Details";
+    var expense = Model.Expense;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1" style="color: #783020;">
+                <i class="bi bi-receipt me-2"></i>Expense #@expense.ExpenseId
+            </h2>
+            <p class="text-muted mb-0">Complete expense and payment allocation information.</p>
+        </div>
+        <div class="d-flex gap-2">
+            @if (expense.SourceType == "Manual" && !expense.IsVoided && expense.Payments.Count == 0)
+            {
+                <a asp-action="Edit" asp-route-id="@expense.ExpenseId" class="btn text-white" style="background-color: #A94730;">
+                    <i class="bi bi-pencil me-1"></i>Edit
+                </a>
+            }
+            <a asp-action="Index" class="btn btn-outline-secondary">Back to expenses</a>
+        </div>
+    </div>
+
+    @if (TempData["ExpenseSuccess"] is string successMessage)
+    {
+        <div class="alert alert-success" role="status">@successMessage</div>
+    }
+    @if (TempData["ExpenseError"] is string errorMessage)
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+
+    @if (!expense.IsVoided && expense.SourceType == "Manual" && expense.Payments.Count == 0)
+    {
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header py-3" style="background-color: #FFF1E9;">
+                <h5 class="mb-0 fw-bold" style="color: #783020;">Void expense</h5>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted">Voiding preserves this expense in history and removes it from budget committed totals. This action cannot be undone.</p>
+                <form asp-action="Void" asp-route-id="@expense.ExpenseId" method="post"
+                      onsubmit="return confirm('Void this expense? This action cannot be undone.');">
+                    @Html.AntiForgeryToken()
+                    <label for="void-reason" class="form-label fw-semibold">Reason for voiding</label>
+                    <textarea id="void-reason" name="reason" class="form-control" rows="3"
+                              maxlength="500" required></textarea>
+                    <div class="form-text">Enter a reason (maximum 500 characters).</div>
+                    <button type="submit" class="btn btn-outline-danger mt-3">
+                        <i class="bi bi-slash-circle me-1"></i>Void expense
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+    else if (!expense.IsVoided && expense.SourceType == "GroceryPurchase")
+    {
+        <div class="alert alert-warning" role="status">
+            This expense is linked to a Grocery Purchase and cannot be voided independently because the purchase and inventory history have no coordinated cancellation workflow.
+        </div>
+    }
+    else if (!expense.IsVoided && expense.Payments.Count > 0)
+    {
+        <div class="alert alert-warning" role="status">
+            This expense has payment allocations and cannot be edited or voided. Payment history is preserved.
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-12 col-xl-8">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header py-3" style="background-color: #FFF1E9;">
+                    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                        <h5 class="mb-0 fw-bold" style="color: #783020;">Expense information</h5>
+                        @if (expense.IsVoided)
+                        {
+                            <span class="badge bg-secondary">Voided</span>
+                        }
+                        else if (expense.SourceType == "GroceryPurchase")
+                        {
+                            <span class="badge text-bg-info">Grocery Purchase generated</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-light border">Manual</span>
+                        }
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-4">
+                        <div class="col-12 col-md-6">
+                            <div class="text-muted small fw-semibold">Title</div>
+                            <div class="fs-5 fw-semibold">@expense.Title</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-muted small fw-semibold">Category</div>
+                            <div>@expense.ExpenseCategory?.Name</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-muted small fw-semibold">Amount</div>
+                            <div class="fw-semibold">৳@expense.Amount.ToString("N2")</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-muted small fw-semibold">Expense date</div>
+                            <div>@expense.ExpenseDate.ToString("dd MMM yyyy")</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-muted small fw-semibold">Supplier</div>
+                            <div>@(expense.Supplier?.SupplierName ?? "—")</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-muted small fw-semibold">Created by</div>
+                            <div>@(expense.CreatedByUser?.UserName ?? "—")</div>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <div class="text-muted small fw-semibold">Created at</div>
+                            <div>@expense.CreatedAt.ToString("dd MMM yyyy HH:mm")</div>
+                        </div>
+                        @if (expense.GroceryPurchaseId.HasValue)
+                        {
+                            <div class="col-6 col-md-3">
+                                <div class="text-muted small fw-semibold">Grocery purchase</div>
+                                <a asp-controller="GroceryPurchase" asp-action="Details" asp-route-id="@expense.GroceryPurchaseId">
+                                    @(expense.GroceryPurchase?.PurchaseNumber ?? $"Purchase #{expense.GroceryPurchaseId}")
+                                </a>
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(expense.Description))
+                        {
+                            <div class="col-12">
+                                <div class="text-muted small fw-semibold">Description</div>
+                                <p class="mb-0">@expense.Description</p>
+                            </div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(expense.ReceiptPath))
+                        {
+                            <div class="col-12">
+                                <div class="text-muted small fw-semibold">Receipt / attachment reference</div>
+                                <div class="text-break">@expense.ReceiptPath</div>
+                            </div>
+                        }
+                        @if (expense.IsVoided)
+                        {
+                            <div class="col-12 border-top pt-3">
+                                <div class="text-muted small fw-semibold">Void information</div>
+                                <div>@expense.VoidedAt?.ToString("dd MMM yyyy HH:mm")</div>
+                                <div>@expense.VoidReason</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-xl-4">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header py-3 bg-white">
+                    <h5 class="mb-0 fw-bold" style="color: #783020;">Payment summary</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-muted">Committed amount</span>
+                        <strong>৳@Model.PaymentSummary.TotalExpenseAmount.ToString("N2")</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-muted">Paid allocations</span>
+                        <strong>৳@Model.PaymentSummary.TotalPaid.ToString("N2")</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-muted">Outstanding</span>
+                        <strong>৳@Model.PaymentSummary.OutstandingAmount.ToString("N2")</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Status</span>
+                        @if (Model.PaymentSummary.PaymentStatus == "Paid")
+                        {
+                            <span class="badge bg-success">Paid</span>
+                        }
+                        else if (Model.PaymentSummary.PaymentStatus == "Partially Paid")
+                        {
+                            <span class="badge bg-warning text-dark">Partially Paid</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Unpaid</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 mt-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold" style="color: #783020;">Expense payment history</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">Date</th>
+                            <th class="text-end">Amount</th>
+                            <th>Method</th>
+                            <th>Reference</th>
+                            <th>Purchase payment</th>
+                            <th class="pe-4">Recorded by</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (expense.Payments.Count == 0)
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-4">No payment allocations have been recorded.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var payment in expense.Payments.OrderByDescending(item => item.PaymentDate).ThenByDescending(item => item.ExpensePaymentId))
+                            {
+                                <tr>
+                                    <td class="ps-4">@payment.PaymentDate.ToString("dd MMM yyyy")</td>
+                                    <td class="text-end fw-semibold">৳@payment.Amount.ToString("N2")</td>
+                                    <td>@(payment.PaymentMethod ?? "—")</td>
+                                    <td class="text-break">@(payment.Reference ?? "—")</td>
+                                    <td>
+                                        @if (payment.PurchasePaymentId.HasValue)
+                                        {
+                                            <span>#@payment.PurchasePaymentId</span>
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                    <td class="pe-4">@(payment.RecordedByUser?.UserName ?? "—")</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

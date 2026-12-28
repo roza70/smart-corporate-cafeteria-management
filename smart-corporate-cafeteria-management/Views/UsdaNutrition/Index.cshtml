@@ -1,0 +1,81 @@
+﻿@{
+    ViewData["Title"] = "USDA Nutrition Import";
+
+    bool datasetAvailable = ViewBag.DatasetAvailable ?? false;
+    int foodRecordCount = ViewBag.FoodRecordCount ?? 0;
+    string? importResult = ViewBag.ImportResult as string;
+}
+
+<div class="container mt-4">
+    <div class="card shadow-sm">
+        <div class="card-header text-white"
+             style="background-color: #A94730;">
+            <h4 class="mb-0">USDA FoodData Central</h4>
+        </div>
+
+        <div class="card-body">
+
+            <h5>Dataset Status</h5>
+
+            @if (datasetAvailable)
+            {
+                <div class="alert alert-success">
+                    <strong>Dataset Found!</strong>
+                    <br />
+                    USDA JSON dataset is available.
+                </div>
+
+                <p>
+                    <strong>Total USDA Food Records:</strong>
+                    @foodRecordCount
+                </p>
+            }
+            else
+            {
+                <div class="alert alert-danger">
+                    <strong>Dataset Not Found!</strong>
+                    Please check the USDA JSON file path in appsettings.json.
+                </div>
+            }
+
+            <hr />
+
+            <h5>Nutrition Import</h5>
+
+            <p>
+                Import verified USDA nutrition profiles
+                for cafeteria ingredients.
+            </p>
+
+            @if (datasetAvailable)
+            {
+                <form asp-controller="UsdaNutrition"
+                      asp-action="Import"
+                      method="post">
+
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit"
+                            class="btn text-white"
+                            style="background-color: #A94730;"
+                            onclick="return confirm('Are you sure you want to import USDA nutrition data?');">
+                        <i class="bi bi-database-add"></i>
+                        Import USDA Nutrition
+                    </button>
+                </form>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(importResult))
+            {
+                <hr />
+
+                <h5>Import Result</h5>
+
+                <div class="alert alert-info">
+                    <pre class="mb-0 text-wrap">@importResult</pre>
+                </div>
+            }
+
+        </div>
+    </div>
+</div>

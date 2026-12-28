@@ -147,7 +147,8 @@
                     {
                         <div class="row g-2 mb-3 ingredient-row">
 
-                            <div class="col-md-6">
+                            <!-- Ingredient -->
+                            <div class="col-md-4">
 
                                 <label class="form-label">
                                     Ingredient
@@ -174,7 +175,27 @@
 
                             </div>
 
-                            <div class="col-md-3">
+                            <!-- Nutrition Profile -->
+                            <div class="col-md-4">
+
+                                <label class="form-label">
+                                    USDA Nutrition Profile
+                                </label>
+
+                                <select name="RecipeIngredients[@i].IngredientNutritionId"
+                                        class="form-select nutrition-profile-select"
+                                        disabled>
+
+                                    <option value="">
+                                        Select an ingredient first
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <!-- Quantity -->
+                            <div class="col-md-2">
 
                                 <label class="form-label">
                                     Quantity
@@ -190,7 +211,8 @@
 
                             </div>
 
-                            <div class="col-md-2">
+                            <!-- Unit -->
+                            <div class="col-md-1">
 
                                 <label class="form-label">
                                     Unit
@@ -203,6 +225,7 @@
 
                             </div>
 
+                            <!-- Remove -->
                             <div class="col-md-1 d-flex align-items-end">
 
                                 <button type="button"
@@ -218,8 +241,8 @@
                 </div>
 
                 <p class="text-muted small mb-0">
-                    Select ingredients and enter their quantities.
-                    Unit is automatically taken from Ingredient Management.
+                    Select ingredients and their corresponding USDA nutrition
+                    profiles. Unit is automatically taken from Ingredient Management.
                 </p>
 
             </div>
@@ -252,6 +275,9 @@
         const container =
             document.getElementById("ingredientContainer");
 
+        const nutritionProfileUrl =
+            '@Url.Action("GetNutritionProfiles", "Recipe")';
+
         // Ingredient options with their units
         const ingredientOptions = `
                     @foreach (var ingredient in Model.AvailableIngredients)
@@ -272,6 +298,9 @@
                     row.querySelector(".ingredient-select").name =
                         `RecipeIngredients[${index}].IngredientId`;
 
+                    row.querySelector(".nutrition-profile-select").name =
+                        `RecipeIngredients[${index}].IngredientNutritionId`;
+
                     row.querySelector(".ingredient-quantity").name =
                         `RecipeIngredients[${index}].Quantity`;
 
@@ -290,7 +319,104 @@
             const unitInput =
                 row.querySelector(".ingredient-unit");
 
-            unitInput.value = selectedOption.dataset.unit || "";
+            unitInput.value =
+                selectedOption.dataset.unit || "";
+
+        }
+
+        // Load USDA nutrition profiles
+        async function loadNutritionProfiles(select) {
+
+            const row = select.closest(".ingredient-row");
+
+            const ingredientSelect =
+                row.querySelector(".ingredient-select");
+
+            const ingredientId = ingredientSelect.value;
+
+            select.innerHTML = "";
+
+            if (!ingredientId) {
+
+                select.add(new Option(
+                    "Select an ingredient first",
+                    ""
+                ));
+
+                select.disabled = true;
+
+                return;
+
+            }
+
+            select.disabled = true;
+
+            select.add(new Option(
+                "Loading nutrition profiles...",
+                ""
+            ));
+
+            try {
+
+                const response = await fetch(
+                    `${nutritionProfileUrl}?ingredientId=${encodeURIComponent(ingredientId)}`
+                );
+
+                if (!response.ok) {
+                    throw new Error("Unable to load nutrition profiles.");
+                }
+
+                const profiles = await response.json();
+
+                select.innerHTML = "";
+
+                select.add(new Option(
+                    "Select Nutrition Profile",
+                    ""
+                ));
+
+                if (profiles.length === 0) {
+
+                    select.add(new Option(
+                        "No nutrition profile available",
+                        ""
+                    ));
+
+                    select.disabled = true;
+
+                    return;
+
+                }
+
+                profiles.forEach(profile => {
+
+                    const label =
+                        `${profile.profileName} (${profile.nutritionUnit})`;
+
+                    select.add(new Option(
+                        label,
+                        profile.ingredientNutritionId
+                    ));
+
+                });
+
+                select.disabled = false;
+
+            }
+            catch (error) {
+
+                console.error(error);
+
+                select.innerHTML = "";
+
+                select.add(new Option(
+                    "Unable to load nutrition profiles",
+                    ""
+                ));
+
+                select.disabled = true;
+
+            }
 
         }
 
@@ -304,7 +430,7 @@
 
                 row.innerHTML = `
 
-                            <div class="col-md-6">
+                            <div class="col-md-4">
 
                                 <label class="form-label">
                                     Ingredient
@@ -323,7 +449,24 @@
 
                             </div>
 
-                            <div class="col-md-3">
+                            <div class="col-md-4">
+
+                                <label class="form-label">
+                                    USDA Nutrition Profile
+                                </label>
+
+                                <select class="form-select nutrition-profile-select"
+                                        disabled>
+
+                                    <option value="">
+                                        Select an ingredient first
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="col-md-2">
 
                                 <label class="form-label">
                                     Quantity
@@ -337,7 +480,7 @@
 
                             </div>
 
-                            <div class="col-md-2">
+                            <div class="col-md-1">
 
                                 <label class="form-label">
                                     Unit
@@ -381,26 +524,48 @@
 
         });
 
-        // Update unit when ingredient changes
+        // Update unit and nutrition profiles when ingredient changes
         container.addEventListener("change", function(event) {
 
             if (event.target.classList.contains("ingredient-select")) {
 
+                const row =
+                    event.target.closest(".ingredient-row");
+
                 updateUnit(event.target);
+
+                const profileSelect =
+                    row.querySelector(".nutrition-profile-select");
+
+                loadNutritionProfiles(profileSelect);
 
             }
 
         });
 
         // Initialize existing rows
-        updateIngredientIndexes();
+        function initializeIngredients() {
 
-        container.querySelectorAll(".ingredient-select")
-            .forEach(select => {
+            updateIngredientIndexes();
 
-                updateUnit(select);
+            container.querySelectorAll(".ingredient-select")
+                .forEach(select => {
 
-            });
+                    updateUnit(select);
+
+                    const row =
+                        select.closest(".ingredient-row");
+
+                    const profileSelect =
+                        row.querySelector(".nutrition-profile-select");
+
+                    loadNutritionProfiles(profileSelect);
+
+                });
+
+        }
+
+        initializeIngredients();
 
     </script>
 }

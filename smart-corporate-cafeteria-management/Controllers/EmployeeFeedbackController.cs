@@ -27,61 +27,17 @@ namespace smart_corporate_cafeteria_management.Controllers
 
         // =====================================
         // CREATE FEEDBACK
-        // EMPLOYEE + STAFF + ADMIN
         // =====================================
 
         [HttpGet]
         [Authorize(Roles = FeedbackRoles)]
-        public async Task<IActionResult> Create(int? collectionId = null)
+        public IActionResult Create()
         {
-            var currentUser = await _userManager.GetUserAsync(User);
-
-            if (currentUser == null)
-                return Challenge();
-
-            if (User.IsInRole("Employee"))
-            {
-                if (currentUser.EmployeeId == null || collectionId == null)
-                    return Forbid();
-
-                int employeeId = currentUser.EmployeeId.Value;
-
-                var collection = await _context.MealCollections
-                    .FirstOrDefaultAsync(m =>
-                        m.CollectionID == collectionId.Value &&
-                        m.EmployeeID == employeeId &&
-                        m.Status == "Approved");
-
-                if (collection == null)
-                    return NotFound();
-
-                bool alreadySubmitted = await _context.EmployeeFeedbacks
-                    .AnyAsync(f => f.CollectionID == collectionId.Value);
-
-                if (alreadySubmitted)
-                {
-                    TempData["Message"] =
-                        "You have already submitted feedback for this meal.";
-
-                    return RedirectToAction(nameof(MyFeedback));
-                }
-
-                return View(new EmployeeFeedback
-                {
-                    CollectionID = collectionId.Value
-                });
-            }
-
             return View(new EmployeeFeedback
             {
                 MealDate = DateTime.Today
             });
         }
-
-        // =====================================
-        // SAVE FEEDBACK
-        // EMPLOYEE + STAFF + ADMIN
-        // =====================================
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -93,57 +49,17 @@ namespace smart_corporate_cafeteria_management.Controllers
             if (currentUser == null)
                 return Challenge();
 
-            bool isEmployee = User.IsInRole("Employee");
-
             ModelState.Remove(nameof(feedback.FeedbackId));
             ModelState.Remove(nameof(feedback.UserId));
             ModelState.Remove(nameof(feedback.User));
             ModelState.Remove(nameof(feedback.MealCollection));
             ModelState.Remove(nameof(feedback.SubmittedAt));
 
-            if (isEmployee)
+            if (!feedback.MealDate.HasValue)
             {
-                if (currentUser.EmployeeId == null ||
-                    feedback.CollectionID == null)
-                {
-                    return Forbid();
-                }
-
-                int employeeId = currentUser.EmployeeId.Value;
-                int collectionId = feedback.CollectionID.Value;
-
-                var collection = await _context.MealCollections
-                    .FirstOrDefaultAsync(m =>
-                        m.CollectionID == collectionId &&
-                        m.EmployeeID == employeeId &&
-                        m.Status == "Approved");
-
-                if (collection == null)
-                    return NotFound();
-
-                bool alreadySubmitted = await _context.EmployeeFeedbacks
-                    .AnyAsync(f => f.CollectionID == collectionId);
-
-                if (alreadySubmitted)
-                {
-                    TempData["Message"] =
-                        "Feedback has already been submitted.";
-
-                    return RedirectToAction(nameof(MyFeedback));
-                }
-            }
-            else
-            {
-                feedback.CollectionID = null;
-
-                ModelState.Remove(nameof(feedback.CollectionID));
-
-                if (!feedback.MealDate.HasValue)
-                {
-                    ModelState.AddModelError(
-                        nameof(feedback.MealDate),
-                        "Please select the lunch date you are reviewing.");
-                }
+                ModelState.AddModelError(
+                    nameof(feedback.MealDate),
+                    "Please select the lunch date you are reviewing.");
             }
 
             if (!ModelState.IsValid)
@@ -151,22 +67,11 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             var newFeedback = new EmployeeFeedback
             {
-                CollectionID = isEmployee
-                    ? feedback.CollectionID
-                    : null,
-
+                CollectionID = null,
                 UserId = currentUser.Id,
-
+                MealDate = feedback.MealDate.Value.Date,
                 Rating = feedback.Rating,
-
                 Comments = feedback.Comments?.Trim(),
-
-                // Staff/Admin feedback saves the selected lunch date.
-                // Employee feedback remains linked to MealCollection.
-                MealDate = isEmployee
-                    ? null
-                    : feedback.MealDate?.Date,
-
                 SubmittedAt = DateTime.Now
             };
 
@@ -181,8 +86,9 @@ namespace smart_corporate_cafeteria_management.Controllers
             }
             catch (DbUpdateException)
             {
-                TempData["Message"] =
+                TempData["Error"] =
                     "Feedback could not be submitted. Please try again.";
+                return View(feedback);
             }
 
             return RedirectToAction(nameof(MyFeedback));
@@ -190,7 +96,6 @@ namespace smart_corporate_cafeteria_management.Controllers
 
         // =====================================
         // MY FEEDBACK
-        // EMPLOYEE + STAFF + ADMIN
         // =====================================
 
         [HttpGet]
@@ -218,8 +123,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // =====================================
-        // COMMUNITY FEEDBACK FEED
-        // ALL AUTHENTICATED USERS
+        // COMMUNITY FEEDBACK
         // =====================================
 
         [HttpGet]
@@ -244,8 +148,6 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .Where(u => userIds.Contains(u.Id))
                 .ToListAsync();
 
-            // LOAD EMPLOYEE NAMES
-
             var employeeIds = users
                 .Where(u => u.EmployeeId != null)
                 .Select(u => u.EmployeeId!.Value)
@@ -255,12 +157,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             var employeeNames = await _context.Employees
                 .AsNoTracking()
                 .Where(e => employeeIds.Contains(e.EmployeeId))
-                .ToDictionaryAsync(
-                    e => e.EmployeeId,
-                    e => e.EmployeeName
-                );
-
-            // LOAD STAFF NAMES
+                .ToDictionaryAsync(e => e.EmployeeId, e => e.EmployeeName);
 
             var staffIds = users
                 .Where(u => u.StaffID != null)
@@ -271,15 +168,11 @@ namespace smart_corporate_cafeteria_management.Controllers
             var staffNames = await _context.Set<CafeteriaStaff>()
                 .AsNoTracking()
                 .Where(s => staffIds.Contains(s.StaffID))
-                .ToDictionaryAsync(
-                    s => s.StaffID,
-                    s => s.StaffName
-                );
-
-            // PREPARE DISPLAY NAMES AND PHOTOS
+                .ToDictionaryAsync(s => s.StaffID, s => s.StaffName);
 
             var userDisplayNames = new Dictionary<string, string>();
             var userProfilePhotos = new Dictionary<string, string?>();
+            var userRoles = new Dictionary<string, string>();
 
             foreach (var user in users)
             {
@@ -287,39 +180,25 @@ namespace smart_corporate_cafeteria_management.Controllers
                     user.UserName ?? user.Email ?? "Community Member";
 
                 if (user.EmployeeId != null &&
-                    employeeNames.TryGetValue(
-                        user.EmployeeId.Value,
-                        out var employeeName))
+                    employeeNames.TryGetValue(user.EmployeeId.Value, out var employeeName))
                 {
                     displayName = employeeName;
                 }
                 else if (user.StaffID != null &&
-                         staffNames.TryGetValue(
-                             user.StaffID.Value,
-                             out var staffName))
+                         staffNames.TryGetValue(user.StaffID.Value, out var staffName))
                 {
                     displayName = staffName;
                 }
 
                 userDisplayNames[user.Id] = displayName;
-
                 userProfilePhotos[user.Id] = user.ProfilePhotoPath;
-            }
 
-            // LOAD IDENTITY ROLES
-
-            var userRoles = new Dictionary<string, string>();
-
-            foreach (var user in users)
-            {
                 var roles = await _userManager.GetRolesAsync(user);
 
                 userRoles[user.Id] = roles.Any()
                     ? string.Join(", ", roles)
                     : "Community Member";
             }
-
-            // LEGACY EMPLOYEE PROFILE PHOTOS
 
             var profilePhotos = await _userManager.Users
                 .AsNoTracking()
@@ -330,14 +209,11 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .Select(g => new
                 {
                     EmployeeId = g.Key,
-                    ProfilePhotoPath = g
-                        .Select(u => u.ProfilePhotoPath)
-                        .FirstOrDefault()
+                    ProfilePhotoPath = g.Select(u => u.ProfilePhotoPath).FirstOrDefault()
                 })
                 .ToDictionaryAsync(
                     u => u.EmployeeId,
-                    u => u.ProfilePhotoPath
-                );
+                    u => u.ProfilePhotoPath);
 
             ViewBag.UserDisplayNames = userDisplayNames;
             ViewBag.UserRoles = userRoles;
@@ -345,6 +221,156 @@ namespace smart_corporate_cafeteria_management.Controllers
             ViewBag.ProfilePhotos = profilePhotos;
 
             return View(feedbacks);
+        }
+
+        // =====================================
+        // EDIT FEEDBACK - GET
+        // ONLY OWNER CAN EDIT
+        // =====================================
+
+        [HttpGet]
+        [Authorize(Roles = FeedbackRoles)]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null)
+                return Challenge();
+
+            var feedback = await _context.EmployeeFeedbacks
+                .FirstOrDefaultAsync(f => f.FeedbackId == id);
+
+            if (feedback == null)
+                return NotFound();
+
+            if (!CanEditFeedback(feedback, currentUser.Id))
+                return Forbid();
+
+            return View(feedback);
+        }
+
+        // =====================================
+        // EDIT FEEDBACK - POST
+        // ONLY OWNER CAN EDIT
+        // =====================================
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = FeedbackRoles)]
+        public async Task<IActionResult> Edit(
+            int id,
+            EmployeeFeedback model)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null)
+                return Challenge();
+
+            var feedback = await _context.EmployeeFeedbacks
+                .FirstOrDefaultAsync(f => f.FeedbackId == id);
+
+            if (feedback == null)
+                return NotFound();
+
+            if (!CanEditFeedback(feedback, currentUser.Id))
+                return Forbid();
+
+            ModelState.Remove(nameof(model.FeedbackId));
+            ModelState.Remove(nameof(model.UserId));
+            ModelState.Remove(nameof(model.User));
+            ModelState.Remove(nameof(model.MealCollection));
+            ModelState.Remove(nameof(model.SubmittedAt));
+            ModelState.Remove(nameof(model.CollectionID));
+
+            if (!model.MealDate.HasValue)
+            {
+                ModelState.AddModelError(
+                    nameof(model.MealDate),
+                    "Please select the lunch date.");
+            }
+
+            if (!ModelState.IsValid)
+                return View(model);
+
+            feedback.Rating = model.Rating;
+            feedback.Comments = model.Comments?.Trim();
+            feedback.MealDate = model.MealDate.Value.Date;
+
+            try
+            {
+                await _context.SaveChangesAsync();
+
+                TempData["Message"] = "Feedback updated successfully.";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (DbUpdateException)
+            {
+                ModelState.AddModelError(
+                    "",
+                    "Could not update feedback. Please try again.");
+
+                return View(model);
+            }
+        }
+
+        // =====================================
+        // DELETE FEEDBACK - GET
+        // OWNER OR ADMIN
+        // =====================================
+
+        [HttpGet]
+        [Authorize(Roles = FeedbackRoles)]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null)
+                return Challenge();
+
+            var feedback = await _context.EmployeeFeedbacks
+                .AsNoTracking()
+                .FirstOrDefaultAsync(f => f.FeedbackId == id);
+
+            if (feedback == null)
+                return NotFound();
+
+            if (!CanDeleteFeedback(feedback, currentUser.Id))
+                return Forbid();
+
+            return View(feedback);
+        }
+
+        // =====================================
+        // DELETE FEEDBACK - POST
+        // OWNER OR ADMIN
+        // =====================================
+
+        [HttpPost]
+        [ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = FeedbackRoles)]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+
+            if (currentUser == null)
+                return Challenge();
+
+            var feedback = await _context.EmployeeFeedbacks
+                .FirstOrDefaultAsync(f => f.FeedbackId == id);
+
+            if (feedback == null)
+                return NotFound();
+
+            if (!CanDeleteFeedback(feedback, currentUser.Id))
+                return Forbid();
+
+            _context.EmployeeFeedbacks.Remove(feedback);
+            await _context.SaveChangesAsync();
+
+            TempData["Message"] = "Feedback deleted successfully.";
+
+            return RedirectToAction(nameof(Index));
         }
 
         // =====================================
@@ -360,13 +386,34 @@ namespace smart_corporate_cafeteria_management.Controllers
                 .Include(f => f.User)
                 .Include(f => f.MealCollection)
                     .ThenInclude(m => m!.Employee)
-                .FirstOrDefaultAsync(f =>
-                    f.FeedbackId == id);
+                .FirstOrDefaultAsync(f => f.FeedbackId == id);
 
             if (feedback == null)
                 return NotFound();
 
             return View(feedback);
+        }
+
+        // =====================================
+        // PERMISSION CHECKS
+        // =====================================
+
+        private bool CanEditFeedback(
+            EmployeeFeedback feedback,
+            string currentUserId)
+        {
+            // Only feedback owner can edit.
+            // Admin cannot edit another user's feedback.
+            return feedback.UserId == currentUserId;
+        }
+
+        private bool CanDeleteFeedback(
+            EmployeeFeedback feedback,
+            string currentUserId)
+        {
+            // Owner or Admin can delete.
+            return User.IsInRole("Admin") ||
+                   feedback.UserId == currentUserId;
         }
     }
 }

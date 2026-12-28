@@ -1,0 +1,151 @@
+/*
+ * Shared light-reflection treatment for module hero headings.
+ * Selectors are intentionally limited to hero/banner title elements.
+ */
+.sc-module-banner .sc-module-banner__title,
+.sc-hero-banner .sc-hero-title,
+.fs-page .fs-hero h1,
+section.nd-hero .nd-hero-content h1,
+.profile-card .profile-cover h2,
+.sc-split-card .sc-split-card__media h2 {
+    position: relative;
+    isolation: isolate;
+    color: #fff;
+    background-image: linear-gradient(
+        108deg,
+        #fff 0%,
+        #fff 36%,
+        #fff9e9 41%,
+        #ead39b 45%,
+        #fff 49%,
+        #fff 100%
+    );
+    background-size: 260% 100%;
+    background-position: -130% 0;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow:
+        0 0 7px rgba(255, 255, 255, .34),
+        0 0 18px rgba(255, 255, 255, .14);
+    animation:
+        hero-heading-shimmer 6.2s ease-in-out infinite,
+        hero-heading-sparkle 6.2s ease-in-out infinite;
+}
+
+.sc-module-banner .sc-module-banner__title::after,
+.sc-hero-banner .sc-hero-title::after,
+.fs-page .fs-hero h1::after,
+section.nd-hero .nd-hero-content h1::after,
+.profile-card .profile-cover h2::after,
+.sc-split-card .sc-split-card__media h2::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: -0.08em 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(ellipse 1px 4px at 8% 24%, rgba(255, 255, 239, .98) 0 55%, transparent 100%),
+        radial-gradient(ellipse 4px 1px at 8% 24%, rgba(255, 255, 239, .98) 0 55%, transparent 100%),
+        radial-gradient(ellipse 1px 3.5px at 91% 17%, rgba(255, 225, 157, .92) 0 55%, transparent 100%),
+        radial-gradient(ellipse 3.5px 1px at 91% 17%, rgba(255, 225, 157, .92) 0 55%, transparent 100%),
+        radial-gradient(ellipse 1px 3px at 53% 89%, rgba(255, 255, 255, .92) 0 55%, transparent 100%),
+        radial-gradient(ellipse 3px 1px at 53% 89%, rgba(255, 255, 255, .92) 0 55%, transparent 100%);
+    background-repeat: no-repeat;
+    opacity: 0;
+    animation: hero-heading-twinkles 5.8s ease-in-out infinite;
+}
+
+@keyframes hero-heading-shimmer {
+    0% {
+        background-position: -130% 0;
+    }
+    72%, 100% {
+        background-position: 130% 0;
+    }
+}
+
+@supports not ((background-clip: text) or (-webkit-background-clip: text)) {
+    .sc-module-banner .sc-module-banner__title,
+    .sc-hero-banner .sc-hero-title,
+    .fs-page .fs-hero h1,
+    section.nd-hero .nd-hero-content h1,
+    .profile-card .profile-cover h2,
+    .sc-split-card .sc-split-card__media h2 {
+        color: #fff;
+        -webkit-text-fill-color: #fff;
+        background: none;
+        animation: none;
+        filter: none;
+    }
+}
+
+@keyframes hero-heading-sparkle {
+    0%, 20%, 100% {
+        text-shadow:
+            0 0 7px rgba(255, 255, 255, .34),
+            0 0 18px rgba(255, 255, 255, .14);
+        filter: brightness(1);
+    }
+    23% {
+        text-shadow:
+            0 0 9px rgba(255, 255, 255, .52),
+            0 0 24px rgba(255, 255, 255, .24);
+        filter: brightness(1.08);
+    }
+    26% {
+        text-shadow:
+            0 0 7px rgba(255, 255, 255, .34),
+            0 0 18px rgba(255, 255, 255, .14);
+        filter: brightness(1);
+    }
+    67% {
+        text-shadow:
+            0 0 8px rgba(255, 255, 255, .44),
+            0 0 21px rgba(255, 255, 255, .2);
+        filter: brightness(1.04);
+    }
+    70% {
+        text-shadow:
+            0 0 7px rgba(255, 255, 255, .34),
+            0 0 18px rgba(255, 255, 255, .14);
+        filter: brightness(1);
+    }
+}
+
+@keyframes hero-heading-twinkles {
+    0%, 17%, 100% { opacity: 0; }
+    21% { opacity: .9; }
+    25% { opacity: .12; }
+    57% { opacity: .12; }
+    61% { opacity: .72; }
+    65% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sc-module-banner .sc-module-banner__title,
+    .sc-hero-banner .sc-hero-title,
+    .fs-page .fs-hero h1,
+    section.nd-hero .nd-hero-content h1,
+    .profile-card .profile-cover h2,
+    .sc-split-card .sc-split-card__media h2 {
+        color: #fff;
+        background: none;
+        -webkit-text-fill-color: #fff;
+        text-shadow:
+            0 0 7px rgba(255, 255, 255, .34),
+            0 0 18px rgba(255, 255, 255, .14);
+        animation: none;
+        filter: none;
+    }
+
+    .sc-module-banner .sc-module-banner__title::after,
+    .sc-hero-banner .sc-hero-title::after,
+    .fs-page .fs-hero h1::after,
+    section.nd-hero .nd-hero-content h1::after,
+    .profile-card .profile-cover h2::after,
+    .sc-split-card .sc-split-card__media h2::after {
+        animation: none;
+        opacity: 0;
+    }
+}

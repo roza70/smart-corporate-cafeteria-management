@@ -4,158 +4,145 @@
     ViewData["Title"] = "Get Your Lunch Token";
 }
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-7 col-md-9">
+<div class="row justify-content-center py-2">
+    <div class="col-xl-10">
 
-            <div class="card border-0 shadow-lg rounded-4">
+        <div class="sc-split-card">
 
-                <div class="card-body p-4 p-md-5 text-center">
-
-                    <div class="mb-3">
-                        <span style="font-size: 55px;">🍽️</span>
-                    </div>
-
-                    <h2 class="fw-bold mb-2">
-                        Get Your Lunch Token
-                    </h2>
-
-                    <p class="text-muted mb-4">
-                        Welcome to Smart Corporate Cafeteria.
-                        Get your daily lunch token using one of the methods below.
-                    </p>
-
-                    @if (TempData["Message"] != null)
-                    {
-                        <div class="alert @(TempData["Status"]?.ToString() == "Approved" ? "alert-success" : "alert-danger")">
-                            @TempData["Message"]
-                        </div>
-                    }
-
-                    @if (User.Identity?.IsAuthenticated == true &&
-                         User.IsInRole("Employee"))
-                    {
-                        <div class="border rounded-3 p-4 mb-4">
-
-                            <h5 class="fw-bold mb-2">
-                                Login Account
-                            </h5>
-
-                            <p class="text-muted">
-                                You are logged in. Request your lunch token using your employee account.
-                            </p>
-
-                            <form asp-controller="EmployeeMealToken"
-                                  asp-action="RequestUsingLogin"
-                                  method="post">
-
-                                @Html.AntiForgeryToken()
-
-                                <button type="submit"
-                                        class="btn btn-success btn-lg w-100">
-                                    Get My Lunch Token
-                                </button>
-
-                            </form>
-                        </div>
-                    }
-                    else if (User.Identity?.IsAuthenticated != true)
-                    {
-                        <div class="border rounded-3 p-4 mb-4">
-
-                            <h5 class="fw-bold mb-2">
-                                Employee Login
-                            </h5>
-
-                            <p class="text-muted">
-                                Already have an employee account? Login to get your token.
-                            </p>
-
-                            <a asp-controller="Account"
-                               asp-action="Login"
-                               class="btn btn-success btn-lg w-100">
-                                Login to My Account
-                            </a>
-
-                        </div>
-                    }
-
-                    <div class="my-4">
-                        <span class="text-muted fw-semibold">
-                            OR
-                        </span>
-                    </div>
-
-                    <div class="border rounded-3 p-4 text-start">
-
-                        <h5 class="fw-bold text-center mb-3">
-                            Manual Employee Verification
-                        </h5>
-
-                        <p class="text-muted text-center small">
-                            Enter your registered employee name and ID.
-                        </p>
-
-                        <form asp-controller="EmployeeMealToken"
-                              asp-action="RequestUsingManualEntry"
-                              method="post">
-
-                            @Html.AntiForgeryToken()
-
-                            <div class="mb-3">
-                                <label asp-for="EmployeeName"
-                                       class="form-label fw-semibold">
-                                    Employee Name
-                                </label>
-
-                                <input asp-for="EmployeeName"
-                                       class="form-control form-control-lg"
-                                       placeholder="Enter your full name" />
-
-                                <span asp-validation-for="EmployeeName"
-                                      class="text-danger small">
-                                </span>
-                            </div>
-
-                            <div class="mb-3">
-                                <label asp-for="EmployeeID"
-                                       class="form-label fw-semibold">
-                                    Employee ID
-                                </label>
-
-                                <input asp-for="EmployeeID"
-                                       type="number"
-                                       class="form-control form-control-lg"
-                                       placeholder="Enter your Employee ID" />
-
-                                <span asp-validation-for="EmployeeID"
-                                      class="text-danger small">
-                                </span>
-                            </div>
-
-                            <button type="submit"
-                                    class="btn btn-primary btn-lg w-100">
-                                Verify & Get Token
-                            </button>
-
-                        </form>
-
-                        <div class="alert alert-warning mt-3 mb-0 small">
-                            <strong>Security notice:</strong>
-                            Name and Employee ID alone do not provide strong identity verification.
-                            Additional verification such as OTP is recommended.
-                        </div>
-
-                    </div>
-
+            <!-- PHOTO SIDE -->
+            <div class="sc-split-card__media"
+                 style="background-image: url('@Url.Content("~/images/hero-cafeteria.jpg")');">
+                <span class="sc-eyebrow mb-2">
+                    <i class="bi bi-ticket-perforated"></i>
+                    Daily Self-Service
+                </span>
+                <h2 class="font-editorial text-white fw-bold mb-2">
+                    Claim Today's Lunch Token
+                </h2>
+                <p class="small mb-3" style="color:rgba(255,255,255,0.86); max-width:360px;">
+                    Complimentary fresh lunch is served every workday. Each employee can
+                    collect one verified QR meal token per day.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="sc-glass-chip py-1 px-3 small">
+                        <i class="bi bi-check2-circle"></i>
+                        Instant QR Token
+                    </span>
+                    <span class="sc-glass-chip py-1 px-3 small">
+                        <i class="bi bi-shield-check"></i>
+                        One Per Day
+                    </span>
                 </div>
             </div>
 
-            <p class="text-center text-muted small mt-4">
-                Smart Corporate Cafeteria, Catering & Kitchen Management System
-            </p>
+            <!-- FORM SIDE -->
+            <div class="sc-split-card__body">
+
+                @if (TempData["Message"] != null)
+                {
+                    <div class="alert @(TempData["Status"]?.ToString() == "Approved" ? "alert-success" : "alert-danger") mb-4">
+                        @TempData["Message"]
+                    </div>
+                }
+
+                @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Employee"))
+                {
+                    <div class="p-4 rounded-4 mb-4"
+                         style="background:var(--sc-forest-soft); border:1px solid #d7e3d6;">
+                        <h5 class="font-editorial fw-bold mb-1" style="color:var(--sc-forest);">
+                            Signed-In Employee Account
+                        </h5>
+                        <p class="text-muted small mb-3">
+                            Request your lunch token instantly using your verified account.
+                        </p>
+
+                        <form asp-controller="EmployeeMealToken"
+                              asp-action="RequestUsingLogin"
+                              method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sc-forest btn-lg w-100">
+                                <i class="bi bi-ticket-perforated me-2"></i>
+                                Get My Lunch Token
+                            </button>
+                        </form>
+                    </div>
+                }
+                else if (User.Identity?.IsAuthenticated != true)
+                {
+                    <div class="p-4 rounded-4 mb-4"
+                         style="background:var(--sc-forest-soft); border:1px solid #d7e3d6;">
+                        <h5 class="font-editorial fw-bold mb-1" style="color:var(--sc-forest);">
+                            Employee Login
+                        </h5>
+                        <p class="text-muted small mb-3">
+                            Already have an employee account? Sign in for fastest token pickup.
+                        </p>
+                        <a asp-controller="Account"
+                           asp-action="Login"
+                           class="btn btn-sc-forest btn-lg w-100">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>
+                            Login to My Account
+                        </a>
+                    </div>
+                }
+
+                <div class="d-flex align-items-center gap-3 my-3">
+                    <hr class="flex-grow-1 m-0" style="border-color:var(--sc-border);" />
+                    <span class="small fw-bold text-muted">OR</span>
+                    <hr class="flex-grow-1 m-0" style="border-color:var(--sc-border);" />
+                </div>
+
+                <div>
+                    <h5 class="font-editorial fw-bold mb-1" style="color:var(--sc-forest);">
+                        Manual Employee Verification
+                    </h5>
+                    <p class="text-muted small mb-3">
+                        Enter your registered full name and Employee ID.
+                    </p>
+
+                    <form asp-controller="EmployeeMealToken"
+                          asp-action="RequestUsingManualEntry"
+                          method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label asp-for="EmployeeName" class="form-label fw-semibold small">
+                                Employee Name
+                            </label>
+                            <input asp-for="EmployeeName"
+                                   class="form-control"
+                                   placeholder="Enter your full name" />
+                            <span asp-validation-for="EmployeeName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="EmployeeID" class="form-label fw-semibold small">
+                                Employee ID
+                            </label>
+                            <input asp-for="EmployeeID"
+                                   type="number"
+                                   class="form-control"
+                                   placeholder="Enter your Employee ID" />
+                            <span asp-validation-for="EmployeeID" class="text-danger small"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-sc-terracotta btn-lg w-100">
+                            <i class="bi bi-patch-check me-2"></i>
+                            Verify &amp; Get Token
+                        </button>
+                    </form>
+
+                    <div class="alert alert-warning mt-3 mb-0 small">
+                        <strong>Security notice:</strong>
+                        Name and Employee ID alone do not provide strong identity verification.
+                        Additional verification such as OTP is recommended.
+                    </div>
+                </div>
+
+            </div>
 
         </div>
+
     </div>
 </div>
 

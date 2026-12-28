@@ -128,10 +128,11 @@
                                 <td>@counter</td>
 
                                 <td>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="ingredient-icon">
-                                            <i class="bi bi-egg-fried"></i>
-                                        </div>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="@FoodImageHelper.GetIngredientImage(ingredient.IngredientName)"
+                                             alt="@ingredient.IngredientName"
+                                             class="sc-item-thumb sc-item-thumb--sm"
+                                             loading="lazy" />
                                         <span class="fw-semibold">
                                             @ingredient.IngredientName
                                         </span>

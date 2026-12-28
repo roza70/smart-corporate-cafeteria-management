@@ -197,7 +197,13 @@
                                 <tr>
 
                                     <td class="fw-semibold">
-                                        @supplier.SupplierName
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img src="~/images/feature-produce.jpg"
+                                                 alt="@supplier.SupplierName"
+                                                 class="sc-item-thumb sc-item-thumb--sm"
+                                                 loading="lazy" />
+                                            <span>@supplier.SupplierName</span>
+                                        </div>
                                     </td>
 
                                     <td>

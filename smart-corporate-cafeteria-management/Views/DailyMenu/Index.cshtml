@@ -99,7 +99,13 @@
                                     </td>
 
                                     <td>
-                                        @(menu.Description ?? "No description")
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img src="~/images/banner-employee.jpg"
+                                                 alt="Daily Menu @menu.MenuDate.ToString("dd MMM yyyy")"
+                                                 class="sc-item-thumb sc-item-thumb--sm"
+                                                 loading="lazy" />
+                                            <span>@(menu.Description ?? "No description")</span>
+                                        </div>
                                     </td>
 
                                     <!-- Menu Status -->

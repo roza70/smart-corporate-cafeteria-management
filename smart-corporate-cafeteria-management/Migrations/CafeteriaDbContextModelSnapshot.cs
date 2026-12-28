@@ -9,7 +9,6 @@ using smart_corporate_cafeteria_management.Data;
 #nullable disable
 
 namespace smart_corporate_cafeteria_management.Migrations
-{
     [DbContext(typeof(CafeteriaDbContext))]
     partial class CafeteriaDbContextModelSnapshot : ModelSnapshot
     {
@@ -238,6 +237,67 @@ namespace smart_corporate_cafeteria_management.Migrations
                         .HasFilter("[StaffID] IS NOT NULL");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Budget", b =>
+                {
+                    b.Property<int>("BudgetId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BudgetId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ExpenseCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PeriodType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("BudgetId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("ExpenseCategoryId", "PeriodType", "StartDate")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_Budget_Category_Period_StartDate");
+
+                    b.HasIndex("ExpenseCategoryId", "IsActive", "StartDate", "EndDate")
+                        .HasDatabaseName("IX_Budget_Category_Active_Dates");
+
+                    b.ToTable("Budget", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Budget_Amount_Positive", "[Amount] > 0");
+
+                            t.HasCheckConstraint("CK_Budget_DateRange", "[EndDate] >= [StartDate]");
+
+                            t.HasCheckConstraint("CK_Budget_PeriodType", "[PeriodType] IN ('Monthly', 'Yearly')");
+                        });
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.CafeteriaStaff", b =>
@@ -478,6 +538,285 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.ToTable("EmployeeFeedbacks", (string)null);
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Expense", b =>
+                {
+                    b.Property<int>("ExpenseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ExpenseId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("ExpenseCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ExpenseDate")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("GroceryPurchaseId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsVoided")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ReceiptPath")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int?>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("VoidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ExpenseId");
+
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("IX_Expense_CreatedByUserId");
+
+                    b.HasIndex("GroceryPurchaseId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_Expense_GroceryPurchase")
+                        .HasFilter("[GroceryPurchaseId] IS NOT NULL");
+
+                    b.HasIndex("SupplierId")
+                        .HasDatabaseName("IX_Expense_SupplierId");
+
+                    b.HasIndex("ExpenseCategoryId", "ExpenseDate", "IsVoided")
+                        .HasDatabaseName("IX_Expense_Category_Date_Voided");
+
+                    b.ToTable("Expense", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Expense_Amount_Positive", "[Amount] > 0");
+
+                            t.HasCheckConstraint("CK_Expense_SourcePurchaseMatch", "([SourceType] = 'Manual' AND [GroceryPurchaseId] IS NULL) OR ([SourceType] = 'GroceryPurchase' AND [GroceryPurchaseId] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Expense_SourceType", "[SourceType] IN ('Manual', 'GroceryPurchase')");
+
+                            t.HasCheckConstraint("CK_Expense_VoidFields", "([IsVoided] = 0 AND [VoidedAt] IS NULL AND [VoidReason] IS NULL) OR ([IsVoided] = 1 AND [VoidedAt] IS NOT NULL AND [VoidReason] IS NOT NULL AND LEN(LTRIM(RTRIM([VoidReason]))) > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.ExpenseCategory", b =>
+                {
+                    b.Property<int>("ExpenseCategoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ExpenseCategoryId"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("ExpenseCategoryId");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_ExpenseCategory_Code");
+
+                    b.ToTable("ExpenseCategory", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            ExpenseCategoryId = 1,
+                            Code = "GROCERY",
+                            CreatedAt = new DateTime(2026, 12, 28, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsSystem = true,
+                            Name = "Grocery & Food Ingredients"
+                        },
+                        new
+                        {
+                            ExpenseCategoryId = 2,
+                            Code = "GAS",
+                            CreatedAt = new DateTime(2026, 12, 28, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsSystem = true,
+                            Name = "Gas & Fuel"
+                        },
+                        new
+                        {
+                            ExpenseCategoryId = 3,
+                            Code = "ELECTRICITY",
+                            CreatedAt = new DateTime(2026, 12, 28, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsSystem = true,
+                            Name = "Electricity"
+                        },
+                        new
+                        {
+                            ExpenseCategoryId = 4,
+                            Code = "WATER",
+                            CreatedAt = new DateTime(2026, 12, 28, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsSystem = true,
+                            Name = "Water"
+                        },
+                        new
+                        {
+                            ExpenseCategoryId = 5,
+                            Code = "MAINTENANCE",
+                            CreatedAt = new DateTime(2026, 12, 28, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsSystem = true,
+                            Name = "Maintenance & Repair"
+                        },
+                        new
+                        {
+                            ExpenseCategoryId = 6,
+                            Code = "TRANSPORT",
+                            CreatedAt = new DateTime(2026, 12, 28, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsSystem = true,
+                            Name = "Transportation & Delivery"
+                        },
+                        new
+                        {
+                            ExpenseCategoryId = 7,
+                            Code = "OTHER",
+                            CreatedAt = new DateTime(2026, 12, 28, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsSystem = true,
+                            Name = "Other Expenses"
+                        },
+                        new
+                        {
+                            ExpenseCategoryId = 8,
+                            Code = "CLEANING_HYGIENE",
+                            CreatedAt = new DateTime(2026, 12, 28, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsSystem = true,
+                            Name = "Cleaning & Hygiene"
+                        },
+                        new
+                        {
+                            ExpenseCategoryId = 9,
+                            Code = "KITCHEN_CONSUMABLES",
+                            CreatedAt = new DateTime(2026, 12, 28, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsSystem = true,
+                            Name = "Kitchen Consumables"
+                        },
+                        new
+                        {
+                            ExpenseCategoryId = 10,
+                            Code = "KITCHEN_EQUIPMENT",
+                            CreatedAt = new DateTime(2026, 12, 28, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsActive = true,
+                            IsSystem = true,
+                            Name = "Kitchen Equipment & Utensils"
+                        });
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.ExpensePayment", b =>
+                {
+                    b.Property<int>("ExpensePaymentId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ExpensePaymentId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ExpenseId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("PaymentDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("PaymentMethod")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("PurchasePaymentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RecordedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("ExpensePaymentId");
+
+                    b.HasIndex("PurchasePaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_ExpensePayment_PurchasePayment")
+                        .HasFilter("[PurchasePaymentId] IS NOT NULL");
+
+                    b.HasIndex("RecordedByUserId")
+                        .HasDatabaseName("IX_ExpensePayment_RecordedByUserId");
+
+                    b.HasIndex("ExpenseId", "PaymentDate")
+                        .HasDatabaseName("IX_ExpensePayment_Expense_Date");
+
+                    b.ToTable("ExpensePayment", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ExpensePayment_Amount_Positive", "[Amount] > 0");
+                        });
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.FoodCategory", b =>
                 {
                     b.Property<int>("CategoryID")
@@ -712,6 +1051,102 @@ namespace smart_corporate_cafeteria_management.Migrations
                         .HasDatabaseName("UQ_Ingredient_IngredientName");
 
                     b.ToTable("Ingredient", (string)null);
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.IngredientNutrition", b =>
+                {
+                    b.Property<int>("IngredientNutritionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IngredientNutritionId"));
+
+                    b.Property<decimal>("Calories")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Carbohydrates")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("ConversionIsApproximate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("ConversionSource")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("DataSource")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("DensityGPerMl")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("Fat")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("FdcId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Fiber")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("IngredientId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NutritionBasis")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("NutritionUnit")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("ProfileName")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasDefaultValue("Default");
+
+                    b.Property<decimal>("Protein")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Sodium")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Sugar")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UsdaDataType")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("UsdaFoodDescription")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("IngredientNutritionId");
+
+                    b.HasIndex("IngredientId", "ProfileName")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_IngredientNutrition_Ingredient_Profile");
+
+                    b.ToTable("IngredientNutrition", (string)null);
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.IngredientPlan", b =>
@@ -1161,6 +1596,9 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.Property<int>("IngredientId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("IngredientNutritionId")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Quantity")
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
@@ -1178,11 +1616,83 @@ namespace smart_corporate_cafeteria_management.Migrations
 
                     b.HasIndex("IngredientId");
 
-                    b.HasIndex("RecipeId", "IngredientId")
+                    b.HasIndex("IngredientNutritionId");
+
+                    b.HasIndex("RecipeId", "IngredientNutritionId")
                         .IsUnique()
-                        .HasDatabaseName("UQ_RecipeIngredient_Recipe_Ingredient");
+                        .HasDatabaseName("UQ_RecipeIngredient_Recipe_NutritionProfile")
+                        .HasFilter("[IngredientNutritionId] IS NOT NULL");
 
                     b.ToTable("RecipeIngredient", (string)null);
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.RecipioConversation", b =>
+                {
+                    b.Property<int>("RecipioConversationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RecipioConversationId"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("RecipioConversationId");
+
+                    b.HasIndex("UserId", "UpdatedAtUtc")
+                        .HasDatabaseName("IX_RecipioConversations_User_UpdatedAt");
+
+                    b.ToTable("RecipioConversations", (string)null);
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.RecipioMessage", b =>
+                {
+                    b.Property<int>("RecipioMessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RecipioMessageId"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RecipioConversationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("SourcesJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("UsedWebGrounding")
+                        .HasColumnType("bit");
+
+                    b.HasKey("RecipioMessageId");
+
+                    b.HasIndex("RecipioConversationId", "CreatedAtUtc")
+                        .HasDatabaseName("IX_RecipioMessages_Conversation_CreatedAt");
+
+                    b.ToTable("RecipioMessages", (string)null);
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.StaffRole", b =>
@@ -1399,6 +1909,27 @@ namespace smart_corporate_cafeteria_management.Migrations
                         .HasConstraintName("FK_ApplicationUser_CafeteriaStaff");
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Budget", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.ApplicationUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Budget_ApplicationUser");
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.ExpenseCategory", "ExpenseCategory")
+                        .WithMany("Budgets")
+                        .HasForeignKey("ExpenseCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Budget_ExpenseCategory");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("ExpenseCategory");
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.DailyMenuItem", b =>
                 {
                     b.HasOne("smart_corporate_cafeteria_management.Models.FoodItem", "FoodItem")
@@ -1447,6 +1978,72 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.Navigation("MealCollection");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Expense", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.ApplicationUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Expense_ApplicationUser");
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.ExpenseCategory", "ExpenseCategory")
+                        .WithMany("Expenses")
+                        .HasForeignKey("ExpenseCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_Expense_ExpenseCategory");
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.GroceryPurchase", "GroceryPurchase")
+                        .WithOne()
+                        .HasForeignKey("smart_corporate_cafeteria_management.Models.Expense", "GroceryPurchaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Expense_GroceryPurchase");
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Expense_Supplier");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("ExpenseCategory");
+
+                    b.Navigation("GroceryPurchase");
+
+                    b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.ExpensePayment", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.Expense", "Expense")
+                        .WithMany("Payments")
+                        .HasForeignKey("ExpenseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ExpensePayment_Expense");
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.PurchasePayment", "PurchasePayment")
+                        .WithOne()
+                        .HasForeignKey("smart_corporate_cafeteria_management.Models.ExpensePayment", "PurchasePaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ExpensePayment_PurchasePayment");
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.ApplicationUser", "RecordedByUser")
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_ExpensePayment_ApplicationUser");
+
+                    b.Navigation("Expense");
+
+                    b.Navigation("PurchasePayment");
+
+                    b.Navigation("RecordedByUser");
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.FoodItem", b =>
@@ -1511,6 +2108,18 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.Navigation("GroceryPurchase");
 
                     b.Navigation("InventoryItem");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.IngredientNutrition", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.Ingredient", "Ingredient")
+                        .WithMany("IngredientNutritions")
+                        .HasForeignKey("IngredientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_IngredientNutrition_Ingredient");
+
+                    b.Navigation("Ingredient");
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.IngredientPlan", b =>
@@ -1660,6 +2269,12 @@ namespace smart_corporate_cafeteria_management.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_RecipeIngredient_Ingredient");
 
+                    b.HasOne("smart_corporate_cafeteria_management.Models.IngredientNutrition", "IngredientNutrition")
+                        .WithMany()
+                        .HasForeignKey("IngredientNutritionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_RecipeIngredient_IngredientNutrition");
+
                     b.HasOne("smart_corporate_cafeteria_management.Models.Recipe", "Recipe")
                         .WithMany("RecipeIngredients")
                         .HasForeignKey("RecipeId")
@@ -1669,7 +2284,31 @@ namespace smart_corporate_cafeteria_management.Migrations
 
                     b.Navigation("Ingredient");
 
+                    b.Navigation("IngredientNutrition");
+
                     b.Navigation("Recipe");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.RecipioConversation", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.RecipioMessage", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.RecipioConversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("RecipioConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.StaffRoleAssignment", b =>
@@ -1734,6 +2373,18 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.Navigation("Employees");
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Expense", b =>
+                {
+                    b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.ExpenseCategory", b =>
+                {
+                    b.Navigation("Budgets");
+
+                    b.Navigation("Expenses");
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.FoodCategory", b =>
                 {
                     b.Navigation("FoodItems");
@@ -1746,6 +2397,8 @@ namespace smart_corporate_cafeteria_management.Migrations
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Ingredient", b =>
                 {
+                    b.Navigation("IngredientNutritions");
+
                     b.Navigation("RecipeIngredients");
                 });
 
@@ -1769,6 +2422,11 @@ namespace smart_corporate_cafeteria_management.Migrations
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Recipe", b =>
                 {
                     b.Navigation("RecipeIngredients");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.RecipioConversation", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.StaffRole", b =>

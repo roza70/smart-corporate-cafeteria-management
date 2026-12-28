@@ -10,6 +10,8 @@ namespace smart_corporate_cafeteria_management.Configuration
         public string BaseUrl { get; set; } =
             "https://sandbox.sslcommerz.com";
 
+        public string PaymentEnvironment { get; set; } = "Production";
+
         public string SuccessUrl { get; set; } = string.Empty;
 
         public string FailUrl { get; set; } = string.Empty;

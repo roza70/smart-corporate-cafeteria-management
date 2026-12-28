@@ -1,0 +1,117 @@
+@model smart_corporate_cafeteria_management.ViewModels.RecipioIndexViewModel
+@{
+    ViewData["Title"] = "Recipio";
+    ViewData["HideAutoBanner"] = true;
+    var isAdmin = User.IsInRole("Admin");
+    var isKitchen = User.IsInRole("Kitchen Staff");
+    var isProcurement = User.IsInRole("Procurement Staff");
+    var isEmployee = User.IsInRole("Employee");
+}
+
+<div id="recipio-app" class="recipio-shell"
+     data-send-url="@Url.Action("Send", "Recipio")"
+     data-history-url="@Url.Action("History", "Recipio")"
+     data-delete-url="@Url.Action("Delete", "Recipio")">
+    @Html.AntiForgeryToken()
+    <aside id="recipio-sidebar" class="recipio-sidebar" aria-label="Conversation history">
+        <div class="recipio-brand">
+            <div class="recipio-mark"><i class="bi bi-egg-fried"></i></div>
+            <div><strong>Recipio</strong><span>Food intelligence</span></div>
+            <button class="recipio-icon-button recipio-mobile-close" type="button" aria-label="Close conversations"><i class="bi bi-x-lg"></i></button>
+        </div>
+        <button id="recipio-new-chat" class="recipio-new-chat" type="button"><i class="bi bi-plus-lg"></i> New chat</button>
+        <label class="recipio-search"><i class="bi bi-search"></i><input id="recipio-search" type="search" placeholder="Search conversations" aria-label="Search conversations" /></label>
+        <div class="recipio-history-heading">Recent conversations</div>
+        <div id="recipio-conversations" class="recipio-conversations">
+            @foreach (var conversation in Model.Conversations)
+            {
+                <div class="recipio-conversation-row" data-conversation-row data-id="@conversation.Id">
+                    <button class="recipio-conversation" type="button" data-open-conversation="@conversation.Id" title="@conversation.Preview">
+                        <i class="bi bi-chat-left-text"></i><span><strong>@conversation.Title</strong><small>@conversation.UpdatedAtUtc.ToLocalTime().ToString("MMM d, h:mm tt")</small></span>
+                    </button>
+                    <button class="recipio-delete" type="button" data-delete-conversation="@conversation.Id" aria-label="Delete @conversation.Title"><i class="bi bi-trash3"></i></button>
+                </div>
+            }
+            @if (Model.Conversations.Count == 0)
+            {
+                <p class="recipio-no-history">Your conversations will appear here.</p>
+            }
+        </div>
+        <div class="recipio-sidebar-note"><i class="bi bi-shield-lock"></i><span>Your chats are private to your account.</span></div>
+    </aside>
+
+    <main class="recipio-main">
+        <header class="recipio-topbar">
+            <button id="recipio-menu-toggle" class="recipio-icon-button recipio-menu-toggle" type="button" aria-label="Collapse conversation sidebar" aria-controls="recipio-sidebar" aria-expanded="true"><i class="bi bi-layout-sidebar-inset"></i></button>
+            <div class="recipio-chat-brand"><i class="bi bi-robot" aria-hidden="true"></i><span class="recipio-brand-word">Recipio</span><span class="recipio-brand-glints" aria-hidden="true"></span></div>
+            <button id="recipio-voice-mode-toggle" class="recipio-voice-mode-toggle" type="button" aria-haspopup="dialog" aria-controls="recipio-voice-mode"><i class="bi bi-soundwave"></i><span>Voice mode</span></button>
+            <span class="recipio-secure-label"><i class="bi bi-lock"></i> Private chat</span>
+        </header>
+        <section id="recipio-thread" class="recipio-thread" aria-live="polite">
+            <div id="recipio-welcome" class="recipio-welcome">
+                <div class="recipio-welcome-garden" aria-hidden="true">
+                    <svg class="recipio-welcome-veggie recipio-welcome-tomato"><use href="/images/cute-vegetable-mascots.svg#tomato"></use></svg>
+                </div>
+                <p class="recipio-eyebrow">YOUR FOOD AI AGENT</p>
+                <h1>What shall we cook today?</h1>
+                <p class="recipio-intro">Your little kitchen companion for food, recipes, and nutrition.</p>
+                <div class="recipio-prompts">
+                    <button type="button" class="recipio-prompt" data-prompt="Give me a traditional Bangladeshi chicken khichuri recipe with quantities and steps."><i class="bi bi-journal-richtext"></i><span><strong>Cook something traditional</strong><small>Try Bangladeshi chicken khichuri</small></span><i class="bi bi-arrow-up-right"></i></button>
+                    <button type="button" class="recipio-prompt" data-prompt="How many calories and macros are in 100g of cooked chicken breast? Explain the data source and assumptions."><i class="bi bi-activity"></i><span><strong>Understand nutrition</strong><small>Calories and macros in cooked chicken</small></span><i class="bi bi-arrow-up-right"></i></button>
+                    @if (isAdmin || isKitchen)
+                    {
+                        <button type="button" class="recipio-prompt" data-prompt="What kitchen tasks are currently assigned to me?"><i class="bi bi-clipboard-check"></i><span><strong>Check kitchen work</strong><small>Review authorized kitchen tasks</small></span><i class="bi bi-arrow-up-right"></i></button>
+                    }
+                    @if (isAdmin || isProcurement || isKitchen)
+                    {
+                        <button type="button" class="recipio-prompt" data-prompt="Which ingredients are currently low in stock?"><i class="bi bi-box-seam"></i><span><strong>Check ingredient stock</strong><small>Review available inventory</small></span><i class="bi bi-arrow-up-right"></i></button>
+                    }
+                    @if (isEmployee || isAdmin || isKitchen || isProcurement)
+                    {
+                        <button type="button" class="recipio-prompt" data-prompt="What is today's published cafeteria menu?"><i class="bi bi-calendar3"></i><span><strong>See today's menu</strong><small>Check the published cafeteria menu</small></span><i class="bi bi-arrow-up-right"></i></button>
+                    }
+                </div>
+                <p class="recipio-attribution"><i class="bi bi-info-circle"></i> Answers may combine AI knowledge with cited research and authorized cafeteria data.</p>
+            </div>
+            <div id="recipio-messages" class="recipio-messages"></div>
+            <div id="recipio-thinking" class="recipio-thinking" hidden><span></span><span></span><span></span><em>Recipio is thinking…</em></div>
+        </section>
+        <div class="recipio-composer-wrap">
+            <div id="recipio-error" class="recipio-error" role="alert" hidden></div>
+            <form id="recipio-form" class="recipio-composer">
+                <div class="recipio-composer-tools">
+                    <button id="recipio-new-chat-composer" class="recipio-composer-new" type="button" aria-label="Start a new chat" title="New chat"><i class="bi bi-plus-lg"></i></button>
+                    <button id="recipio-mic" class="recipio-mic-button" type="button" aria-label="Start voice input" aria-pressed="false"><i class="bi bi-mic"></i></button>
+                    <button id="recipio-mic-cancel" class="recipio-mic-cancel" type="button" aria-label="Cancel voice recording" hidden><i class="bi bi-x-lg"></i></button>
+                    <label class="recipio-language-label" for="recipio-mic-language">Speech</label>
+                    <select id="recipio-mic-language" class="recipio-language-select" aria-label="Speech recognition language">
+                        <option value="en-US">English</option>
+                        <option value="bn-BD">Bangla</option>
+                    </select>
+                    <label class="recipio-output-voice-label" for="recipio-output-voice">Voice</label>
+                    <select id="recipio-output-voice" class="recipio-output-voice-select" aria-label="Text to speech voice">
+                        <option value="">Default voice</option>
+                    </select>
+                    <span id="recipio-listening-status" class="recipio-listening-status" aria-live="polite">Ready</span>
+                </div>
+                <textarea id="recipio-input" maxlength="4000" rows="1" placeholder="Ask Recipio anything about food…" aria-label="Message Recipio"></textarea>
+                <div class="recipio-composer-footer"><span>Enter to send · Shift + Enter for a new line</span><button id="recipio-send" type="submit" aria-label="Send message"><i class="bi bi-arrow-up"></i></button></div>
+            </form>
+            <p class="recipio-disclaimer">Nutrition values can vary by food, preparation, and portion. AI answers are informational, not medical advice.</p>
+        </div>
+        <div id="recipio-voice-mode" class="recipio-voice-mode" role="dialog" aria-modal="true" aria-labelledby="recipio-voice-title" hidden>
+            <section class="recipio-voice-card">
+                <button id="recipio-voice-exit" class="recipio-voice-exit" type="button" aria-label="Exit voice mode"><i class="bi bi-x-lg"></i></button>
+                <div class="recipio-voice-mark"><i class="bi bi-egg-fried"></i></div>
+                <h2 id="recipio-voice-title">Talk with Recipio</h2>
+                <p id="recipio-voice-status" class="recipio-voice-status" aria-live="polite">Voice mode is ready when you are.</p>
+                <div id="recipio-voice-transcript" class="recipio-voice-transcript">Your transcription will appear here.</div>
+                <label class="recipio-continuous-option"><input id="recipio-continuous" type="checkbox" /> Continue listening after Recipio speaks</label>
+                <button id="recipio-voice-action" class="recipio-voice-action" type="button"><i class="bi bi-mic"></i><span>Start listening</span></button>
+                <p class="recipio-voice-note">Microphone access starts only when you choose to listen. Voice input uses your browser’s speech recognition and the existing Recipio chat.</p>
+            </section>
+        </div>
+    </main>
+</div>
+
+<script src="~/js/recipio.js" asp-append-version="true"></script>

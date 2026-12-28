@@ -1,0 +1,147 @@
+@{
+    var controller = (ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty);
+    var action = (ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty);
+    var title = ViewData["Title"]?.ToString() ?? "Smart Cafeteria";
+
+    // Skip auto banner when a page renders its own full hero banner
+    bool hideBanner = ViewData["HideAutoBanner"] is bool b && b;
+    bool isCustomHeroPage =
+        controller.Equals("Dashboard", StringComparison.OrdinalIgnoreCase) ||
+        controller.Equals("KitchenDashboard", StringComparison.OrdinalIgnoreCase) ||
+        controller.Equals("ProcurementStaff", StringComparison.OrdinalIgnoreCase) ||
+        (controller.Equals("EmployeeDashboard", StringComparison.OrdinalIgnoreCase) &&
+            (action.Equals("Index", StringComparison.OrdinalIgnoreCase) ||
+             action.Equals("DailyFoodMenu", StringComparison.OrdinalIgnoreCase))) ||
+        (controller.Equals("Account", StringComparison.OrdinalIgnoreCase) &&
+            action.Equals("Profile", StringComparison.OrdinalIgnoreCase)) ||
+        (controller.Equals("EmployeeMealToken", StringComparison.OrdinalIgnoreCase) &&
+            action.Equals("Index", StringComparison.OrdinalIgnoreCase));
+
+    if (!hideBanner && !isCustomHeroPage)
+    {
+        string imgFile = "hero-cafeteria.jpg";
+        string eyebrow = "Smart Cafeteria";
+        string subtitle = "Coordinated tools for corporate dining, kitchen prep, and operations.";
+        string icon = "bi-stars";
+
+        switch (controller)
+        {
+            case "Employee":
+            case "EmployeeAccount":
+            case "Department":
+            case "CafeteriaStaff":
+            case "StaffAccount":
+            case "StaffRole":
+                imgFile = "banner-admin.jpg";
+                eyebrow = "People & Organization";
+                subtitle = "Manage employee records, departments, cafeteria staff, and secure accounts.";
+                icon = "bi-people-fill";
+                break;
+
+            case "KitchenTask":
+            case "KitchenStaff":
+                imgFile = "banner-kitchen.jpg";
+                eyebrow = "Kitchen Operations";
+                subtitle = "Keep daily preparation tasks, schedules, and kitchen service running smoothly.";
+                icon = "bi-fire";
+                break;
+
+            case "Recipe":
+                imgFile = "feature-herbs.jpg";
+                eyebrow = "Culinary Studio";
+                subtitle = "Standardize recipes, preparation times, and portion-based ingredient scaling.";
+                icon = "bi-journal-richtext";
+                break;
+
+            case "Ingredient":
+            case "IngredientPlan":
+                imgFile = "feature-produce.jpg";
+                eyebrow = "Ingredients & Prep";
+                subtitle = "Organize fresh kitchen ingredients and quick batch preparation plans.";
+                icon = "bi-basket2-fill";
+                break;
+
+            case "IngredientNutrition":
+            case "NutritionAnalysis":
+            case "UsdaNutrition":
+                imgFile = "feature-bowls.jpg";
+                eyebrow = "Nutrition & Science";
+                subtitle = "Analyze calories, macros, and USDA-referenced nutrition profiles per serving.";
+                icon = "bi-activity";
+                break;
+
+            case "FoodCategory":
+            case "FoodItem":
+            case "DailyMenu":
+                imgFile = "banner-employee.jpg";
+                eyebrow = "Menu & Dining";
+                subtitle = "Curate food categories, seasonal dishes, and published daily lunch menus.";
+                icon = "bi-calendar3";
+                break;
+
+            case "EmployeeMealToken":
+            case "MealCollection":
+            case "DailyMealDemand":
+                imgFile = "hero-cafeteria.jpg";
+                eyebrow = "Meal Service & Demand";
+                subtitle = "Coordinate QR meal tokens, duplicate-free collection, and daily lunch demand.";
+                icon = "bi-qr-code-scan";
+                break;
+
+            case "Inventory":
+                imgFile = "feature-grains.jpg";
+                eyebrow = "Stock & FEFO Control";
+                subtitle = "Track stock batches, expiry dates, transactions, and low-stock reorder alerts.";
+                icon = "bi-box-seam";
+                break;
+
+            case "Supplier":
+            case "GroceryPurchase":
+            case "Payment":
+                imgFile = "banner-procurement.jpg";
+                eyebrow = "Procurement & Payments";
+                subtitle = "Manage trusted suppliers, grocery purchases, and verified gateway payments.";
+                icon = "bi-cart-check";
+                break;
+
+            case "FoodWaste":
+                imgFile = "dal-editorial.jpg";
+                eyebrow = "Sustainability & Care";
+                subtitle = "Record surplus and waste carefully to help reduce food waste every day.";
+                icon = "bi-recycle";
+                break;
+
+            case "EmployeeFeedback":
+                imgFile = "hero-cafeteria.jpg";
+                eyebrow = "Community Voice";
+                subtitle = "Share meal ratings and listen to employee dining feedback.";
+                icon = "bi-chat-square-heart-fill";
+                break;
+
+            case "Account":
+                imgFile = "login-kitchen.jpg";
+                eyebrow = "Account & Security";
+                subtitle = "Keep your Smart Cafeteria profile and credentials up to date.";
+                icon = "bi-shield-lock";
+                break;
+        }
+
+        <section class="sc-module-banner"
+                 style="background-image: url('@Url.Content("~/images/" + imgFile)');">
+            <div class="sc-module-banner__inner">
+                <div>
+                    <span class="sc-eyebrow mb-1">
+                        <i class="bi @icon"></i>
+                        @eyebrow
+                    </span>
+                    <h2 class="sc-module-banner__title">@title</h2>
+                    <p class="sc-module-banner__sub">@subtitle</p>
+                </div>
+                <span class="sc-glass-chip">
+                    <i class="bi bi-calendar-event"></i>
+                    @DateTime.Today.ToString("dd MMM yyyy")
+                </span>
+            </div>
+        </section>
+    }
+}

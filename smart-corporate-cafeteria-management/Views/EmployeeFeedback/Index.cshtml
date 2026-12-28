@@ -1,6 +1,7 @@
 ﻿@model IEnumerable<smart_corporate_cafeteria_management.Models.EmployeeFeedback>
 
 @using System.Collections.Generic
+@using System.Security.Claims
 
 @{
     ViewData["Title"] = User.IsInRole("Admin")
@@ -29,6 +30,9 @@
         : 0;
 
     var fiveStarCount = feedbackList.Count(f => f.Rating == 5);
+
+    var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    var isAdmin = User.IsInRole("Admin");
 }
 
 <style>
@@ -92,13 +96,12 @@
         border: 1px solid #F0E4DC;
         border-radius: 20px;
         margin-bottom: 22px;
-        overflow: hidden;
+        overflow: visible;
         box-shadow: 0 5px 20px rgba(120, 48, 32, 0.06);
         transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
         .feed-card:hover {
-            transform: translateY(-2px);
             box-shadow: 0 9px 25px rgba(120, 48, 32, 0.10);
         }
 
@@ -152,12 +155,11 @@
         margin-top: 5px;
     }
 
-    .verified-badge {
+    .verified-badge,
+    .general-badge {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        background: #EDF6EF;
-        color: #39734A;
         padding: 5px 9px;
         border-radius: 20px;
         font-size: 10px;
@@ -166,18 +168,14 @@
         white-space: nowrap;
     }
 
+    .verified-badge {
+        background: #EDF6EF;
+        color: #39734A;
+    }
+
     .general-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
         background: #FFF2E8;
         color: #A94730;
-        padding: 5px 9px;
-        border-radius: 20px;
-        font-size: 10px;
-        font-weight: 700;
-        margin-left: auto;
-        white-space: nowrap;
     }
 
     .feed-rating-section {
@@ -214,6 +212,7 @@
     .feed-footer {
         background: #FFFAF7;
         border-top: 1px solid #F3E9E2;
+        border-radius: 0 0 20px 20px;
         padding: 13px 21px;
         display: flex;
         justify-content: space-between;
@@ -233,20 +232,80 @@
         }
 
     .feed-details-btn {
-        color: white;
-        background: #A94730;
+        display: inline-block;
         border: none;
         border-radius: 9px;
         padding: 7px 13px;
         font-size: 11px;
         font-weight: 600;
         text-decoration: none;
+        color: white;
+        background: #A94730;
     }
 
         .feed-details-btn:hover {
             color: white;
             background: #783020;
         }
+
+    /* THREE DOT MENU */
+
+    .feed-menu {
+        position: relative;
+        margin-left: auto;
+    }
+
+    .feed-menu-toggle {
+        width: 36px;
+        height: 36px;
+        border: none;
+        border-radius: 50%;
+        background: transparent;
+        color: #78665D;
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.2s ease;
+    }
+
+        .feed-menu-toggle:hover,
+        .feed-menu-toggle:focus {
+            background: #FCE8DC;
+            color: #A94730;
+        }
+
+    .feed-dropdown {
+        min-width: 155px;
+        padding: 7px;
+        border: 1px solid #F0E4DC;
+        border-radius: 12px;
+        box-shadow: 0 8px 25px rgba(120, 48, 32, 0.12);
+    }
+
+        .feed-dropdown .dropdown-item {
+            border-radius: 8px;
+            padding: 9px 11px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .feed-dropdown .edit-option {
+            color: #A94730;
+        }
+
+            .feed-dropdown .edit-option:hover {
+                background: #FCE8DC;
+            }
+
+        .feed-dropdown .delete-option {
+            color: #B02A37;
+        }
+
+            .feed-dropdown .delete-option:hover {
+                background: #FCE5E7;
+            }
 
     .empty-feed {
         text-align: center;
@@ -298,9 +357,7 @@
         <h2 class="feedback-heading">
             <i class="bi bi-chat-square-heart-fill me-2"></i>
 
-            @(User.IsInRole("Admin")
-                ? "Feedback Management"
-                : "Community Feedback")
+            @(isAdmin ? "Feedback Management" : "Community Feedback")
         </h2>
 
         <p class="feedback-subtitle">
@@ -318,9 +375,7 @@
                     <i class="bi bi-chat-left-text-fill"></i>
                 </div>
 
-                <div class="feedback-stat-label">
-                    Total Feedback
-                </div>
+                <div class="feedback-stat-label">Total Feedback</div>
 
                 <h3 class="feedback-stat-number">
                     @totalFeedback
@@ -334,9 +389,7 @@
                     <i class="bi bi-star-fill"></i>
                 </div>
 
-                <div class="feedback-stat-label">
-                    Average Rating
-                </div>
+                <div class="feedback-stat-label">Average Rating</div>
 
                 <h3 class="feedback-stat-number">
                     @averageRating.ToString("0.0")
@@ -351,9 +404,7 @@
                     <i class="bi bi-award-fill"></i>
                 </div>
 
-                <div class="feedback-stat-label">
-                    Five Star Feedback
-                </div>
+                <div class="feedback-stat-label">Five Star Feedback</div>
 
                 <h3 class="feedback-stat-number">
                     @fiveStarCount
@@ -396,12 +447,9 @@
                 string authorRole = "Community Member";
                 string? photoPath = null;
 
-                // New feedback: identify author using ApplicationUser.
                 if (!string.IsNullOrWhiteSpace(feedback.UserId))
                 {
-                    if (userDisplayNames.TryGetValue(
-                        feedback.UserId,
-                        out var displayName))
+                    if (userDisplayNames.TryGetValue(feedback.UserId, out var displayName))
                     {
                         authorName = displayName;
                     }
@@ -412,37 +460,36 @@
                             ?? "Community Member";
                     }
 
-                    if (userRoles.TryGetValue(
-                        feedback.UserId,
-                        out var role))
+                    if (userRoles.TryGetValue(feedback.UserId, out var role))
                     {
                         authorRole = role;
                     }
 
-                    userProfilePhotos.TryGetValue(
-                        feedback.UserId,
-                        out photoPath
-                    );
+                    userProfilePhotos.TryGetValue(feedback.UserId, out photoPath);
                 }
                 else if (employee != null)
                 {
-                    // Legacy feedback: UserId may be null.
                     authorName = employee.EmployeeName;
-
                     authorRole = "Employee";
 
-                    profilePhotos.TryGetValue(
-                        employee.EmployeeId,
-                        out photoPath
-                    );
+                    profilePhotos.TryGetValue(employee.EmployeeId, out photoPath);
                 }
 
                 var initial = !string.IsNullOrWhiteSpace(authorName)
                     ? authorName.Trim().Substring(0, 1).ToUpper()
                     : "C";
 
-                bool isMealFeedback =
-                    feedback.MealCollection != null;
+                bool isMealFeedback = feedback.MealCollection != null;
+
+                bool isOwner =
+                    !string.IsNullOrEmpty(currentUserId) &&
+                    feedback.UserId == currentUserId;
+
+                bool canEdit = isOwner;
+
+                bool canDelete = isOwner || isAdmin;
+
+                bool showMenu = canEdit || canDelete;
 
                 <article class="feed-card">
 
@@ -478,7 +525,6 @@
                                 @if (isMealFeedback)
                                 {
                                     <i class="bi bi-calendar-event me-1"></i>
-
                                     <span>
                                         Meal Date:
                                         @feedback.MealCollection!.CollectionDate.ToString("dd MMM yyyy")
@@ -487,7 +533,6 @@
                                 else if (feedback.MealDate.HasValue)
                                 {
                                     <i class="bi bi-calendar-event me-1"></i>
-
                                     <span>
                                         Lunch Date:
                                         @feedback.MealDate.Value.ToString("dd MMM yyyy")
@@ -496,10 +541,7 @@
                                 else
                                 {
                                     <i class="bi bi-chat-dots me-1"></i>
-
-                                    <span>
-                                        Meal date not specified
-                                    </span>
+                                    <span>Meal date not specified</span>
                                 }
 
                             </div>
@@ -528,13 +570,62 @@
                             </span>
                         }
 
+                        <!-- THREE DOT MENU -->
+                        @if (showMenu)
+                        {
+                            <div class="dropdown feed-menu">
+
+                                <button class="feed-menu-toggle"
+                                        type="button"
+                                        data-bs-toggle="dropdown"
+                                        aria-expanded="false"
+                                        aria-label="Feedback options">
+
+                                    <i class="bi bi-three-dots"></i>
+
+                                </button>
+
+                                <ul class="dropdown-menu dropdown-menu-end feed-dropdown">
+
+                                    @if (canEdit)
+                                    {
+                                        <li>
+                                            <a class="dropdown-item edit-option"
+                                               asp-controller="EmployeeFeedback"
+                                               asp-action="Edit"
+                                               asp-route-id="@feedback.FeedbackId">
+
+                                                <i class="bi bi-pencil-square me-2"></i>
+                                                Edit
+                                            </a>
+                                        </li>
+                                    }
+
+                                    @if (canDelete)
+                                    {
+                                        <li>
+                                            <a class="dropdown-item delete-option"
+                                               asp-controller="EmployeeFeedback"
+                                               asp-action="Delete"
+                                               asp-route-id="@feedback.FeedbackId">
+
+                                                <i class="bi bi-trash me-2"></i>
+                                                Delete
+                                            </a>
+                                        </li>
+                                    }
+
+                                </ul>
+
+                            </div>
+                        }
+
                     </div>
 
                     <!-- STAR RATING -->
                     <div class="feed-rating-section">
 
                         <span class="feed-stars">
-
                             @for (int i = 1; i <= 5; i++)
                             {
                                 if (i <= feedback.Rating)
@@ -546,7 +637,6 @@
                                     <i class="bi bi-star"></i>
                                 }
                             }
-
                         </span>
 
                         <span class="rating-number">
@@ -576,23 +666,25 @@
 
                         <div class="feed-date">
                             <i class="bi bi-clock"></i>
-
                             Shared on
                             @feedback.SubmittedAt.ToString("dd MMM yyyy, hh:mm tt")
                         </div>
 
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <a asp-controller="EmployeeFeedback"
-                               asp-action="Details"
-                               asp-route-id="@feedback.FeedbackId"
-                               class="feed-details-btn">
+                        <div class="d-flex flex-wrap gap-2">
 
-                                <i class="bi bi-eye me-1"></i>
-                                View Details
+                            @if (isAdmin)
+                            {
+                                <a asp-controller="EmployeeFeedback"
+                                   asp-action="Details"
+                                   asp-route-id="@feedback.FeedbackId"
+                                   class="feed-details-btn">
 
-                            </a>
-                        }
+                                    <i class="bi bi-eye me-1"></i>
+                                    View Details
+                                </a>
+                            }
+
+                        </div>
 
                     </div>
 
@@ -601,7 +693,6 @@
         }
         else
         {
-            <!-- EMPTY FEED -->
             <div class="empty-feed">
 
                 <i class="bi bi-chat-square-heart empty-feed-icon"></i>

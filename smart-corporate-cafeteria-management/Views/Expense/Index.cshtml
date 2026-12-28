@@ -1,0 +1,179 @@
+@model smart_corporate_cafeteria_management.ViewModels.ExpenseIndexViewModel
+
+@{
+    ViewData["Title"] = "Expenses";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1" style="color: #783020;">
+                <i class="bi bi-wallet2 me-2"></i>Expense Management
+            </h2>
+            <p class="text-muted mb-0">Search and review cafeteria operating expenses.</p>
+        </div>
+        <a asp-action="Create" class="btn text-white" style="background-color: #A94730;">
+            <i class="bi bi-plus-lg me-1"></i>New Expense
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header py-3" style="background-color: #FFF1E9;">
+            <h5 class="mb-0 fw-bold" style="color: #783020;">Search and filters</h5>
+        </div>
+        <div class="card-body p-4">
+            <form asp-action="Index" method="get">
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-lg-4">
+                        <label for="searchTitle" class="form-label fw-semibold">Title</label>
+                        <input id="searchTitle" name="searchTitle" value="@Model.SearchTitle"
+                               class="form-control" placeholder="Search expense title" />
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-2">
+                        <label for="categoryId" class="form-label fw-semibold">Category</label>
+                        <select id="categoryId" name="categoryId" class="form-select">
+                            <option value="">All categories</option>
+                            @foreach (var category in Model.Categories)
+                            {
+                                <option value="@category.Value" selected="@(category.Value == Model.CategoryId?.ToString())">
+                                    @category.Text
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6 col-sm-3 col-lg-2">
+                        <label for="dateFrom" class="form-label fw-semibold">From</label>
+                        <input id="dateFrom" name="dateFrom" type="date" value="@(Model.DateFrom?.ToString("yyyy-MM-dd"))"
+                               class="form-control" />
+                    </div>
+                    <div class="col-6 col-sm-3 col-lg-2">
+                        <label for="dateTo" class="form-label fw-semibold">To</label>
+                        <input id="dateTo" name="dateTo" type="date" value="@(Model.DateTo?.ToString("yyyy-MM-dd"))"
+                               class="form-control" />
+                    </div>
+                    <div class="col-6 col-sm-4 col-lg-2">
+                        <label for="sourceType" class="form-label fw-semibold">Source</label>
+                        <select id="sourceType" name="sourceType" class="form-select">
+                            <option value="">All sources</option>
+                            <option value="Manual" selected="@(Model.SourceType == "Manual")">Manual</option>
+                            <option value="GroceryPurchase" selected="@(Model.SourceType == "GroceryPurchase")">Grocery Purchase</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-sm-4 col-lg-2">
+                        <label for="paymentStatus" class="form-label fw-semibold">Payment status</label>
+                        <select id="paymentStatus" name="paymentStatus" class="form-select">
+                            <option value="">All statuses</option>
+                            <option value="Unpaid" selected="@(Model.PaymentStatus == "Unpaid")">Unpaid</option>
+                            <option value="Partially Paid" selected="@(Model.PaymentStatus == "Partially Paid")">Partially Paid</option>
+                            <option value="Paid" selected="@(Model.PaymentStatus == "Paid")">Paid</option>
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-8 col-lg-4 d-flex gap-2">
+                        <button type="submit" class="btn text-white flex-grow-1" style="background-color: #A94730;">
+                            <i class="bi bi-search me-1"></i>Apply filters
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h5 class="fw-bold mb-0" style="color: #783020;">Expense records</h5>
+            <span class="text-muted small">@Model.Expenses.Count record(s)</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">ID</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th class="text-end">Amount</th>
+                            <th>Date</th>
+                            <th>Supplier</th>
+                            <th>Source</th>
+                            <th>Payment status</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Expenses.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="9" class="text-center text-muted py-5">No expenses match these filters.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var expense in Model.Expenses)
+                            {
+                                <tr>
+                                    <td class="ps-4 text-muted">#@expense.ExpenseId</td>
+                                    <td class="fw-semibold">
+                                        @expense.Title
+                                        @if (expense.IsVoided)
+                                        {
+                                            <span class="badge bg-secondary ms-1">Voided</span>
+                                            <div class="small text-muted fw-normal mt-1">
+                                                Voided @(expense.VoidedAt?.ToString("dd MMM yyyy HH:mm") ?? "") UTC
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(expense.VoidReason))
+                                            {
+                                                <div class="small text-muted fw-normal">Reason: @expense.VoidReason</div>
+                                            }
+                                        }
+                                    </td>
+                                    <td>@expense.CategoryName</td>
+                                    <td class="text-end fw-semibold">৳@expense.Amount.ToString("N2")</td>
+                                    <td>@expense.ExpenseDate.ToString("dd MMM yyyy")</td>
+                                    <td>@(string.IsNullOrWhiteSpace(expense.SupplierName) ? "—" : expense.SupplierName)</td>
+                                    <td>
+                                        @if (expense.SourceType == "GroceryPurchase")
+                                        {
+                                            <span class="badge text-bg-info">Grocery Purchase</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge text-bg-light border">Manual</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (expense.PaymentStatus == "Paid")
+                                        {
+                                            <span class="badge bg-success">Paid</span>
+                                        }
+                                        else if (expense.PaymentStatus == "Partially Paid")
+                                        {
+                                            <span class="badge bg-warning text-dark">Partially Paid</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">Unpaid</span>
+                                        }
+                                    </td>
+                                    <td class="text-end pe-4 text-nowrap">
+                                        <a asp-action="Details" asp-route-id="@expense.ExpenseId"
+                                           class="btn btn-sm btn-outline-secondary" title="Details">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        @if (expense.SourceType == "Manual" && !expense.IsVoided && !expense.HasPaymentAllocations)
+                                        {
+                                            <a asp-action="Edit" asp-route-id="@expense.ExpenseId"
+                                               class="btn btn-sm btn-outline-primary" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

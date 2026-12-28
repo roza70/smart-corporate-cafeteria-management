@@ -1,0 +1,596 @@
+@model smart_corporate_cafeteria_management.ViewModels.SmartAnalyticsOverviewViewModel
+
+@{
+    ViewData["Title"] = "Smart Analytics";
+    var analytics = Model.Analytics;
+    var demand = analytics.MealDemand;
+    var waste = analytics.FoodWaste;
+    var procurement = analytics.Procurement;
+    var inventory = analytics.Inventory;
+    var expenses = analytics.BudgetAndExpenses;
+    var insights = demand.Insights;
+    var wasteInsights = waste.Insights;
+    int dailyChartMaximum = Math.Max(1, demand.DailyTrends
+        .SelectMany(day => new[] { day.ExpectedMeals ?? 0, day.ApprovedCollections })
+        .DefaultIfEmpty(0)
+        .Max());
+    int weeklyChartMaximum = Math.Max(1, demand.WeeklyTrends
+        .SelectMany(week => new[] { week.ExpectedMeals ?? 0, week.ApprovedCollections })
+        .DefaultIfEmpty(0)
+        .Max());
+    decimal dailyWasteChartMaximum = Math.Max(1m, waste.DailyTrends
+        .SelectMany(day => new[] { day.EdibleSurplusGrams, day.UnsafeWasteGrams })
+        .DefaultIfEmpty(0m)
+        .Max());
+    decimal wasteComparisonMaximum = Math.Max(1m,
+        Math.Max(waste.EdibleSurplusGrams, waste.UnsafeWasteGrams));
+    decimal dailyPurchaseMaximum = Math.Max(1m, procurement.DailyTrends.Select(day => day.PurchaseAmount).DefaultIfEmpty(0m).Max());
+    decimal monthlyPurchaseMaximum = Math.Max(1m, procurement.MonthlyTrends.Select(month => month.PurchaseAmount).DefaultIfEmpty(0m).Max());
+    decimal supplierPurchaseMaximum = Math.Max(1m, procurement.SupplierSummaries.Select(supplier => supplier.PurchaseAmount).DefaultIfEmpty(0m).Max());
+    var movementMaximumByItem = inventory.MovementTrends
+        .GroupBy(movement => movement.InventoryItemId)
+        .ToDictionary(
+            group => group.Key,
+            group => Math.Max(1m, group.SelectMany(movement => new[] { movement.StockInQuantity, movement.StockOutQuantity }).DefaultIfEmpty(0m).Max()));
+
+    string BarWidth(int value, int maximum) =>
+        $"{((decimal)value / maximum * 100m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%";
+    string WasteBarWidth(decimal value, decimal maximum) =>
+        $"{(value / maximum * 100m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%";
+    string PurchaseBarWidth(decimal value, decimal maximum) =>
+        $"{(value / maximum * 100m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%";
+    string InventoryBarWidth(decimal value, decimal maximum) =>
+        $"{(value / maximum * 100m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}%";
+}
+
+<style>
+    .demand-chart-scroll { max-height: 34rem; overflow: auto; }
+    .demand-chart-row { min-width: 320px; padding: .65rem 0; border-bottom: 1px solid #eee8e2; }
+    .demand-bar-track { height: .55rem; background: #f1ece7; border-radius: 1rem; overflow: hidden; }
+    .demand-bar { height: 100%; min-width: 0; border-radius: inherit; }
+    .demand-bar-expected { background: var(--sc-terracotta); }
+    .demand-bar-approved { background: var(--sc-forest); }
+    .waste-bar-edible { background: var(--sc-warning); }
+    .waste-bar-unsafe { background: var(--sc-danger); }
+    .purchase-bar { background: var(--sc-terracotta); }
+    .inventory-bar-in { background: var(--sc-forest); }
+    .inventory-bar-out { background: var(--sc-terracotta); }
+    .insight-card { border-top: 3px solid var(--sc-terracotta); }
+</style>
+
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <span class="text-uppercase small fw-bold" style="color:var(--sc-terracotta);">Admin reporting</span>
+            <h1 class="h2 mb-1">Smart Analytics</h1>
+            <p class="text-muted mb-0">Operational and financial summaries for the selected period.</p>
+        </div>
+        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Admin Dashboard
+        </a>
+    </div>
+
+    <section class="sc-kpi-card mb-4">
+        <form method="get" asp-controller="SmartAnalytics" asp-action="Index" class="row g-3 align-items-end">
+            <div class="col-sm-5 col-lg-4">
+                <label asp-for="StartDate" class="form-label fw-semibold">Start date</label>
+                <input asp-for="StartDate" type="date" class="form-control" />
+            </div>
+            <div class="col-sm-5 col-lg-4">
+                <label asp-for="EndDate" class="form-label fw-semibold">End date</label>
+                <input asp-for="EndDate" type="date" class="form-control" />
+            </div>
+            <div class="col-sm-2 col-lg-2">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-funnel me-1"></i> Apply
+                </button>
+            </div>
+            <div class="col-lg-2 small text-muted">
+                Showing @analytics.DateRange.StartDate.ToString("dd MMM yyyy") – @analytics.DateRange.EndDate.ToString("dd MMM yyyy")
+            </div>
+            <div class="col-12">
+                <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+            </div>
+        </form>
+    </section>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="sc-kpi-card h-100"><div class="sc-kpi-label">Total employees</div><div class="sc-kpi-value">@Model.TotalEmployees.ToString("N0")</div><div class="sc-kpi-meta">Registered workforce</div></div></div>
+        <div class="col-6 col-xl-3"><div class="sc-kpi-card h-100"><div class="sc-kpi-label">Departments</div><div class="sc-kpi-value">@Model.TotalDepartments.ToString("N0")</div><div class="sc-kpi-meta">All departments</div></div></div>
+        <div class="col-6 col-xl-3"><div class="sc-kpi-card h-100"><div class="sc-kpi-label">Published menus</div><div class="sc-kpi-value">@Model.PublishedMenus.ToString("N0")</div><div class="sc-kpi-meta">Within selected range</div></div></div>
+        <div class="col-6 col-xl-3"><div class="sc-kpi-card h-100"><div class="sc-kpi-label">Approved collections</div><div class="sc-kpi-value">@demand.ApprovedCollections.ToString("N0")</div><div class="sc-kpi-meta">Within selected range</div></div></div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6"><section class="sc-kpi-card h-100">
+            <h2 class="h5 mb-3">Meal demand</h2>
+            <div class="d-flex justify-content-between py-2 border-bottom"><span>Expected meals</span><strong>@demand.ExpectedMeals.ToString("N0")</strong></div>
+            <div class="d-flex justify-content-between py-2"><span>Collection variance <small class="text-muted">(collections − expected)</small></span><strong>@demand.CollectionVariance.ToString("+#,##0;-#,##0;0")</strong></div>
+        </section></div>
+        <div class="col-md-6"><section class="sc-kpi-card h-100">
+            <h2 class="h5 mb-3">Food waste</h2>
+            <div class="d-flex justify-content-between py-2 border-bottom"><span>Prepared</span><strong>@((waste.PreparedGrams / 1000m).ToString("N2")) kg</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom"><span>Edible surplus</span><strong>@((waste.EdibleSurplusGrams / 1000m).ToString("N2")) kg</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom"><span>Unsafe waste</span><strong>@((waste.UnsafeWasteGrams / 1000m).ToString("N2")) kg</strong></div>
+            <div class="d-flex justify-content-between pt-2"><span>Waste percentage</span><strong>@waste.WastePercentage.ToString("N2")%</strong></div>
+        </section></div>
+    </div>
+
+    <section class="mb-4" aria-labelledby="demand-insights-title">
+        <div class="mb-3">
+            <h2 id="demand-insights-title" class="h4 mb-1">Smart demand insights</h2>
+            <p class="text-muted mb-0">Insights use recorded demand plans and exact Approved meal collections.</p>
+        </div>
+        <div class="row g-3">
+            <div class="col-6 col-xl-3"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Peak demand day</div>
+                @if (insights.PeakDemandDay is { } peak)
+                {
+                    <div class="sc-kpi-value">@peak.ExpectedMeals.ToString("N0")</div>
+                    <div class="sc-kpi-meta">Expected meals · @peak.Date.ToString("dd MMM yyyy")</div>
+                }
+                else { <div class="fw-semibold">Insufficient demand-plan data</div> }
+            </article></div>
+            <div class="col-6 col-xl-3"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Lowest demand day</div>
+                @if (insights.LowestDemandDay is { } lowest)
+                {
+                    <div class="sc-kpi-value">@lowest.ExpectedMeals.ToString("N0")</div>
+                    <div class="sc-kpi-meta">Expected meals · @lowest.Date.ToString("dd MMM yyyy")</div>
+                }
+                else { <div class="fw-semibold">Insufficient demand-plan data</div> }
+            </article></div>
+            <div class="col-6 col-xl-3"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Average daily expected meals</div>
+                @if (demand.AverageDailyExpectedMeals is decimal average)
+                {
+                    <div class="sc-kpi-value">@average.ToString("N1")</div>
+                    <div class="sc-kpi-meta">Across @demand.DemandPlanDays planned day(s)</div>
+                }
+                else { <div class="fw-semibold">Insufficient demand-plan data</div> }
+            </article></div>
+            <div class="col-6 col-xl-3"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Overall collection rate</div>
+                @if (demand.CollectionRatePercentage is decimal rate)
+                {
+                    <div class="sc-kpi-value">@rate.ToString("N1")%</div>
+                    <div class="sc-kpi-meta">@demand.ApprovedCollections.ToString("N0") approved / @demand.ExpectedMeals.ToString("N0") expected</div>
+                }
+                else { <div class="fw-semibold">Unavailable: no expected meals recorded</div> }
+            </article></div>
+            <div class="col-6 col-xl-3"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Demand growth / decline</div>
+                @if (insights.PeriodComparison is { IsAvailable: true, ChangePercentage: decimal change })
+                {
+                    <div class="sc-kpi-value @(change > 0 ? "text-success" : change < 0 ? "text-danger" : "")">
+                        @if (change > 0) { <i class="bi bi-arrow-up-right"></i> }
+                        else if (change < 0) { <i class="bi bi-arrow-down-right"></i> }
+                        else { <i class="bi bi-dash-lg"></i> }
+                        @change.ToString("N1")%
+                    </div>
+                    <div class="sc-kpi-meta">Expected: @insights.PeriodComparison.CurrentExpectedMeals / @insights.PeriodComparison.PreviousExpectedMeals in previous equivalent period</div>
+                }
+                else { <div class="fw-semibold">@insights.PeriodComparison.Message</div> }
+            </article></div>
+            <div class="col-6 col-xl-3"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Highest collection gap day</div>
+                @if (insights.HighestCollectionGapDay is { } gap)
+                {
+                    var gapMagnitude = Math.Abs(gap.CollectionVariance);
+                    var gapDescription = gap.CollectionVariance < 0
+                        ? $"{gapMagnitude:N0} fewer approved than expected"
+                        : gap.CollectionVariance > 0
+                            ? $"{gapMagnitude:N0} more approved than expected"
+                            : "Approved collections matched expected meals";
+                    <div class="sc-kpi-value @(gap.CollectionVariance < 0 ? "text-danger" : "text-success")">
+                        @if (gap.CollectionVariance < 0) { <i class="bi bi-arrow-down-right"></i> }
+                        else if (gap.CollectionVariance > 0) { <i class="bi bi-arrow-up-right"></i> }
+                        else { <i class="bi bi-check2"></i> }
+                        @gapMagnitude.ToString("N0") meals
+                    </div>
+                    <div class="fw-semibold">@gapDescription</div>
+                    <div class="sc-kpi-meta">@gap.Date.ToString("dd MMM yyyy") · Approved @gap.ApprovedCollections · Expected @gap.ExpectedMeals</div>
+                }
+                else { <div class="fw-semibold">Insufficient demand-plan data</div> }
+            </article></div>
+            <div class="col-12 col-xl-6"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Weekly demand trend</div>
+                <div class="fw-semibold mt-2">@insights.WeeklyDemandTrendMessage</div>
+            </article></div>
+        </div>
+    </section>
+
+    <div class="row g-3 mb-4">
+        <div class="col-xl-6">
+            <section class="sc-kpi-card h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div><h2 class="h5 mb-1">Daily expected vs approved</h2><p class="small text-muted mb-0">Expected is shown only where a demand plan exists.</p></div>
+                    <div class="small d-flex gap-3"><span><i class="bi bi-square-fill" style="color:var(--sc-terracotta);"></i> Expected</span><span><i class="bi bi-square-fill" style="color:var(--sc-forest);"></i> Approved</span></div>
+                </div>
+                @if (demand.DailyTrends.Count == 0)
+                {
+                    <div class="alert alert-light border mb-0">No demand plans or approved collections were recorded in this range.</div>
+                }
+                else
+                {
+                    <div class="demand-chart-scroll" role="img" aria-label="Daily comparison of expected meals and approved collections">
+                        @foreach (var day in demand.DailyTrends)
+                        {
+                            <div class="demand-chart-row">
+                                <div class="d-flex justify-content-between small mb-2">
+                                    <strong>@day.Date.ToString("ddd, dd MMM")</strong>
+                                    @if (day.CollectionVariance is int variance)
+                                    {
+                                        <span class="fw-semibold @(variance < 0 ? "text-danger" : variance > 0 ? "text-success" : "text-muted")">Variance @variance.ToString("+#,##0;-#,##0;0")</span>
+                                    }
+                                    else { <span class="text-muted">No demand plan</span> }
+                                </div>
+                                @if (day.ExpectedMeals is int expected)
+                                {
+                                    <div class="small text-muted mb-1">Expected @expected.ToString("N0")</div>
+                                    <div class="demand-bar-track mb-2"><div class="demand-bar demand-bar-expected" style="width:@BarWidth(expected, dailyChartMaximum)"></div></div>
+                                }
+                                <div class="small text-muted mb-1">Approved @day.ApprovedCollections.ToString("N0")</div>
+                                <div class="demand-bar-track"><div class="demand-bar demand-bar-approved" style="width:@BarWidth(day.ApprovedCollections, dailyChartMaximum)"></div></div>
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+        </div>
+        <div class="col-xl-6">
+            <section class="sc-kpi-card h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div><h2 class="h5 mb-1">Weekly expected vs approved</h2><p class="small text-muted mb-0">Weeks begin Monday; boundary weeks include only selected dates.</p></div>
+                    <div class="small d-flex gap-3"><span><i class="bi bi-square-fill" style="color:var(--sc-terracotta);"></i> Expected</span><span><i class="bi bi-square-fill" style="color:var(--sc-forest);"></i> Approved</span></div>
+                </div>
+                @if (demand.WeeklyTrends.Count == 0)
+                {
+                    <div class="alert alert-light border mb-0">Insufficient data to show a weekly trend.</div>
+                }
+                else
+                {
+                    <div class="demand-chart-scroll" role="img" aria-label="Weekly comparison of expected meals and approved collections">
+                        @foreach (var week in demand.WeeklyTrends)
+                        {
+                            <div class="demand-chart-row">
+                                <div class="d-flex justify-content-between small mb-2">
+                                    <strong>Week of @week.WeekStartDate.ToString("dd MMM")</strong>
+                                    @if (week.CollectionVariance is int variance)
+                                    {
+                                        <span class="fw-semibold @(variance < 0 ? "text-danger" : variance > 0 ? "text-success" : "text-muted")">Variance @variance.ToString("+#,##0;-#,##0;0")</span>
+                                    }
+                                    else { <span class="text-muted">Partial plan data</span> }
+                                </div>
+                                @if (week.ExpectedMeals is int expected)
+                                {
+                                    <div class="small text-muted mb-1">Expected @expected.ToString("N0") · plans on @week.DemandPlanDays of @week.DaysInRange selected day(s)</div>
+                                    <div class="demand-bar-track mb-2"><div class="demand-bar demand-bar-expected" style="width:@BarWidth(expected, weeklyChartMaximum)"></div></div>
+                                }
+                                else { <div class="small text-muted mb-2">No demand plan recorded in this week</div> }
+                                <div class="small text-muted mb-1">Approved @week.ApprovedCollections.ToString("N0")</div>
+                                <div class="demand-bar-track"><div class="demand-bar demand-bar-approved" style="width:@BarWidth(week.ApprovedCollections, weeklyChartMaximum)"></div></div>
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+
+    <section class="sc-kpi-card mb-4">
+        <h2 class="h5 mb-3">Operational recommendations</h2>
+        <ul class="mb-0 ps-3">
+            @foreach (var recommendation in insights.OperationalRecommendations)
+            {
+                <li class="mb-2">@recommendation</li>
+            }
+        </ul>
+    </section>
+
+    <section class="mb-4" aria-labelledby="food-waste-insights-title">
+        <div class="mb-3">
+            <h2 id="food-waste-insights-title" class="h4 mb-1">Food waste insights</h2>
+            <p class="text-muted mb-0">All quantities are based on recorded FoodWaste entries in the selected range.</p>
+        </div>
+        <div class="row g-3">
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Highest waste day</div>
+                @if (wasteInsights.HighestWasteDay is { } highestWaste)
+                {
+                    <div class="sc-kpi-value">@((highestWaste.TotalWasteGrams / 1000m).ToString("N2")) kg</div>
+                    <div class="sc-kpi-meta">@highestWaste.Date.ToString("dd MMM yyyy") · edible @((highestWaste.EdibleSurplusGrams / 1000m).ToString("N2")) kg · unsafe @((highestWaste.UnsafeWasteGrams / 1000m).ToString("N2")) kg</div>
+                }
+                else { <div class="fw-semibold">Insufficient recorded data</div> }
+            </article></div>
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Lowest waste day</div>
+                @if (wasteInsights.LowestWasteDay is { } lowestWaste)
+                {
+                    <div class="sc-kpi-value">@((lowestWaste.TotalWasteGrams / 1000m).ToString("N2")) kg</div>
+                    <div class="sc-kpi-meta">@lowestWaste.Date.ToString("dd MMM yyyy") · edible @((lowestWaste.EdibleSurplusGrams / 1000m).ToString("N2")) kg · unsafe @((lowestWaste.UnsafeWasteGrams / 1000m).ToString("N2")) kg</div>
+                }
+                else { <div class="fw-semibold">Insufficient recorded data</div> }
+            </article></div>
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Average daily waste</div>
+                @if (waste.AverageDailyWasteGrams is decimal averageWaste)
+                {
+                    <div class="sc-kpi-value">@((averageWaste / 1000m).ToString("N2")) kg</div>
+                    <div class="sc-kpi-meta">Across @waste.DailyTrends.Count recorded waste day(s)</div>
+                }
+                else { <div class="fw-semibold">Insufficient recorded data</div> }
+            </article></div>
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Edible surplus</div>
+                <div class="sc-kpi-value">@waste.EdibleSurplusPercentage.ToString("N1")%</div>
+                <div class="sc-kpi-meta">of @((waste.PreparedGrams / 1000m).ToString("N2")) kg prepared</div>
+            </article></div>
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Unsafe waste</div>
+                <div class="sc-kpi-value">@waste.UnsafeWastePercentage.ToString("N1")%</div>
+                <div class="sc-kpi-meta">of @((waste.PreparedGrams / 1000m).ToString("N2")) kg prepared</div>
+            </article></div>
+            <div class="col-12 col-xl-2"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Waste trend</div>
+                <div class="fw-semibold mt-2">@wasteInsights.PeriodComparison.Message</div>
+                @if (wasteInsights.PeriodComparison.IsAvailable)
+                {
+                    <div class="sc-kpi-meta mt-2">Current @((wasteInsights.PeriodComparison.CurrentWasteGrams / 1000m).ToString("N2")) kg · previous @((wasteInsights.PeriodComparison.PreviousWasteGrams / 1000m).ToString("N2")) kg</div>
+                }
+            </article></div>
+        </div>
+    </section>
+
+    <div class="row g-3 mb-4">
+        <div class="col-xl-7">
+            <section class="sc-kpi-card h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div><h2 class="h5 mb-1">Daily food waste trend</h2><p class="small text-muted mb-0">Only dates with recorded FoodWaste entries are shown.</p></div>
+                    <div class="small d-flex gap-3"><span><i class="bi bi-square-fill" style="color:var(--sc-warning);"></i> Edible surplus</span><span><i class="bi bi-square-fill" style="color:var(--sc-danger);"></i> Unsafe waste</span></div>
+                </div>
+                @if (waste.DailyTrends.Count == 0)
+                {
+                    <div class="alert alert-light border mb-0">No FoodWaste records were recorded in this date range.</div>
+                }
+                else
+                {
+                    <div class="demand-chart-scroll">
+                        @foreach (var day in waste.DailyTrends)
+                        {
+                            <div class="demand-chart-row">
+                                <div class="d-flex justify-content-between small mb-2"><strong>@day.Date.ToString("ddd, dd MMM")</strong><span class="text-muted">Total waste @((day.TotalWasteGrams / 1000m).ToString("N2")) kg</span></div>
+                                <div class="small text-muted mb-1">Edible surplus @((day.EdibleSurplusGrams / 1000m).ToString("N2")) kg</div>
+                                <div class="demand-bar-track mb-2"><div class="demand-bar waste-bar-edible" style="width:@WasteBarWidth(day.EdibleSurplusGrams, dailyWasteChartMaximum)"></div></div>
+                                <div class="small text-muted mb-1">Unsafe waste @((day.UnsafeWasteGrams / 1000m).ToString("N2")) kg</div>
+                                <div class="demand-bar-track"><div class="demand-bar waste-bar-unsafe" style="width:@WasteBarWidth(day.UnsafeWasteGrams, dailyWasteChartMaximum)"></div></div>
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+        </div>
+        <div class="col-xl-5">
+            <section class="sc-kpi-card h-100">
+                <h2 class="h5 mb-1">Edible surplus vs unsafe waste</h2>
+                <p class="small text-muted mb-3">Separate recorded categories; edible surplus is not unsafe waste.</p>
+                @if (waste.RecordCount == 0)
+                {
+                    <div class="alert alert-light border mb-0">Insufficient recorded data for this comparison.</div>
+                }
+                else
+                {
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between small mb-1"><strong>Edible surplus</strong><span>@((waste.EdibleSurplusGrams / 1000m).ToString("N2")) kg · @waste.EdibleSurplusPercentage.ToString("N2")%</span></div>
+                        <div class="demand-bar-track"><div class="demand-bar waste-bar-edible" style="width:@WasteBarWidth(waste.EdibleSurplusGrams, wasteComparisonMaximum)"></div></div>
+                    </div>
+                    <div>
+                        <div class="d-flex justify-content-between small mb-1"><strong>Unsafe waste</strong><span>@((waste.UnsafeWasteGrams / 1000m).ToString("N2")) kg · @waste.UnsafeWastePercentage.ToString("N2")%</span></div>
+                        <div class="demand-bar-track"><div class="demand-bar waste-bar-unsafe" style="width:@WasteBarWidth(waste.UnsafeWasteGrams, wasteComparisonMaximum)"></div></div>
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+
+    <section class="sc-kpi-card mb-4">
+        <h2 class="h5 mb-3">Food waste operational recommendations</h2>
+        <ul class="mb-0 ps-3">
+            @foreach (var recommendation in wasteInsights.OperationalRecommendations)
+            {
+                <li class="mb-2">@recommendation</li>
+            }
+        </ul>
+    </section>
+
+    <section class="mb-4" aria-labelledby="procurement-title">
+        <div class="mb-3">
+            <h2 id="procurement-title" class="h4 mb-1">Procurement analytics</h2>
+            <p class="text-muted mb-0">Purchase totals use each grocery purchase header once. Confirmed paid amounts use valid ExpensePayment allocations; payment status and mode distributions are shown separately.</p>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Grocery purchases</div><div class="sc-kpi-value">@procurement.PurchaseCount.ToString("N0")</div><div class="sc-kpi-meta">@procurement.SupplierCount.ToString("N0") suppliers</div></article></div>
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Purchase value</div><div class="sc-kpi-value">৳@procurement.PurchaseAmount.ToString("N2")</div><div class="sc-kpi-meta">Header totals in selected period</div></article></div>
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Average purchase</div><div class="sc-kpi-value">@(procurement.AveragePurchaseValue is decimal averagePurchase ? $"৳{averagePurchase:N2}" : "—")</div><div class="sc-kpi-meta">Per purchase</div></article></div>
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Confirmed allocated paid</div><div class="sc-kpi-value">৳@procurement.ConfirmedAllocatedPaidAmount.ToString("N2")</div><div class="sc-kpi-meta">Valid allocations only</div></article></div>
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Outstanding purchase</div><div class="sc-kpi-value @(procurement.OutstandingPurchaseAmount > 0 ? "text-danger" : "")">৳@procurement.OutstandingPurchaseAmount.ToString("N2")</div><div class="sc-kpi-meta">Purchase value less allocated paid</div></article></div>
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Payment completion</div><div class="sc-kpi-value">@(procurement.PaymentCompletionRatePercentage is decimal completionRate ? $"{completionRate:N1}%" : "—")</div><div class="sc-kpi-meta">Fully allocated purchases</div></article></div>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-md-6"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Highest spending day</div>
+                @if (procurement.Insights.HighestSpendingDay is { } spendingDay)
+                { <div class="sc-kpi-value">৳@spendingDay.PurchaseAmount.ToString("N2")</div><div class="sc-kpi-meta">@spendingDay.Date.ToString("dd MMM yyyy") · @spendingDay.PurchaseCount purchase(s)</div> }
+                else { <div class="fw-semibold">No purchase data in this range</div> }
+            </article></div>
+            <div class="col-md-6"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Highest spending supplier</div>
+                @if (procurement.Insights.HighestSpendingSupplier is { } spendingSupplier)
+                { <div class="sc-kpi-value fs-4">@spendingSupplier.SupplierName</div><div class="sc-kpi-meta">৳@spendingSupplier.PurchaseAmount.ToString("N2") · @spendingSupplier.PurchaseCount purchase(s)</div> }
+                else { <div class="fw-semibold">No supplier-linked purchase data in this range</div> }
+            </article></div>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-xl-6"><section class="sc-kpi-card h-100">
+                <h3 class="h5 mb-1">Daily purchase trend</h3><p class="small text-muted mb-3">Purchase value by purchase date; each header counted once.</p>
+                @if (procurement.DailyTrends.Count == 0) { <div class="alert alert-light border mb-0">No purchases recorded in this range.</div> }
+                else { <div class="demand-chart-scroll" role="img" aria-label="Daily grocery purchase value trend">
+                    @foreach (var day in procurement.DailyTrends) { <div class="demand-chart-row"><div class="d-flex justify-content-between small mb-2"><strong>@day.PeriodStartDate.ToString("ddd, dd MMM")</strong><span>@day.PurchaseCount purchase(s) · ৳@day.PurchaseAmount.ToString("N2")</span></div><div class="demand-bar-track"><div class="demand-bar purchase-bar" style="width:@PurchaseBarWidth(day.PurchaseAmount, dailyPurchaseMaximum)"></div></div></div> }
+                </div> }
+            </section></div>
+            <div class="col-xl-6"><section class="sc-kpi-card h-100">
+                <h3 class="h5 mb-1">Monthly purchase trend</h3><p class="small text-muted mb-3">Monthly totals follow the selected date range.</p>
+                @if (procurement.MonthlyTrends.Count == 0) { <div class="alert alert-light border mb-0">No purchases recorded in this range.</div> }
+                else { <div class="demand-chart-scroll" role="img" aria-label="Monthly grocery purchase value trend">
+                    @foreach (var month in procurement.MonthlyTrends) { <div class="demand-chart-row"><div class="d-flex justify-content-between small mb-2"><strong>@month.PeriodStartDate.ToString("MMM yyyy")</strong><span>@month.PurchaseCount purchase(s) · ৳@month.PurchaseAmount.ToString("N2")</span></div><div class="demand-bar-track"><div class="demand-bar purchase-bar" style="width:@PurchaseBarWidth(month.PurchaseAmount, monthlyPurchaseMaximum)"></div></div></div> }
+                </div> }
+            </section></div>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-xl-7"><section class="sc-kpi-card h-100">
+                <h3 class="h5 mb-1">Supplier-wise purchase analysis</h3><p class="small text-muted mb-3">Grouped by stored SupplierId; unavailable supplier links remain visible as a separate group.</p>
+                @if (procurement.SupplierSummaries.Count == 0) { <div class="alert alert-light border mb-0">No supplier purchase data in this range.</div> }
+                else { <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Supplier</th><th class="text-end">Purchases</th><th class="text-end">Purchase value</th><th style="min-width:8rem">Share of highest</th></tr></thead><tbody>
+                    @foreach (var supplier in procurement.SupplierSummaries) { <tr><td>@supplier.SupplierName</td><td class="text-end">@supplier.PurchaseCount.ToString("N0")</td><td class="text-end text-nowrap">৳@supplier.PurchaseAmount.ToString("N2")</td><td><div class="demand-bar-track"><div class="demand-bar purchase-bar" style="width:@PurchaseBarWidth(supplier.PurchaseAmount, supplierPurchaseMaximum)"></div></div></td></tr> }
+                </tbody></table></div> }
+            </section></div>
+            <div class="col-xl-5"><section class="sc-kpi-card h-100">
+                <h3 class="h5 mb-1">Payment status and mode</h3><p class="small text-muted mb-3">Counts of payment records linked to purchases dated in this range. These are not confirmed paid totals.</p>
+                <h4 class="h6">Payment status</h4>
+                @if (procurement.PaymentStatusDistribution.Count == 0) { <p class="small text-muted">No payment records for these purchases.</p> }
+                else { <ul class="list-unstyled mb-3">@foreach (var status in procurement.PaymentStatusDistribution) { <li class="d-flex justify-content-between py-1 border-bottom"><span>@status.Status</span><strong>@status.PaymentRecordCount.ToString("N0")</strong></li> }</ul> }
+                <h4 class="h6">Stored payment mode</h4>
+                @if (procurement.PaymentModeDistribution.Count == 0) { <p class="small text-muted mb-0">No payment-mode data recorded.</p> }
+                else { <ul class="list-unstyled mb-0">@foreach (var mode in procurement.PaymentModeDistribution) { <li class="d-flex justify-content-between py-1 border-bottom"><span>@mode.PaymentMode</span><strong>@mode.PaymentRecordCount.ToString("N0")</strong></li> }</ul> }
+                @if (procurement.UnreconciledPaidPaymentCount > 0) { <div class="alert alert-warning mt-3 mb-0 small">@procurement.UnreconciledPaidPaymentCount Paid payment record(s) have no valid allocation and are excluded from confirmed allocated paid totals.</div> }
+            </section></div>
+        </div>
+        <section class="sc-kpi-card">
+            <h3 class="h5 mb-3">Procurement recommendations</h3>
+            <ul class="mb-0 ps-3">@foreach (var recommendation in procurement.Insights.OperationalRecommendations) { <li class="mb-2">@recommendation</li> }</ul>
+        </section>
+    </section>
+
+    <section class="mb-4" aria-labelledby="inventory-analytics-title">
+        <div class="mb-3">
+            <h2 id="inventory-analytics-title" class="h4 mb-1">Inventory analytics</h2>
+            <p class="text-muted mb-0">Stock and expiry figures are current snapshots, not historical balances for the selected dates. Movement trends use recorded StockIn and StockOut transactions within the selected range.</p>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-xl-3"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Active inventory items</div><div class="sc-kpi-value">@inventory.ActiveItemCount.ToString("N0")</div><div class="sc-kpi-meta">Current snapshot</div></article></div>
+            <div class="col-6 col-xl-3"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Active categories</div><div class="sc-kpi-value">@inventory.ActiveCategoryCount.ToString("N0")</div><div class="sc-kpi-meta">Current snapshot</div></article></div>
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Out of stock</div><div class="sc-kpi-value @(inventory.OutOfStockItemCount > 0 ? "text-danger" : "")">@inventory.OutOfStockItemCount.ToString("N0")</div><div class="sc-kpi-meta">Current quantity ≤ 0</div></article></div>
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Low stock</div><div class="sc-kpi-value @(inventory.LowStockItemCount > 0 ? "text-warning" : "")">@inventory.LowStockItemCount.ToString("N0")</div><div class="sc-kpi-meta">Above 0, at/below minimum</div></article></div>
+            <div class="col-6 col-xl-2"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Reorder required</div><div class="sc-kpi-value @(inventory.ReorderRequiredItemCount > 0 ? "text-warning" : "")">@inventory.ReorderRequiredItemCount.ToString("N0")</div><div class="sc-kpi-meta">Above minimum, at/below reorder</div></article></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-xl-7"><section class="sc-kpi-card h-100">
+                <h3 class="h5 mb-1">Current stock by item</h3><p class="small text-muted mb-3">Current quantity includes all remaining batches. Usable excludes expired and non-positive batches. Each quantity retains the item’s unit.</p>
+                @if (inventory.CurrentStockByItem.Count == 0) { <div class="alert alert-light border mb-0">No active inventory items are available.</div> }
+                else { <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Item</th><th>Category</th><th class="text-end">Current</th><th class="text-end">Usable</th><th class="text-end">Minimum</th><th class="text-end">Reorder</th></tr></thead><tbody>
+                    @foreach (var item in inventory.CurrentStockByItem) { <tr><td>@item.ItemName</td><td>@item.CategoryName</td><td class="text-end text-nowrap">@item.CurrentStockQuantity.ToString("N2") @item.Unit</td><td class="text-end text-nowrap">@item.UsableStockQuantity.ToString("N2") @item.Unit</td><td class="text-end text-nowrap">@item.MinimumStockLevel.ToString("N2") @item.Unit</td><td class="text-end text-nowrap">@item.ReorderLevel.ToString("N2") @item.Unit</td></tr> }
+                </tbody></table></div> }
+            </section></div>
+            <div class="col-xl-5"><section class="sc-kpi-card h-100">
+                <h3 class="h5 mb-1">Category stock by unit</h3><p class="small text-muted mb-3">Quantities are grouped by category and unit; incompatible units are never combined.</p>
+                @if (inventory.CategoryStockByUnit.Count == 0) { <div class="alert alert-light border mb-0">No active item category stock data.</div> }
+                else { <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Category</th><th>Unit</th><th class="text-end">Items</th><th class="text-end">Current</th><th class="text-end">Usable</th></tr></thead><tbody>
+                    @foreach (var category in inventory.CategoryStockByUnit) { <tr><td>@category.CategoryName</td><td>@category.Unit</td><td class="text-end">@category.ItemCount.ToString("N0")</td><td class="text-end text-nowrap">@category.CurrentStockQuantity.ToString("N2")</td><td class="text-end text-nowrap">@category.UsableStockQuantity.ToString("N2")</td></tr> }
+                </tbody></table></div> }
+            </section></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-4"><section class="sc-kpi-card h-100"><h3 class="h5 mb-1">Out-of-stock items</h3><p class="small text-muted">Current quantity ≤ 0</p>
+                @if (inventory.OutOfStockItems.Count == 0) { <p class="text-muted mb-0">No out-of-stock items.</p> }
+                else { <ul class="list-unstyled mb-0">@foreach (var item in inventory.OutOfStockItems) { <li class="d-flex justify-content-between gap-2 py-2 border-bottom"><span>@item.ItemName</span><strong class="text-nowrap">@item.CurrentStockQuantity.ToString("N2") @item.Unit</strong></li> }</ul> }
+            </section></div>
+            <div class="col-md-4"><section class="sc-kpi-card h-100"><h3 class="h5 mb-1">Low-stock items</h3><p class="small text-muted">Quantity above 0 and at/below minimum</p>
+                @if (inventory.LowStockItems.Count == 0) { <p class="text-muted mb-0">No low-stock items.</p> }
+                else { <ul class="list-unstyled mb-0">@foreach (var item in inventory.LowStockItems) { <li class="d-flex justify-content-between gap-2 py-2 border-bottom"><span>@item.ItemName</span><strong class="text-nowrap">@item.CurrentStockQuantity.ToString("N2") / @item.MinimumStockLevel.ToString("N2") @item.Unit</strong></li> }</ul> }
+            </section></div>
+            <div class="col-md-4"><section class="sc-kpi-card h-100"><h3 class="h5 mb-1">Reorder-required items</h3><p class="small text-muted">Above minimum and at/below reorder</p>
+                @if (inventory.ReorderRequiredItems.Count == 0) { <p class="text-muted mb-0">No items currently meet the reorder range.</p> }
+                else { <ul class="list-unstyled mb-0">@foreach (var item in inventory.ReorderRequiredItems) { <li class="d-flex justify-content-between gap-2 py-2 border-bottom"><span>@item.ItemName</span><strong class="text-nowrap">@item.CurrentStockQuantity.ToString("N2") / @item.ReorderLevel.ToString("N2") @item.Unit</strong></li> }</ul> }
+            </section></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6"><section class="sc-kpi-card h-100"><h3 class="h5 mb-1">Expired stock</h3><p class="small text-muted mb-3">Positive remaining quantity with expiry before today; excluded from usable stock.</p>
+                @if (inventory.ExpiredStockByItem.Count == 0) { <p class="text-muted mb-0">No positive expired stock was found.</p> }
+                else { <ul class="list-unstyled mb-0">@foreach (var item in inventory.ExpiredStockByItem) { <li class="d-flex justify-content-between gap-2 py-2 border-bottom"><span>@item.ItemName <small class="text-muted">· @item.CategoryName</small></span><strong class="text-nowrap text-danger">@item.Quantity.ToString("N2") @item.Unit</strong></li> }</ul> }
+            </section></div>
+            <div class="col-md-6"><section class="sc-kpi-card h-100"><h3 class="h5 mb-1">Near-expiry stock</h3><p class="small text-muted mb-3">Positive remaining quantity expiring today through the next 30 days, inclusive.</p>
+                @if (inventory.NearExpiryStockByItem.Count == 0) { <p class="text-muted mb-0">No positive near-expiry stock was found.</p> }
+                else { <ul class="list-unstyled mb-0">@foreach (var item in inventory.NearExpiryStockByItem) { <li class="d-flex justify-content-between gap-2 py-2 border-bottom"><span>@item.ItemName <small class="text-muted">· @item.CategoryName</small></span><strong class="text-nowrap">@item.Quantity.ToString("N2") @item.Unit</strong></li> }</ul> }
+            </section></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-xl-8"><section class="sc-kpi-card h-100">
+                <h3 class="h5 mb-1">Recorded stock movement trend</h3><p class="small text-muted mb-3">Transactions in the selected range only. Rows remain grouped by item and unit; bar scales are per item.</p>
+                @if (inventory.MovementTrends.Count == 0) { <div class="alert alert-light border mb-0">No exact StockIn or StockOut transactions were recorded in this range.</div> }
+                else { <div class="demand-chart-scroll">
+                    @foreach (var movement in inventory.MovementTrends) { var itemMaximum = movementMaximumByItem[movement.InventoryItemId]; <div class="demand-chart-row"><div class="d-flex justify-content-between small mb-2"><strong>@movement.Date.ToString("dd MMM yyyy") · @movement.ItemName</strong><span>@movement.Unit</span></div><div class="small text-muted mb-1">StockIn @movement.StockInQuantity.ToString("N2") @movement.Unit</div><div class="demand-bar-track mb-2"><div class="demand-bar inventory-bar-in" style="width:@InventoryBarWidth(movement.StockInQuantity, itemMaximum)"></div></div><div class="small text-muted mb-1">StockOut @movement.StockOutQuantity.ToString("N2") @movement.Unit</div><div class="demand-bar-track"><div class="demand-bar inventory-bar-out" style="width:@InventoryBarWidth(movement.StockOutQuantity, itemMaximum)"></div></div></div> }
+                </div> }
+                @if (inventory.UnknownTransactionCount > 0) { <div class="alert alert-warning mt-3 mb-0 small">@inventory.UnknownTransactionCount transaction(s) have a type other than exact StockIn or StockOut and are excluded from these trends.</div> }
+            </section></div>
+            <div class="col-xl-4"><section class="sc-kpi-card h-100"><h3 class="h5 mb-1">Largest daily movement by item</h3><p class="small text-muted mb-3">Each item and movement type is shown separately; different units are not compared.</p>
+                @if (inventory.HighestMovementInsights.Count == 0) { <p class="text-muted mb-0">No positive recorded movement in this range.</p> }
+                else { <ul class="list-unstyled mb-0">@foreach (var insight in inventory.HighestMovementInsights) { <li class="py-2 border-bottom"><div class="d-flex justify-content-between gap-2"><strong>@insight.ItemName</strong><span class="text-nowrap">@insight.Quantity.ToString("N2") @insight.Unit</span></div><div class="small text-muted">@insight.TransactionType · @insight.Date.ToString("dd MMM yyyy")</div></li> }</ul> }
+            </section></div>
+        </div>
+
+        <section class="sc-kpi-card">
+            <h3 class="h5 mb-3">Inventory recommendations</h3>
+            <ul class="mb-0 ps-3">@foreach (var recommendation in inventory.OperationalRecommendations) { <li class="mb-2">@recommendation</li> }</ul>
+        </section>
+    </section>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-6"><section class="sc-kpi-card h-100">
+            <h2 class="h5 mb-3">Expenses in selected range</h2>
+            <div class="d-flex justify-content-between py-2 border-bottom"><span>Committed, non-voided expenses</span><strong>৳@expenses.CommittedExpense.ToString("N2")</strong></div>
+            <div class="d-flex justify-content-between py-2 border-bottom"><span>Paid allocations</span><strong>৳@expenses.PaidAmount.ToString("N2")</strong></div>
+            <div class="d-flex justify-content-between pt-2"><span>Outstanding</span><strong>৳@expenses.OutstandingAmount.ToString("N2")</strong></div>
+        </section></div>
+    </div>
+
+    <section class="sc-kpi-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
+                <h2 class="h5 mb-1">Budget summaries</h2>
+                <p class="text-muted small mb-0">FULL BUDGET PERIOD summaries. Each budget figure covers its complete budget dates, which may extend beyond the selected analytics range.</p>
+            </div>
+        </div>
+        @if (expenses.Budgets.Count == 0)
+        {
+            <div class="alert alert-light border mb-0">No budget periods overlap the selected date range.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Category</th><th>Period</th><th>Budget dates</th><th class="text-end">Budget</th><th class="text-end">Committed</th><th class="text-end">Paid</th><th class="text-end">Outstanding</th><th class="text-end">Remaining</th><th class="text-end">Utilization</th></tr></thead>
+                    <tbody>
+                    @foreach (var budget in expenses.Budgets)
+                    {
+                        <tr>
+                            <td>@budget.CategoryName</td>
+                            <td>@budget.PeriodType</td>
+                            <td class="text-nowrap">@budget.StartDate.ToString("dd MMM yyyy") – @budget.EndDate.ToString("dd MMM yyyy")</td>
+                            <td class="text-end text-nowrap">৳@budget.BudgetAmount.ToString("N2")</td>
+                            <td class="text-end text-nowrap">৳@budget.CommittedExpense.ToString("N2")</td>
+                            <td class="text-end text-nowrap">৳@budget.PaidAmount.ToString("N2")</td>
+                            <td class="text-end text-nowrap">৳@budget.OutstandingAmount.ToString("N2")</td>
+                            <td class="text-end text-nowrap @(budget.RemainingBudget < 0 ? "text-danger fw-bold" : "")">৳@budget.RemainingBudget.ToString("N2")</td>
+                            <td class="text-end text-nowrap">@budget.UtilizationPercentage.ToString("N2")%</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

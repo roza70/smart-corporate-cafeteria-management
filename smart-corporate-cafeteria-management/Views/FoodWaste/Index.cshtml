@@ -258,7 +258,14 @@
                                 </td>
 
                                 <td class="fw-semibold">
-                                    @item.FoodName
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="@FoodImageHelper.GetFoodImage(item.FoodName)"
+                                             onerror="this.onerror=null;this.src='@FoodImageHelper.GetCategoryFallback(item.FoodName)';"
+                                             alt="@item.FoodName"
+                                             class="sc-item-thumb sc-item-thumb--sm"
+                                             loading="lazy" />
+                                        <span>@item.FoodName</span>
+                                    </div>
                                 </td>
 
                                 <td>

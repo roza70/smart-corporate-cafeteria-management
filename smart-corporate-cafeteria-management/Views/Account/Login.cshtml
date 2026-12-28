@@ -10,23 +10,27 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Login | Smart Cafeteria</title>
+    <title>Sign In | Smart Cafeteria</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/cute-kitchen-garden.css" asp-append-version="true" />
 
     <style>
         :root {
-            --green: #286344;
-            --green-dark: #194b32;
-            --green-light: #e9f2e9;
-            --cream: #faf8f0;
-            --text: #24352b;
-            --muted: #829087;
+            --green: #1f4532;
+            --green-dark: #153123;
+            --green-light: #eaf1ea;
+            --terracotta: #b85c38;
+            --terracotta-dark: #934527;
+            --cream: #faf7f0;
+            --border: #e5dfd2;
+            --text: #223028;
+            --muted: #6c7970;
         }
 
         * {
@@ -37,8 +41,9 @@
             margin: 0;
             min-height: 100vh;
             background: var(--cream);
-            font-family: 'DM Sans', sans-serif;
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             color: var(--text);
+            -webkit-font-smoothing: antialiased;
         }
 
         .login-layout {
@@ -47,171 +52,239 @@
             grid-template-columns: 1.08fr 0.92fr;
         }
 
-        /* Kitchen visual panel */
+        /* Real Photography Left Panel */
         .kitchen-panel {
             position: relative;
             overflow: hidden;
             min-height: 100vh;
-            padding: 45px 55px;
+            padding: 44px 52px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            color: white;
-            background: linear-gradient(145deg, rgba(20, 65, 43, .94), rgba(40, 99, 68, .78)), radial-gradient(circle at 80% 20%, #b5c98b, transparent 40%);
+            color: #fff;
+            background:
+                linear-gradient(180deg, rgba(16, 36, 26, 0.72) 0%, rgba(16, 36, 26, 0.48) 42%, rgba(16, 36, 26, 0.88) 100%),
+                url('@Url.Content("~/images/login-kitchen.jpg")');
+            background-size: cover;
+            background-position: center;
         }
-
-            .kitchen-panel::before {
-                content: "🥬";
-                position: absolute;
-                font-size: 230px;
-                right: 7%;
-                top: 20%;
-                opacity: .13;
-                transform: rotate(-18deg);
-            }
-
-            .kitchen-panel::after {
-                content: "🥕";
-                position: absolute;
-                font-size: 170px;
-                right: 25%;
-                bottom: 13%;
-                opacity: .14;
-                transform: rotate(20deg);
-            }
 
         .brand {
-            position: relative;
-            z-index: 1;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 13px;
-            font-size: 19px;
+            color: #fff;
+            text-decoration: none;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 20px;
             font-weight: 700;
-            letter-spacing: .2px;
         }
 
+            .brand:hover {
+                color: #f0be9b;
+            }
+
         .brand-icon {
-            width: 46px;
-            height: 46px;
+            width: 44px;
+            height: 44px;
             display: grid;
             place-items: center;
-            border-radius: 14px;
-            background: rgba(255,255,255,.16);
-            font-size: 25px;
+            border-radius: 13px;
+            background: var(--terracotta);
+            color: #fff;
+            font-size: 20px;
+            box-shadow: 0 8px 20px rgba(184, 92, 56, 0.35);
         }
 
         .hero-content {
-            position: relative;
-            z-index: 1;
-            max-width: 520px;
-            margin-top: -35px;
+            max-width: 500px;
         }
 
         .eyebrow {
-            display: inline-block;
-            padding: 8px 14px;
-            border: 1px solid rgba(255,255,255,.28);
-            border-radius: 30px;
-            font-size: 12px;
-            letter-spacing: 1.3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.30);
+            background: rgba(21, 49, 35, 0.42);
+            backdrop-filter: blur(10px);
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
-            margin-bottom: 22px;
-        }
-
-        .hero-content h1 {
-            font-family: 'Playfair Display', serif;
-            font-size: clamp(38px, 4.5vw, 62px);
-            line-height: 1.15;
+            color: #f3c8a9;
             margin-bottom: 20px;
         }
 
+        .hero-content h1 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(38px, 4.3vw, 58px);
+            font-weight: 700;
+            line-height: 1.12;
+            margin: 0 0 18px;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+        }
+
         .hero-content p {
-            max-width: 430px;
-            color: rgba(255,255,255,.82);
-            font-size: 16px;
-            line-height: 1.8;
+            max-width: 440px;
+            color: rgba(255, 255, 255, 0.88);
+            font-size: 15.5px;
+            line-height: 1.75;
+            margin: 0;
         }
 
         .food-tags {
-            position: relative;
-            z-index: 1;
             display: flex;
             flex-wrap: wrap;
             gap: 10px;
+            margin-top: 26px;
         }
 
             .food-tags span {
-                padding: 10px 15px;
-                border-radius: 30px;
-                background: rgba(255,255,255,.13);
-                border: 1px solid rgba(255,255,255,.17);
-                font-size: 13px;
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                padding: 8px 15px;
+                border-radius: 999px;
+                background: rgba(21, 49, 35, 0.56);
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.20);
+                font-size: 12.5px;
+                font-weight: 500;
             }
 
-        /* Login panel */
+        /* Login Form Panel */
         .login-panel {
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 45px 30px;
+            padding: 48px 32px;
             background: var(--cream);
+            position: relative;
         }
+
+        .back-home {
+            position: absolute;
+            top: 28px;
+            right: 34px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--muted);
+            text-decoration: none;
+            transition: color 0.18s ease;
+        }
+
+            .back-home:hover {
+                color: var(--green);
+            }
 
         .login-card {
             width: 100%;
             max-width: 430px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 42px 38px;
+            box-shadow: 0 20px 50px rgba(24, 42, 32, 0.07);
         }
 
         .mobile-brand {
             display: none;
+            align-items: center;
+            gap: 10px;
             color: var(--green);
+            font-family: 'Playfair Display', Georgia, serif;
             font-weight: 700;
-            margin-bottom: 35px;
+            font-size: 19px;
+            margin-bottom: 24px;
+            text-decoration: none;
         }
 
         .welcome-label {
-            color: var(--green);
-            font-size: 13px;
+            color: var(--terracotta);
+            font-size: 11.5px;
             font-weight: 700;
-            letter-spacing: 1.5px;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
 
         .login-card h2 {
-            font-family: 'Playfair Display', serif;
-            font-size: 36px;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 32px;
             font-weight: 700;
-            margin-bottom: 10px;
+            color: var(--green);
+            margin-bottom: 8px;
         }
 
         .subtitle {
             color: var(--muted);
-            margin-bottom: 32px;
+            margin-bottom: 28px;
             font-size: 14px;
-            line-height: 1.7;
+            line-height: 1.65;
         }
 
         .form-label {
             font-weight: 600;
             font-size: 13px;
-            margin-bottom: 9px;
+            color: var(--text);
+            margin-bottom: 7px;
         }
 
+        .input-group-custom {
+            position: relative;
+        }
+
+            .input-group-custom .field-icon {
+                position: absolute;
+                left: 15px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: var(--muted);
+                font-size: 16px;
+                pointer-events: none;
+            }
+
+            .input-group-custom .form-control {
+                padding-left: 44px;
+                padding-right: 44px;
+            }
+
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            padding: 4px 6px;
+            cursor: pointer;
+        }
+
+            .password-toggle:hover {
+                color: var(--green);
+            }
+
         .form-control {
-            height: 52px;
-            border: 1px solid #e0e6dd;
-            background: white;
-            border-radius: 11px;
+            height: 50px;
+            border: 1px solid var(--border);
+            background: var(--cream);
+            border-radius: 12px;
             padding: 12px 15px;
             font-size: 14px;
+            transition: all 0.18s ease;
         }
 
             .form-control:focus {
+                background: #fff;
                 border-color: var(--green);
-                box-shadow: 0 0 0 4px rgba(40,99,68,.10);
+                box-shadow: 0 0 0 4px rgba(31, 69, 50, 0.10);
             }
 
         .form-check-input:checked {
@@ -220,39 +293,44 @@
         }
 
         .form-check-label {
-            color: #68766c;
+            color: var(--muted);
             font-size: 13px;
         }
 
         .btn-login {
-            height: 53px;
+            height: 52px;
             border: none;
-            border-radius: 11px;
+            border-radius: 12px;
             background: var(--green);
-            color: white;
+            color: #fff;
             font-weight: 700;
-            letter-spacing: .3px;
-            transition: .25s;
+            font-size: 14.5px;
+            letter-spacing: 0.02em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
         }
 
             .btn-login:hover {
                 background: var(--green-dark);
-                color: white;
+                color: #fff;
                 transform: translateY(-2px);
-                box-shadow: 0 8px 20px rgba(40,99,68,.18);
+                box-shadow: 0 10px 24px rgba(31, 69, 50, 0.22);
             }
 
         .login-footer {
-            margin-top: 35px;
-            padding-top: 22px;
-            border-top: 1px solid #e8e9df;
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
             text-align: center;
-            color: #9aa399;
-            font-size: 11px;
-            line-height: 1.8;
+            color: #8f9891;
+            font-size: 11.5px;
+            line-height: 1.7;
         }
 
-        @@media (max-width: 900px) {
+        @@media (max-width: 960px) {
             .login-layout {
                 grid-template-columns: 1fr;
             }
@@ -262,22 +340,15 @@
             }
 
             .login-panel {
-                min-height: 100vh;
-                padding: 35px 22px;
+                padding: 72px 20px 40px;
             }
 
             .mobile-brand {
-                display: block;
-            }
-        }
-
-        @@media (max-width: 480px) {
-            .login-card h2 {
-                font-size: 31px;
+                display: inline-flex;
             }
 
-            .login-panel {
-                padding: 25px 20px;
+            .login-card {
+                padding: 34px 26px;
             }
         }
     </style>
@@ -286,54 +357,69 @@
 <body>
     <main class="login-layout">
 
+        <!-- PHOTO PANEL -->
         <section class="kitchen-panel">
 
-            <div class="brand">
-                <div class="brand-icon">🍃</div>
+            <a asp-controller="Home" asp-action="Index" class="brand">
+                <div class="brand-icon">
+                    <i class="bi bi-cup-hot-fill"></i>
+                </div>
                 <span>Smart Cafeteria</span>
-            </div>
+            </a>
 
-            <div class="hero-content">
-                <span class="eyebrow">Fresh • Healthy • Delicious</span>
+            <div>
+                <div class="hero-content">
+                    <span class="eyebrow">
+                        <i class="bi bi-leaf"></i>
+                        Fresh &bull; Balanced &bull; Mindful
+                    </span>
 
-                <h1>
-                    Good Food.<br />
-                    Better Workdays.
-                </h1>
+                    <h1>
+                        Good Food.<br />
+                        Better Workdays.
+                    </h1>
 
-                <p>
-                    A smarter way to manage corporate meals,
-                    kitchen operations and fresh daily menus.
-                    Bringing people together, one healthy meal at a time.
-                </p>
-            </div>
+                    <p>
+                        One unified workspace to coordinate daily corporate meals,
+                        kitchen preparation, USDA nutrition profiles, inventory, and
+                        responsible procurement.
+                    </p>
+                </div>
 
-            <div class="food-tags">
-                <span>🥗 Fresh Salad</span>
-                <span>🥕 Healthy Ingredients</span>
-                <span>🍲 Daily Meals</span>
+                <div class="food-tags">
+                    <span><i class="bi bi-check2-circle"></i> Daily Fresh Menus</span>
+                    <span><i class="bi bi-qr-code"></i> QR Meal Tokens</span>
+                    <span><i class="bi bi-recycle"></i> Waste Awareness</span>
+                </div>
             </div>
 
         </section>
 
+        <!-- FORM PANEL -->
         <section class="login-panel">
+
+            <a asp-controller="Home" asp-action="Index" class="back-home">
+                <i class="bi bi-arrow-left"></i>
+                Back to home
+            </a>
 
             <div class="login-card">
 
-                <div class="mobile-brand">
-                    🍃 Smart Cafeteria
-                </div>
+                <a asp-controller="Home" asp-action="Index" class="mobile-brand">
+                    <span class="brand-icon" style="width:36px;height:36px;font-size:17px;">
+                        <i class="bi bi-cup-hot-fill"></i>
+                    </span>
+                    Smart Cafeteria
+                </a>
 
                 <div class="welcome-label">Welcome Back</div>
-
-                <h2>Sign in to your account</h2>
-
+                <h2>Sign in to continue</h2>
                 <p class="subtitle">
-                    Access your cafeteria workspace and manage
-                    your daily activities.
+                    Enter your credentials to access your role-based cafeteria workspace.
                 </p>
 
-                <form asp-controller="Account"
+                <form id="loginForm"
+                      asp-controller="Account"
                       asp-action="Login"
                       method="post">
 
@@ -344,55 +430,56 @@
                            value="@ViewData["ReturnUrl"]" />
 
                     <div asp-validation-summary="ModelOnly"
-                         class="text-danger mb-3">
-                    </div>
-
-                    <div class="mb-4">
-                        <label asp-for="Email"
-                               class="form-label">Email Address</label>
-
-                        <input asp-for="Email"
-                               class="form-control"
-                               placeholder="name@company.com"
-                               autocomplete="username" />
-
-                        <span asp-validation-for="Email"
-                              class="text-danger small"></span>
+                         class="alert alert-danger py-2 px-3 small mb-3 rounded-3">
                     </div>
 
                     <div class="mb-3">
-                        <label asp-for="Password"
-                               class="form-label">Password</label>
+                        <label asp-for="Email" class="form-label">Email Address</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-envelope field-icon"></i>
+                            <input asp-for="Email"
+                                   class="form-control"
+                                   placeholder="name@company.com"
+                                   autocomplete="username" />
+                        </div>
+                        <span asp-validation-for="Email" class="text-danger small mt-1 d-block"></span>
+                    </div>
 
-                        <input asp-for="Password"
-                               class="form-control"
-                               placeholder="Enter your password"
-                               autocomplete="current-password" />
-
-                        <span asp-validation-for="Password"
-                              class="text-danger small"></span>
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label">Password</label>
+                        <div class="input-group-custom">
+                            <i class="bi bi-lock field-icon"></i>
+                            <input asp-for="Password"
+                                   id="passwordField"
+                                   class="form-control"
+                                   placeholder="Enter your password"
+                                   autocomplete="current-password" />
+                            <button type="button"
+                                    class="password-toggle"
+                                    aria-label="Toggle password visibility"
+                                    onclick="togglePassword()">
+                                <i class="bi bi-eye" id="passwordToggleIcon"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger small mt-1 d-block"></span>
                     </div>
 
                     <div class="form-check mb-4">
-                        <input asp-for="RememberMe"
-                               class="form-check-input" />
-
-                        <label asp-for="RememberMe"
-                               class="form-check-label">
-                            Remember me
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label">
+                            Keep me signed in
                         </label>
                     </div>
 
-                    <button type="submit"
-                            class="btn btn-login w-100">
-                        Sign In <span class="ms-2">→</span>
+                    <button type="submit" class="btn btn-login w-100">
+                        Sign In
+                        <i class="bi bi-arrow-right"></i>
                     </button>
 
                 </form>
 
                 <div class="login-footer">
-                    © 2026 Smart Corporate Cafeteria Management System
-                    <br />
+                    &copy; @DateTime.Now.Year Smart Corporate Cafeteria Management System<br />
                     Fresh meals. Smarter management. Better service.
                 </div>
 
@@ -400,5 +487,35 @@
         </section>
 
     </main>
+
+    <div id="login-garden-loader" class="login-garden-loader" role="status" aria-live="polite" aria-label="Signing in" hidden>
+        <div class="login-garden-loader-card">
+            <div class="login-garden-loader-friends" aria-hidden="true">
+                <svg class="login-loader-tomato"><use href="/images/cute-vegetable-mascots.svg#tomato"></use></svg>
+                <svg class="login-loader-carrot"><use href="/images/cute-vegetable-mascots.svg#carrot"></use></svg>
+                <svg class="login-loader-cabbage"><use href="/images/cute-vegetable-mascots.svg#cabbage"></use></svg>
+            </div>
+            <p id="login-garden-loader-message">Checking your sign-in…</p>
+            <div class="login-garden-progress" role="progressbar" aria-label="Sign-in request in progress" aria-valuetext="Processing sign-in">
+                <span></span>
+                <i aria-hidden="true"></i>
+            </div>
+            <small>One moment while your secure sign-in is processed.</small>
+            <button id="login-garden-cancel" class="login-garden-cancel" type="button">Cancel sign-in</button>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword() {
+            const input = document.getElementById('passwordField');
+            const icon = document.getElementById('passwordToggleIcon');
+            if (!input || !icon) return;
+            const isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            icon.className = isHidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+        }
+
+    </script>
+    <script src="~/js/cute-kitchen-garden.js" asp-append-version="true"></script>
 </body>
 </html>

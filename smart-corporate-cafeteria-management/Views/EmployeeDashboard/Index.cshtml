@@ -20,433 +20,304 @@
         ViewBag.ServingSizeGrams ?? 500m);
 }
 
-<div class="container-fluid py-4">
-
-    <!-- WELCOME HEADER -->
-    <div class="p-4 p-lg-5 mb-4 rounded-4 text-white"
-         style="background: linear-gradient(120deg, #176b50, #26966e);">
-
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-
-            <div>
-                <span class="small opacity-75">EMPLOYEE SELF-SERVICE</span>
-
-                <h2 class="fw-bold mt-2 mb-2">
-                    Welcome, @employee.EmployeeName!
-                </h2>
-
-                <p class="mb-0 opacity-75">
-                    Your personal cafeteria dashboard
-                </p>
+<!-- HERO PHOTO BANNER -->
+<section class="sc-hero-banner"
+         style="background-image: url('@Url.Content("~/images/banner-employee.jpg")');">
+    <div class="sc-hero-banner__inner">
+        <div>
+            <span class="sc-eyebrow">
+                <i class="bi bi-stars"></i>
+                Employee Self-Service
+            </span>
+            <h2 class="sc-hero-title">Welcome, @employee.EmployeeName</h2>
+            <p class="sc-hero-subtitle">
+                Your daily lunch companion &mdash; explore today's freshly prepared menu,
+                claim your complimentary QR meal token, and track your lunch history.
+            </p>
+            <div class="sc-hero-actions">
+                <a asp-controller="EmployeeMealToken" asp-action="Index" class="sc-btn-glass">
+                    <i class="bi bi-ticket-perforated"></i>
+                    Get Lunch Token
+                </a>
+                <a asp-controller="EmployeeDashboard" asp-action="DailyFoodMenu" class="sc-btn-glass-outline">
+                    <i class="bi bi-calendar-check"></i>
+                    Daily Food Menu
+                </a>
             </div>
+        </div>
+        <span class="sc-glass-chip">
+            <i class="bi bi-calendar-event"></i>
+            @DateTime.Today.ToString("dd MMMM yyyy")
+        </span>
+    </div>
+</section>
 
-            <div class="text-end">
-                <div class="fs-1">🍱</div>
-                <span class="small">
-                    @DateTime.Today.ToString("dd MMMM yyyy")
+<!-- SUMMARY KPI ROW -->
+<div class="row g-3 g-xl-4 mb-4">
+
+    <div class="col-md-4">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Employee ID</p>
+                <span class="sc-kpi-icon sc-icon-forest">
+                    <i class="bi bi-person-badge"></i>
                 </span>
             </div>
-
+            <h3 class="sc-kpi-value">#@employee.EmployeeId</h3>
+            <p class="sc-kpi-meta">@(employee.Department?.DepartmentName ?? "Department unassigned")</p>
         </div>
     </div>
 
-    <!-- SUMMARY CARDS -->
-    <div class="row g-3 mb-4">
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between">
-                        <div>
-                            <p class="text-muted mb-2">Employee ID</p>
-                            <h3 class="fw-bold mb-0">
-                                @employee.EmployeeId
-                            </h3>
-                        </div>
-                        <div class="fs-2 text-success">
-                            <i class="bi bi-person-badge"></i>
-                        </div>
-                    </div>
-                </div>
+    <div class="col-md-4">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Today's Collections</p>
+                <span class="sc-kpi-icon sc-icon-terracotta">
+                    <i class="bi bi-basket"></i>
+                </span>
             </div>
+            <h3 class="sc-kpi-value">@ViewBag.TodayCollections</h3>
+            <p class="sc-kpi-meta">Meals collected today</p>
         </div>
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between">
-                        <div>
-                            <p class="text-muted mb-2">Today's Meal Collections</p>
-                            <h3 class="fw-bold mb-0">
-                                @ViewBag.TodayCollections
-                            </h3>
-                        </div>
-                        <div class="fs-2 text-primary">
-                            <i class="bi bi-basket"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex justify-content-between">
-                        <div>
-                            <p class="text-muted mb-2">Today's Menu Items</p>
-                            <h3 class="fw-bold mb-0">
-                                @menuCount / 5
-                            </h3>
-                        </div>
-                        <div class="fs-2 text-warning">
-                            <i class="bi bi-egg-fried"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
     </div>
 
-    <!-- MAIN CONTENT -->
-    <div class="row g-4">
+    <div class="col-md-4">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Today's Menu Items</p>
+                <span class="sc-kpi-icon sc-icon-gold">
+                    <i class="bi bi-egg-fried"></i>
+                </span>
+            </div>
+            <h3 class="sc-kpi-value">@menuCount / 5</h3>
+            <p class="sc-kpi-meta">
+                @(menuAvailable ? "Published and ready for lunch" : "Awaiting today's publication")
+            </p>
+        </div>
+    </div>
 
-        <!-- EMPLOYEE PROFILE -->
-        <div class="col-lg-5">
+</div>
 
-            <div class="card border-0 shadow-sm rounded-4 h-100">
+<!-- PROFILE & TODAY'S MENU -->
+<div class="row g-4 mb-4">
 
-                <div class="card-body p-4">
-
-                    <div class="d-flex align-items-center gap-3 mb-4">
-
-                        <div class="rounded-circle bg-success bg-opacity-10
-                            text-success d-flex align-items-center
-                            justify-content-center"
-                             style="width:55px;height:55px;font-size:25px;">
-                            <i class="bi bi-person"></i>
-                        </div>
-
-                        <div>
-                            <h4 class="fw-bold mb-1">My Profile</h4>
-                            <p class="text-muted small mb-0">
-                                Your employee information
-                            </p>
-                        </div>
-
+    <!-- EMPLOYEE PROFILE -->
+    <div class="col-lg-5">
+        <div class="sc-card">
+            <div class="sc-card-body">
+                <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom"
+                     style="border-color: var(--sc-border-soft) !important;">
+                    <div class="sc-kpi-icon sc-icon-forest rounded-circle"
+                         style="width:52px;height:52px;font-size:22px;">
+                        <i class="bi bi-person"></i>
                     </div>
-
-                    <div class="mb-3">
-                        <small class="text-muted">Full Name</small>
-                        <div class="fw-semibold">@employee.EmployeeName</div>
-                    </div>
-
-                    <hr />
-
-                    <div class="mb-3">
-                        <small class="text-muted">Email Address</small>
-                        <div class="fw-semibold">@employee.Email</div>
-                    </div>
-
-                    <hr />
-
-                    <div class="mb-3">
-                        <small class="text-muted">Phone Number</small>
-                        <div class="fw-semibold">@employee.Phone</div>
-                    </div>
-
-                    <hr />
-
-                    <div class="mb-3">
-                        <small class="text-muted">Employee ID</small>
-                        <div class="fw-semibold">@employee.EmployeeId</div>
-                    </div>
-
-                    <hr />
-
                     <div>
-                        <small class="text-muted">Department</small>
-                        <div class="fw-semibold">
-                            @(employee.Department?.DepartmentName ?? "Not assigned")
-                        </div>
+                        <h4 class="font-editorial fw-bold mb-0" style="color:var(--sc-forest);">My Profile</h4>
+                        <p class="text-muted small mb-0">Your registered employee details</p>
                     </div>
+                </div>
 
+                <div class="sc-info-row">
+                    <span class="sc-info-label">Full Name</span>
+                    <span class="sc-info-value">@employee.EmployeeName</span>
+                </div>
+                <div class="sc-info-row">
+                    <span class="sc-info-label">Email Address</span>
+                    <span class="sc-info-value">@employee.Email</span>
+                </div>
+                <div class="sc-info-row">
+                    <span class="sc-info-label">Phone Number</span>
+                    <span class="sc-info-value">@employee.Phone</span>
+                </div>
+                <div class="sc-info-row">
+                    <span class="sc-info-label">Employee ID</span>
+                    <span class="sc-info-value">#@employee.EmployeeId</span>
+                </div>
+                <div class="sc-info-row">
+                    <span class="sc-info-label">Department</span>
+                    <span class="sc-info-value">
+                        @(employee.Department?.DepartmentName ?? "Not assigned")
+                    </span>
                 </div>
             </div>
-
         </div>
+    </div>
 
-        <!-- TODAY'S PUBLISHED MENU -->
-        <div class="col-lg-7">
+    <!-- TODAY'S PUBLISHED MENU -->
+    <div class="col-lg-7">
+        <div class="sc-card">
+            <div class="sc-card-body d-flex flex-column h-100">
 
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-
-                <div class="card-body p-4">
-
-                    <div class="d-flex justify-content-between
-                        align-items-center flex-wrap gap-2 mb-4">
-
-                        <div>
-                            <h4 class="fw-bold mb-1">
-                                Today's Lunch Menu
-                            </h4>
-
-                            <p class="text-muted small mb-0">
-                                Your cafeteria's daily food selection
-                            </p>
-                        </div>
-
-                        @if (menuAvailable)
-                        {
-                            <span class="badge bg-success rounded-pill px-3 py-2">
-                                <i class="bi bi-check-circle me-1"></i>
-                                Published
-                            </span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-secondary rounded-pill px-3 py-2">
-                                Not Published
-                            </span>
-                        }
-
-                    </div>
-
-                    @if (menuAvailable && menuItems != null && menuItems.Any())
-                    {
-                        <div class="list-group list-group-flush">
-
-                            @foreach (var item in menuItems)
-                            {
-                                <div class="list-group-item px-0 py-3
-                                    d-flex justify-content-between
-                                    align-items-center">
-
-                                    <div>
-                                        <div class="fw-semibold">
-                                            @item.CategoryName
-                                        </div>
-
-                                        <small class="text-muted">
-                                            @item.FoodName
-                                        </small>
-                                    </div>
-
-                                    <i class="bi bi-check-circle-fill text-success"></i>
-
-                                </div>
-                            }
-
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="text-center py-5">
-
-                            <div class="fs-1 mb-3">🍽️</div>
-
-                            <h5 class="fw-bold">
-                                Today's Menu Is Not Available
-                            </h5>
-
-                            <p class="text-muted mb-0">
-                                The cafeteria has not published today's lunch menu yet.
-                                Please check again later.
-                            </p>
-
-                        </div>
-                    }
-
-                    <div class="alert alert-success border-0 rounded-3 mt-3 mb-0">
-                        <i class="bi bi-heart-fill me-2"></i>
-                        Employee lunch is provided free of charge.
-                    </div>
-
-                </div>
-            </div>
-
-        </div>
-
-        <!-- FOOD DONATION AWARENESS MESSAGE -->
-        <div class="col-12">
-
-            <div class="mt-2 p-4 rounded-4 shadow-sm border"
-                 style="background-color: #FFFFFF;">
-
-                <div class="d-flex align-items-center gap-3 mb-3">
-
-                    <div class="fs-1" style="color: #A94730;">
-                        <i class="bi bi-heart-fill"></i>
-                    </div>
-
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
                     <div>
-                        <h4 class="fw-bold mb-0"
-                            style="font-family: Georgia, serif; color: #783020;">
-                            Every Meal Matters!
+                        <h4 class="font-editorial fw-bold mb-1" style="color:var(--sc-forest);">
+                            Today's Lunch Menu
                         </h4>
-
-                        <span class="small text-muted">
-                            Reduce Food Waste • Share Hope • Feed Lives
-                        </span>
+                        <p class="text-muted small mb-0">
+                            Freshly prepared selections from our kitchen
+                        </p>
                     </div>
 
-                </div>
-
-                <h5 class="fw-bold mb-3"
-                    style="font-family: Georgia, serif; color: #A94730;">
-                    Don't Waste Good Food — Someone Out There Needs It!
-                </h5>
-
-                <div class="p-3 rounded-3 mb-3"
-                     style="background-color: #FFF8F2; border-left: 4px solid #A94730;">
-
-                    <p class="fw-bold mb-0" style="color: #A94730;">
-                        Every gram of safe surplus food can make a difference!
-                    </p>
-
-                </div>
-
-                <!-- YESTERDAY'S FOOD WASTE INSIGHT -->
-                <div class="p-3 rounded-3 mb-3"
-                     style="background-color: #FFF8F2; border-left: 4px solid #A94730;">
-
-                    <p class="fw-bold mb-1"
-                       style="color: #783020;">
-
-                        <i class="bi bi-recycle me-2"></i>
-                        Yesterday's Food Waste Insight
-                    </p>
-
-                    <p class="mb-0" style="color: #783020;">
-
-                        Yesterday's safe edible surplus was
-
-                        <strong>
-                            @edibleSurplusGrams.ToString("N0")g
-                        </strong>,
-
-                        which could provide meals for approximately
-
-                        <strong>
-                            @estimatedPeopleFed people
-                        </strong>
-
-                        (@servingSizeGrams.ToString("N0")g per serving).
-
-                    </p>
-
-                </div>
-
-                <!-- FOOD SAFETY WARNING -->
-                <div class="p-3 rounded-3"
-                     style="background-color: #FFF8F2; border-left: 4px solid #A94730;">
-
-                    <p class="fw-bold mb-1"
-                       style="font-family: Georgia, serif; color: #783020;">
-
-                        <i class="bi bi-shield-check me-2"></i>
-                        Food Safety Comes First!
-                    </p>
-
-                    <small class="text-muted">
-                        Only food that meets proper food safety, storage and handling
-                        requirements is suitable for donation. Unsafe food must never
-                        be donated.
-                    </small>
-
-                </div>
-
-            </div>
-
-        </div>
-
-        <!-- MEAL COLLECTION HISTORY -->
-        <div class="col-12">
-
-            <div class="card border-0 shadow-sm rounded-4">
-
-                <div class="card-body p-4">
-
-                    <div class="d-flex align-items-center gap-3 mb-4">
-
-                        <div class="fs-2 text-success">
-                            <i class="bi bi-clock-history"></i>
-                        </div>
-
-                        <div>
-                            <h4 class="fw-bold mb-1">
-                                My Meal Collection History
-                            </h4>
-
-                            <p class="text-muted small mb-0">
-                                Your latest meal collection records
-                            </p>
-                        </div>
-
-                    </div>
-
-                    @if (history != null && history.Any())
+                    @if (menuAvailable)
                     {
-                        <div class="table-responsive">
-
-                            <table class="table table-hover align-middle">
-
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Date</th>
-                                        <th>Time</th>
-                                        <th>Status</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-
-                                    @foreach (var collection in history)
-                                    {
-                                        <tr>
-
-                                            <td>
-                                                @collection.CollectionDate.ToString("dd MMM yyyy")
-                                            </td>
-
-                                            <td>
-                                                @collection.CollectionTime
-                                            </td>
-
-                                            <td>
-                                                <span class="badge bg-success rounded-pill px-3 py-2">
-                                                    @collection.Status
-                                                </span>
-                                            </td>
-
-                                        </tr>
-                                    }
-
-                                </tbody>
-
-                            </table>
-
-                        </div>
+                        <span class="sc-badge sc-badge-success">
+                            <i class="bi bi-check-circle-fill"></i>
+                            Published
+                        </span>
                     }
                     else
                     {
-                        <div class="text-center py-4">
-
-                            <i class="bi bi-inbox fs-1 text-muted"></i>
-
-                            <p class="text-muted mt-2 mb-0">
-                                You don't have any meal collection history yet.
-                            </p>
-
-                        </div>
+                        <span class="sc-badge sc-badge-neutral">
+                            <i class="bi bi-clock"></i>
+                            Not Published
+                        </span>
                     }
-
                 </div>
+
+                @if (menuAvailable && menuItems != null && menuItems.Any())
+                {
+                    <div class="d-flex flex-column gap-2 flex-grow-1">
+                        @foreach (var item in menuItems)
+                        {
+                            <div class="sc-op-item py-2 px-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="sc-op-icon sc-icon-forest" style="width:36px;height:36px;font-size:15px;">
+                                        <i class="bi bi-egg-fried"></i>
+                                    </span>
+                                    <div>
+                                        <div class="fw-bold small" style="color:var(--sc-forest);">@item.CategoryName</div>
+                                        <div class="text-muted small">@item.FoodName</div>
+                                    </div>
+                                </div>
+                                <i class="bi bi-check-circle-fill" style="color:var(--sc-success);"></i>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-5 flex-grow-1 d-flex flex-column justify-content-center align-items-center">
+                        <span class="sc-kpi-icon sc-icon-terracotta mb-3" style="width:58px;height:58px;font-size:24px;">
+                            <i class="bi bi-cup-hot"></i>
+                        </span>
+                        <h5 class="font-editorial fw-bold mb-1">Today's Menu Is Not Available</h5>
+                        <p class="text-muted small mb-0" style="max-width:360px;">
+                            The cafeteria has not published today's lunch menu yet.
+                            Please check back shortly.
+                        </p>
+                    </div>
+                }
+
+                <div class="sc-safety-note mt-3">
+                    <i class="bi bi-heart-fill" style="color:var(--sc-terracotta); flex-shrink:0; margin-top:2px;"></i>
+                    <span>
+                        <strong>Complimentary Benefit:</strong> Daily employee lunch is provided free of charge.
+                    </span>
+                </div>
+
             </div>
-
         </div>
-
     </div>
 
+</div>
+
+<!-- EDITORIAL DONATION AWARENESS -->
+<div class="sc-awareness-card mb-4">
+    <div class="sc-awareness-media"
+         style="background-image: url('@Url.Content("~/images/dal-editorial.jpg")');">
+        <div class="sc-awareness-media__caption">
+            <span class="sc-eyebrow mb-1" style="color:#f3c8a9;">Mindful Dining</span>
+            <h4 class="font-editorial text-white fw-bold mb-1">Every Meal Matters</h4>
+            <p class="small mb-0" style="color:rgba(255,255,255,0.82);">
+                Reduce Food Waste &bull; Share Hope &bull; Feed Lives
+            </p>
+        </div>
+    </div>
+    <div class="sc-awareness-content">
+        <span class="sc-eyebrow sc-eyebrow--dark mb-2">
+            <i class="bi bi-recycle"></i>
+            Yesterday's Food Waste Insight
+        </span>
+        <h4 class="font-editorial fw-bold mb-2" style="color:var(--sc-forest);">
+            Don't Waste Good Food &mdash; Someone Out There Needs It
+        </h4>
+        <p class="text-muted mb-3">
+            Yesterday's safe edible surplus was
+            <strong>@edibleSurplusGrams.ToString("N0") g</strong>,
+            which could provide meals for approximately
+            <strong>@estimatedPeopleFed @(estimatedPeopleFed == 1 ? "person" : "people")</strong>
+            (@servingSizeGrams.ToString("N0") g per serving).
+        </p>
+        <div class="sc-safety-note">
+            <i class="bi bi-shield-check fs-5" style="color:var(--sc-forest); flex-shrink:0;"></i>
+            <div>
+                <strong>Food Safety Comes First.</strong>
+                Only food meeting proper food safety, storage, and handling requirements
+                is suitable for donation. Unsafe food must never be donated.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MEAL COLLECTION HISTORY -->
+<div class="sc-card">
+    <div class="sc-card-body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="sc-kpi-icon sc-icon-forest">
+                    <i class="bi bi-clock-history"></i>
+                </span>
+                <div>
+                    <h4 class="font-editorial fw-bold mb-0" style="color:var(--sc-forest);">
+                        My Meal Collection History
+                    </h4>
+                    <p class="text-muted small mb-0">Your latest verified lunch pickups</p>
+                </div>
+            </div>
+            <a asp-controller="MealCollection" asp-action="History" class="btn btn-outline-sc-forest btn-sm">
+                View Full History
+            </a>
+        </div>
+
+        @if (history != null && history.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var collection in history)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@collection.CollectionDate.ToString("dd MMM yyyy")</td>
+                                <td class="text-muted">@collection.CollectionTime</td>
+                                <td>
+                                    <span class="sc-badge sc-badge-success">
+                                        <i class="bi bi-check-circle-fill"></i>
+                                        @collection.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="food-empty-state py-4">
+                <div class="food-empty-icon">
+                    <i class="bi bi-inbox"></i>
+                </div>
+                <p class="text-muted mb-0">
+                    You don't have any meal collection history yet.
+                </p>
+            </div>
+        }
+    </div>
 </div>

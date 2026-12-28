@@ -40,10 +40,10 @@ namespace smart_corporate_cafeteria_management.Models
         [StringLength(50)]
         public string PaymentMethod { get; set; } = "SSLCommerz";
 
-        // Real or Mock payment mode
+        // Sandbox, Production or Mock payment mode
         [Required]
         [StringLength(30)]
-        public string PaymentMode { get; set; } = "Real";
+        public string PaymentMode { get; set; } = "Production";
 
         // Date when payment was successfully verified
         public DateTime? PaymentDate { get; set; }

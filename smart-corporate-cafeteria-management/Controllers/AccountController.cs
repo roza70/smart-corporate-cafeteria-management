@@ -2,6 +2,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+using smart_corporate_cafeteria_management.Data;
 using smart_corporate_cafeteria_management.Models;
 using smart_corporate_cafeteria_management.ViewModels;
 
@@ -12,6 +15,7 @@ namespace smart_corporate_cafeteria_management.Controllers
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly IWebHostEnvironment _environment;
+        private readonly CafeteriaDbContext _db;
 
         private const long MaxProfilePhotoSize = 2 * 1024 * 1024;
 
@@ -23,11 +27,13 @@ namespace smart_corporate_cafeteria_management.Controllers
         public AccountController(
             SignInManager<ApplicationUser> signInManager,
             UserManager<ApplicationUser> userManager,
-            IWebHostEnvironment environment)
+            IWebHostEnvironment environment,
+            CafeteriaDbContext db)
         {
             _signInManager = signInManager;
             _userManager = userManager;
             _environment = environment;
+            _db = db;
         }
 
         // GET: Login
@@ -75,6 +81,8 @@ namespace smart_corporate_cafeteria_management.Controllers
                 {
                     return RedirectToAction(nameof(ChangePassword));
                 }
+
+                await SetLoginWelcomeAsync(user);
 
                 if (!string.IsNullOrEmpty(returnUrl) &&
                     Url.IsLocalUrl(returnUrl))
@@ -426,6 +434,77 @@ namespace smart_corporate_cafeteria_management.Controllers
         }
 
         // Redirect user according to Identity Role
+        private async Task SetLoginWelcomeAsync(ApplicationUser user)
+        {
+            string? role = null;
+            string? greeting = null;
+
+            if (await _userManager.IsInRoleAsync(user, "Admin"))
+            {
+                role = "Admin";
+                greeting = "Your kitchen garden is ready!";
+            }
+            else if (await _userManager.IsInRoleAsync(user, "Kitchen Staff"))
+            {
+                role = "Kitchen Staff";
+                greeting = "Let's make something delicious!";
+            }
+            else if (await _userManager.IsInRoleAsync(user, "Employee"))
+            {
+                role = "Employee";
+                greeting = "Have a delicious day!";
+            }
+            else if (await _userManager.IsInRoleAsync(user, "Procurement Staff"))
+            {
+                role = "Procurement Staff";
+                greeting = "Let's keep our kitchen stocked!";
+            }
+
+            if (role is null || greeting is null) return;
+
+            var displayName = await GetWelcomeDisplayNameAsync(user);
+            var roleGreeting = role switch
+            {
+                "Employee" => "Hello, " + displayName + "! " + greeting,
+                _ => "Welcome back, " + displayName + "! " + greeting
+            };
+
+            TempData["CuteLoginWelcome"] = JsonSerializer.Serialize(new LoginWelcomeViewModel
+            {
+                DisplayName = displayName,
+                Role = role,
+                Greeting = roleGreeting,
+                Nonce = Guid.NewGuid().ToString("N")
+            });
+        }
+
+        private async Task<string> GetWelcomeDisplayNameAsync(ApplicationUser user)
+        {
+            if (user.EmployeeId is int employeeId)
+            {
+                var employeeName = await _db.Employees.AsNoTracking()
+                    .Where(employee => employee.EmployeeId == employeeId)
+                    .Select(employee => employee.EmployeeName)
+                    .FirstOrDefaultAsync();
+                if (!string.IsNullOrWhiteSpace(employeeName)) return employeeName.Trim();
+            }
+
+            if (user.StaffID is int staffId)
+            {
+                var staffName = await _db.CafeteriaStaff.AsNoTracking()
+                    .Where(staff => staff.StaffID == staffId)
+                    .Select(staff => staff.StaffName)
+                    .FirstOrDefaultAsync();
+                if (!string.IsNullOrWhiteSpace(staffName)) return staffName.Trim();
+            }
+
+            var fallback = (user.UserName ?? user.Email ?? string.Empty).Trim();
+            var at = fallback.IndexOf('@');
+            if (at > 0) fallback = fallback[..at];
+            fallback = fallback.Replace('.', ' ').Replace('_', ' ').Replace('-', ' ').Trim();
+            return string.IsNullOrWhiteSpace(fallback) ? "there" : fallback;
+        }
+
         private async Task<IActionResult> RedirectToRoleDashboard(
             ApplicationUser user)
         {

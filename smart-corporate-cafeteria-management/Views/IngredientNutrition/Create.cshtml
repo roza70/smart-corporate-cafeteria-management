@@ -1,0 +1,189 @@
+﻿@model smart_corporate_cafeteria_management.Models.IngredientNutrition
+
+@{
+    ViewData["Title"] = "Add Ingredient Nutrition";
+}
+
+<div class="container mt-4 mb-5">
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header text-white"
+             style="background-color: #783020;">
+            <h4 class="mb-0">
+                <i class="bi bi-plus-circle"></i>
+                Add Ingredient Nutrition
+            </h4>
+        </div>
+
+        <div class="card-body p-4">
+
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i>
+                Enter nutritional values per <strong>100g</strong> for solid
+                ingredients or per <strong>100ml</strong> for liquid ingredients.
+                The nutrition unit will be assigned automatically.
+            </div>
+
+            <form asp-action="Create" method="post">
+
+                <div asp-validation-summary="ModelOnly"
+                     class="text-danger mb-3"></div>
+
+                <div class="mb-4">
+                    <label asp-for="IngredientId"
+                           class="form-label fw-semibold">
+                        Select Ingredient
+                    </label>
+
+                    <select asp-for="IngredientId"
+                            asp-items="ViewBag.IngredientId"
+                            class="form-select">
+                        <option value="">-- Select Ingredient --</option>
+                    </select>
+
+                    <span asp-validation-for="IngredientId"
+                          class="text-danger"></span>
+                </div>
+
+                <h5 class="mb-3" style="color: #A94730;">
+                    Nutritional Values
+                </h5>
+
+                <div class="row">
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Calories"
+                               class="form-label fw-semibold">
+                            Calories (kcal)
+                        </label>
+                        <input asp-for="Calories"
+                               type="number"
+                               step="0.01"
+                               min="0"
+                               class="form-control"
+                               placeholder="Enter calories" />
+                        <span asp-validation-for="Calories"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Protein"
+                               class="form-label fw-semibold">
+                            Protein (g)
+                        </label>
+                        <input asp-for="Protein"
+                               type="number"
+                               step="0.01"
+                               min="0"
+                               class="form-control"
+                               placeholder="Enter protein" />
+                        <span asp-validation-for="Protein"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Carbohydrates"
+                               class="form-label fw-semibold">
+                            Carbohydrates (g)
+                        </label>
+                        <input asp-for="Carbohydrates"
+                               type="number"
+                               step="0.01"
+                               min="0"
+                               class="form-control"
+                               placeholder="Enter carbohydrates" />
+                        <span asp-validation-for="Carbohydrates"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Fat"
+                               class="form-label fw-semibold">
+                            Fat (g)
+                        </label>
+                        <input asp-for="Fat"
+                               type="number"
+                               step="0.01"
+                               min="0"
+                               class="form-control"
+                               placeholder="Enter fat" />
+                        <span asp-validation-for="Fat"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Fiber"
+                               class="form-label fw-semibold">
+                            Fiber (g)
+                        </label>
+                        <input asp-for="Fiber"
+                               type="number"
+                               step="0.01"
+                               min="0"
+                               class="form-control"
+                               placeholder="Enter fiber" />
+                        <span asp-validation-for="Fiber"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Sugar"
+                               class="form-label fw-semibold">
+                            Sugar (g)
+                        </label>
+                        <input asp-for="Sugar"
+                               type="number"
+                               step="0.01"
+                               min="0"
+                               class="form-control"
+                               placeholder="Enter sugar" />
+                        <span asp-validation-for="Sugar"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Sodium"
+                               class="form-label fw-semibold">
+                            Sodium (mg)
+                        </label>
+                        <input asp-for="Sodium"
+                               type="number"
+                               step="0.01"
+                               min="0"
+                               class="form-control"
+                               placeholder="Enter sodium" />
+                        <span asp-validation-for="Sodium"
+                              class="text-danger"></span>
+                    </div>
+
+                </div>
+
+                <hr />
+
+                <div class="d-flex justify-content-between">
+
+                    <a asp-action="Index"
+                       class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Back
+                    </a>
+
+                    <button type="submit"
+                            class="btn text-white"
+                            style="background-color: #A94730;">
+                        <i class="bi bi-save"></i> Save Nutrition
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

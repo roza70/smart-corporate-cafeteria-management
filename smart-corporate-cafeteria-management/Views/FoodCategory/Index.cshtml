@@ -138,13 +138,11 @@
                             <tr>
                                 <td>
                                     <div class="d-flex align-items-center gap-3">
-                                        <div class="rounded-3 bg-primary bg-opacity-10 text-primary
-                                            d-flex align-items-center justify-content-center fw-bold"
-                                             style="width:42px;height:42px;">
-                                            @(string.IsNullOrWhiteSpace(category.CategoryName)
-                                                ? "?"
-                                                : category.CategoryName.Substring(0, 1).ToUpper())
-                                        </div>
+                                        <img src="@FoodImageHelper.GetCategoryImage(category.CategoryName)"
+                                             onerror="this.onerror=null;this.src='@FoodImageHelper.GetCategoryFallback(category.CategoryName)';"
+                                             alt="@category.CategoryName"
+                                             class="sc-item-thumb"
+                                             loading="lazy" />
 
                                         <div>
                                             <div class="fw-semibold">

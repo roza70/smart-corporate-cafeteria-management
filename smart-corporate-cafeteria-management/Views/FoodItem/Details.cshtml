@@ -249,9 +249,11 @@
 
                         <div class="d-flex align-items-center gap-3">
 
-                            <div class="details-icon">
-                                <i class="bi bi-egg-fried"></i>
-                            </div>
+                            <img src="@FoodImageHelper.GetFoodImage(Model.FoodName, Model.FoodCategory?.CategoryName)"
+                                 onerror="this.onerror=null;this.src='@FoodImageHelper.GetCategoryFallback(Model.FoodCategory?.CategoryName)';"
+                                 alt="@Model.FoodName"
+                                 class="sc-item-thumb sc-item-thumb--lg"
+                                 style="width:74px;height:74px;border-radius:18px;" />
 
                             <div>
                                 <h5 class="fw-bold mb-1" style="color:#234b36;">

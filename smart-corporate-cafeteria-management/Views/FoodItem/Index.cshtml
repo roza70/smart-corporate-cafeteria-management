@@ -271,9 +271,11 @@
                             <td>
                                 <div class="food-name-cell">
 
-                                    <div class="food-name-icon">
-                                        <i class="bi bi-egg-fried"></i>
-                                    </div>
+                                    <img src="@FoodImageHelper.GetFoodImage(item.FoodName, item.FoodCategory?.CategoryName)"
+                                         onerror="this.onerror=null;this.src='@FoodImageHelper.GetCategoryFallback(item.FoodCategory?.CategoryName)';"
+                                         alt="@item.FoodName"
+                                         class="sc-item-thumb"
+                                         loading="lazy" />
 
                                     <div>
                                         <div class="fw-bold">

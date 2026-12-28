@@ -1,0 +1,110 @@
+﻿@model smart_corporate_cafeteria_management.Models.IngredientNutrition
+
+@{
+    ViewData["Title"] = "Ingredient Nutrition Details";
+}
+
+<div class="container mt-4 mb-5">
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header text-white"
+             style="background-color: #783020;">
+            <h4 class="mb-0">
+                <i class="bi bi-clipboard-data"></i>
+                Ingredient Nutrition Details
+            </h4>
+        </div>
+
+        <div class="card-body p-4">
+
+            <div class="text-center mb-4">
+                <h3 style="color: #A94730; font-weight: 700;">
+                    @(Model.Ingredient?.IngredientName ?? "Unknown Ingredient")
+                </h3>
+
+                <span class="badge fs-6"
+                      style="background-color: #A94730;">
+                    Per @Model.NutritionUnit
+                </span>
+            </div>
+
+            <h5 class="mb-3" style="color: #A94730;">
+                Nutritional Information
+            </h5>
+
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle">
+
+                    <tbody>
+
+                        <tr>
+                            <th style="width: 50%;">Calories</th>
+                            <td>@Model.Calories.ToString("N2") kcal</td>
+                        </tr>
+
+                        <tr>
+                            <th>Protein</th>
+                            <td>@Model.Protein.ToString("N2") g</td>
+                        </tr>
+
+                        <tr>
+                            <th>Carbohydrates</th>
+                            <td>@Model.Carbohydrates.ToString("N2") g</td>
+                        </tr>
+
+                        <tr>
+                            <th>Fat</th>
+                            <td>@Model.Fat.ToString("N2") g</td>
+                        </tr>
+
+                        <tr>
+                            <th>Fiber</th>
+                            <td>@Model.Fiber.ToString("N2") g</td>
+                        </tr>
+
+                        <tr>
+                            <th>Sugar</th>
+                            <td>@Model.Sugar.ToString("N2") g</td>
+                        </tr>
+
+                        <tr>
+                            <th>Sodium</th>
+                            <td>@Model.Sodium.ToString("N2") mg</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+            </div>
+
+            <div class="mt-3 text-muted">
+                <i class="bi bi-clock-history"></i>
+                Last Updated:
+                @Model.UpdatedAt.ToString("dd MMM yyyy, hh:mm tt")
+            </div>
+
+            <hr />
+
+            <div class="d-flex justify-content-between">
+
+                <a asp-action="Index"
+                   class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to List
+                </a>
+
+                @if (User.IsInRole("Admin"))
+                {
+                    <a asp-action="Edit"
+                       asp-route-id="@Model.IngredientNutritionId"
+                       class="btn text-white"
+                       style="background-color: #A94730;">
+                        <i class="bi bi-pencil"></i> Edit Nutrition
+                    </a>
+                }
+
+            </div>
+
+        </div>
+    </div>
+</div>

@@ -21,241 +21,213 @@
         ? 0 : Convert.ToInt32(ViewBag.EstimatedPeopleFed);
 }
 
-<div class="container-fluid py-4">
-
-    <!-- Welcome Heading -->
-    <div class="mb-4">
-        <h2 class="fw-bold" style="color: #783020;">
-            <i class="bi bi-fire me-2"></i>
-            Kitchen Staff Dashboard
-        </h2>
-        <p class="text-muted mb-0">
-            Welcome to your Kitchen Management Dashboard.
-            Let's prepare meals responsibly and reduce food waste.
-        </p>
-    </div>
-
-    <!-- Yesterday's Food Waste Summary -->
-    <div class="mb-4">
-        <h4 class="fw-bold mb-1" style="color: #783020;">
-            <i class="bi bi-recycle me-2"></i>
-            Food Waste Awareness
-        </h4>
-
-        <p class="text-muted">
-            Yesterday's food waste report:
-            <strong>@wasteDate.ToString("dd MMM yyyy")</strong>
-        </p>
-
-        <div class="row g-3">
-
-            <!-- Total Waste -->
-            <div class="col-md-6 col-xl-3">
-                <div class="card border-0 shadow-sm rounded-4 h-100">
-                    <div class="card-body p-4">
-                        <p class="text-muted mb-2">Total Food Waste</p>
-                        <h3 class="fw-bold mb-0" style="color: #A94730;">
-                            @((totalWasteGrams / 1000m).ToString("N2")) kg
-                        </h3>
-                        <small class="text-muted">
-                            Edible surplus + Unsafe waste
-                        </small>
-                    </div>
-                </div>
+<!-- HERO PHOTO BANNER -->
+<section class="sc-hero-banner"
+         style="background-image: url('@Url.Content("~/images/banner-kitchen.jpg")');">
+    <div class="sc-hero-banner__inner">
+        <div>
+            <span class="sc-eyebrow">
+                <i class="bi bi-fire"></i>
+                Culinary Operations
+            </span>
+            <h2 class="sc-hero-title">Kitchen Staff Dashboard</h2>
+            <p class="sc-hero-subtitle">
+                Prepare wholesome daily meals responsibly, keep prep tasks on schedule,
+                and minimize edible food waste across every service.
+            </p>
+            <div class="sc-hero-actions">
+                <a asp-controller="KitchenTask" asp-action="Index" class="sc-btn-glass">
+                    <i class="bi bi-clipboard-check"></i>
+                    Kitchen Tasks
+                </a>
+                <a asp-controller="Recipe" asp-action="Index" class="sc-btn-glass-outline">
+                    <i class="bi bi-journal-richtext"></i>
+                    Recipes
+                </a>
+                <a asp-controller="Recipe" asp-action="Calculator" class="sc-btn-glass-outline">
+                    <i class="bi bi-calculator"></i>
+                    Ingredient Calculator
+                </a>
             </div>
-
-            <!-- Edible Surplus -->
-            <div class="col-md-6 col-xl-3">
-                <div class="card border-0 shadow-sm rounded-4 h-100">
-                    <div class="card-body p-4">
-                        <p class="text-muted mb-2">Edible Surplus</p>
-                        <h3 class="fw-bold mb-0 text-success">
-                            @((edibleSurplusGrams / 1000m).ToString("N2")) kg
-                        </h3>
-                        <small class="text-muted">
-                            Potentially suitable for donation after safety checks
-                        </small>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Unsafe Waste -->
-            <div class="col-md-6 col-xl-3">
-                <div class="card border-0 shadow-sm rounded-4 h-100">
-                    <div class="card-body p-4">
-                        <p class="text-muted mb-2">Unsafe Waste</p>
-                        <h3 class="fw-bold mb-0 text-danger">
-                            @((unsafeWasteGrams / 1000m).ToString("N2")) kg
-                        </h3>
-                        <small class="text-muted">
-                            Not suitable for donation
-                        </small>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Estimated People Fed -->
-            <div class="col-md-6 col-xl-3">
-                <div class="card border-0 shadow-sm rounded-4 h-100">
-                    <div class="card-body p-4">
-                        <p class="text-muted mb-2">Estimated People Fed</p>
-                        <h3 class="fw-bold mb-0" style="color: #A94730;">
-                            @estimatedPeopleFed
-                        </h3>
-                        <small class="text-muted">
-                            Based on edible surplus only
-                        </small>
-                    </div>
-                </div>
-            </div>
-
         </div>
+        <span class="sc-glass-chip">
+            <i class="bi bi-calendar-event"></i>
+            @DateTime.Today.ToString("dd MMM yyyy")
+        </span>
     </div>
+</section>
 
-    <!-- Donation Awareness -->
-    <div class="p-4 rounded-4 shadow-sm border"
-         style="background-color: #FFFFFF;">
+<!-- QUICK KITCHEN LINKS -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <a asp-controller="KitchenTask" asp-action="Index" class="sc-quick-link">
+            <i class="bi bi-list-task fs-5 text-success"></i>
+            <span>Prep Schedule</span>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a asp-controller="MealCollection" asp-action="Index" class="sc-quick-link">
+            <i class="bi bi-qr-code-scan fs-5" style="color:var(--sc-terracotta);"></i>
+            <span>Verify Tokens</span>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a asp-controller="IngredientPlan" asp-action="Index" class="sc-quick-link">
+            <i class="bi bi-clipboard2-data fs-5 text-success"></i>
+            <span>Ingredient Planner</span>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a asp-controller="FoodWaste" asp-action="Index" class="sc-quick-link">
+            <i class="bi bi-recycle fs-5" style="color:var(--sc-warning);"></i>
+            <span>Log Surplus / Waste</span>
+        </a>
+    </div>
+</div>
 
-        <div class="d-flex align-items-center gap-3 mb-3">
-            <div class="fs-1" style="color: #A94730;">
-                <i class="bi bi-heart-fill"></i>
-            </div>
+<!-- YESTERDAY'S WASTE KPI ROW -->
+<div class="sc-section-head">
+    <div>
+        <h3 class="sc-section-title">Food Waste Awareness</h3>
+        <p class="sc-section-sub">
+            Yesterday's kitchen report &bull; <strong>@wasteDate.ToString("dd MMM yyyy")</strong>
+        </p>
+    </div>
+</div>
 
-            <div>
-                <h4 class="fw-bold mb-0"
-                    style="font-family: Georgia, serif; color: #783020;">
-                    Every Meal Matters!
-                </h4>
-                <span class="small text-muted">
-                    Reduce Food Waste • Share Hope • Feed Lives
+<div class="row g-3 g-xl-4 mb-4">
+
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Total Food Waste</p>
+                <span class="sc-kpi-icon sc-icon-terracotta">
+                    <i class="bi bi-trash3"></i>
                 </span>
             </div>
+            <h3 class="sc-kpi-value">@((totalWasteGrams / 1000m).ToString("N2")) kg</h3>
+            <p class="sc-kpi-meta">Edible surplus + unsafe waste</p>
         </div>
-
-        <h5 class="fw-bold mb-3"
-            style="font-family: Georgia, serif; color: #A94730;">
-            Don't Waste Good Food — Someone Out There Needs It!
-        </h5>
-
-        <!-- Yesterday's Food Waste Insight -->
-        <div class="p-3 rounded-3 mb-3"
-             style="background-color: #FFF8F2; border-left: 4px solid #A94730;">
-
-            <h6 class="fw-bold mb-2" style="color: #783020;">
-                <i class="bi bi-lightbulb me-2"></i>
-                Yesterday's Food Waste Insight
-            </h6>
-
-            <p class="mb-0 text-dark" style="line-height: 1.8;">
-                Yesterday's safe edible surplus was
-                <strong>@edibleSurplusGrams.ToString("N0")g</strong>,
-                which could provide meals for approximately
-                <strong>
-                    @estimatedPeopleFed
-                    @(estimatedPeopleFed == 1 ? "person" : "people")
-                </strong>
-                (@servingSizeGrams.ToString("N0")g per serving).
-            </p>
-
-        </div>
-
-        <!-- Yesterday's Waste Message and Calculation -->
-        <div class="p-3 rounded-3 mb-3"
-             style="background-color: #FFF8F2; border-left: 4px solid #A94730;">
-
-            <h6 class="fw-bold mb-3" style="color: #783020;">
-                <i class="bi bi-recycle me-2"></i>
-                Yesterday's Food Waste Report
-            </h6>
-
-            @if (edibleSurplusGrams > 0)
-            {
-                <p class="text-dark mb-3" style="line-height: 1.8;">
-                    Yesterday, <strong>@edibleSurplusGrams.ToString("N0") grams</strong>
-                    of edible surplus food was recorded.
-                    This amount could provide approximately
-                    <strong>@estimatedPeopleFed @(estimatedPeopleFed == 1 ? "person" : "people")</strong>
-                    with a meal, assuming a serving size of
-                    <strong>@servingSizeGrams.ToString("N0") grams</strong>
-                    per person.
-                </p>
-
-                <div class="bg-white border rounded-3 p-3 mb-3">
-
-                    <h6 class="fw-bold mb-3" style="color: #783020;">
-                        <i class="bi bi-calculator me-2"></i>
-                        People Fed Calculation
-                    </h6>
-
-                    <div class="d-flex justify-content-between mb-2">
-                        <span>Edible Surplus Food</span>
-                        <strong>
-                            @edibleSurplusGrams.ToString("N0") grams
-                        </strong>
-                    </div>
-
-                    <div class="d-flex justify-content-between mb-2">
-                        <span>Serving Size per Person</span>
-                        <strong>
-                            @servingSizeGrams.ToString("N0") grams
-                        </strong>
-                    </div>
-
-                    <hr />
-
-                    <p class="text-center fw-semibold mb-3">
-                        @edibleSurplusGrams.ToString("N0")
-                        ÷
-                        @servingSizeGrams.ToString("N0")
-                        =
-                        @((edibleSurplusGrams / servingSizeGrams).ToString("N2"))
-                    </p>
-
-                    <div class="rounded-3 p-3 text-center"
-                         style="background-color: #FFF8F2;">
-                        <h3 class="fw-bold mb-1" style="color: #A94730;">
-                            @estimatedPeopleFed
-                            @(estimatedPeopleFed == 1 ? "Person" : "People")
-                        </h3>
-
-                        <span class="text-muted small">
-                            Estimated meals that could be provided
-                        </span>
-                    </div>
-                </div>
-
-                <p class="fw-bold mb-0" style="color: #A94730;">
-                    Every gram of safe surplus food can make a difference!
-                </p>
-            }
-            else
-            {
-                <p class="mb-0 text-dark" style="line-height: 1.8;">
-                    No edible surplus food was recorded yesterday.
-                    Let's continue working together to reduce food waste
-                    and make every meal count!
-                </p>
-            }
-        </div>
-
-        <!-- Food Safety Warning -->
-        <div class="p-3 rounded-3"
-             style="background-color: #FFF8F2; border-left: 4px solid #A94730;">
-
-            <p class="fw-bold mb-1"
-               style="font-family: Georgia, serif; color: #783020;">
-                <i class="bi bi-shield-check me-2"></i>
-                Food Safety Comes First!
-            </p>
-
-            <small class="text-muted">
-                Only food that meets proper food safety, storage and handling
-                requirements is suitable for donation. Unsafe food must never
-                be donated. The people-fed figure is an estimate, not a record
-                of actual donations.
-            </small>
-        </div>
-
     </div>
 
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Edible Surplus</p>
+                <span class="sc-kpi-icon sc-icon-success">
+                    <i class="bi bi-box2-heart"></i>
+                </span>
+            </div>
+            <h3 class="sc-kpi-value" style="color:var(--sc-success);">
+                @((edibleSurplusGrams / 1000m).ToString("N2")) kg
+            </h3>
+            <p class="sc-kpi-meta">Potentially suitable after safety checks</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Unsafe Waste</p>
+                <span class="sc-kpi-icon sc-icon-danger">
+                    <i class="bi bi-exclamation-octagon"></i>
+                </span>
+            </div>
+            <h3 class="sc-kpi-value" style="color:var(--sc-danger);">
+                @((unsafeWasteGrams / 1000m).ToString("N2")) kg
+            </h3>
+            <p class="sc-kpi-meta">Not suitable for donation</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Estimated People Fed</p>
+                <span class="sc-kpi-icon sc-icon-gold">
+                    <i class="bi bi-heart-fill"></i>
+                </span>
+            </div>
+            <h3 class="sc-kpi-value" style="color:var(--sc-terracotta);">@estimatedPeopleFed</h3>
+            <p class="sc-kpi-meta">Based on edible surplus only</p>
+        </div>
+    </div>
+
+</div>
+
+<!-- EDITORIAL DONATION AWARENESS CARD -->
+<div class="sc-awareness-card">
+    <div class="sc-awareness-media"
+         style="background-image: url('@Url.Content("~/images/dal-editorial.jpg")');">
+        <div class="sc-awareness-media__caption">
+            <span class="sc-eyebrow mb-1" style="color:#f3c8a9;">Mindful Prep</span>
+            <h4 class="font-editorial text-white fw-bold mb-1">Every Meal Matters</h4>
+            <p class="small mb-0" style="color:rgba(255,255,255,0.82);">
+                Reduce Food Waste &bull; Share Hope &bull; Feed Lives
+            </p>
+        </div>
+    </div>
+
+    <div class="sc-awareness-content">
+        <span class="sc-eyebrow sc-eyebrow--dark mb-2">
+            <i class="bi bi-lightbulb"></i>
+            Yesterday's Food Waste Insight
+        </span>
+
+        <h4 class="font-editorial fw-bold mb-2" style="color:var(--sc-forest);">
+            Don't Waste Good Food &mdash; Someone Out There Needs It
+        </h4>
+
+        @if (edibleSurplusGrams > 0)
+        {
+            <p class="text-muted mb-3">
+                Yesterday, <strong>@edibleSurplusGrams.ToString("N0") grams</strong> of edible
+                surplus food was recorded. Assuming a serving size of
+                <strong>@servingSizeGrams.ToString("N0") grams</strong>, that could provide
+                approximately <strong>@estimatedPeopleFed @(estimatedPeopleFed == 1 ? "person" : "people")</strong>
+                with a warm meal.
+            </p>
+
+            <div class="sc-calc-strip mb-3">
+                <div>
+                    <div class="sc-calc-label">Edible Surplus</div>
+                    <div class="sc-calc-val">@edibleSurplusGrams.ToString("N0") g</div>
+                </div>
+                <div>
+                    <div class="sc-calc-label">Serving Size</div>
+                    <div class="sc-calc-val">@servingSizeGrams.ToString("N0") g</div>
+                </div>
+                <div>
+                    <div class="sc-calc-label">Est. People Fed</div>
+                    <div class="sc-calc-val" style="color:var(--sc-terracotta);">
+                        @estimatedPeopleFed
+                        <small class="text-muted fw-normal fs-6">
+                            (@((servingSizeGrams > 0 ? edibleSurplusGrams / servingSizeGrams : 0m).ToString("N2")))
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <p class="fw-semibold small mb-3" style="color:var(--sc-terracotta);">
+                Every gram of safe surplus food can make a difference.
+            </p>
+        }
+        else
+        {
+            <p class="text-muted mb-3">
+                No edible surplus food was recorded yesterday. Let's continue preparing
+                accurately and making every meal count.
+            </p>
+        }
+
+        <div class="sc-safety-note">
+            <i class="bi bi-shield-check fs-5" style="color:var(--sc-forest); flex-shrink:0;"></i>
+            <div>
+                <strong>Food Safety Comes First.</strong>
+                Only food that meets proper food safety, storage, and handling requirements
+                is suitable for donation. Unsafe food must never be donated. The people-fed
+                figure is an estimate, not a record of actual donations.
+            </div>
+        </div>
+    </div>
 </div>

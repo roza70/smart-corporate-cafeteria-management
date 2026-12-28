@@ -1,0 +1,17 @@
+@model smart_corporate_cafeteria_management.ViewModels.BudgetFormViewModel
+
+@{
+    ViewData["Title"] = "Create Budget";
+}
+
+<div class="container-fluid py-4">
+    <div class="mb-4">
+        <h2 class="fw-bold" style="color: #783020;"><i class="bi bi-plus-circle me-2"></i>Create Budget</h2>
+        <p class="text-muted mb-0">Set a monthly or yearly spending limit for an expense category.</p>
+    </div>
+    <partial name="_BudgetForm" model="Model" />
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

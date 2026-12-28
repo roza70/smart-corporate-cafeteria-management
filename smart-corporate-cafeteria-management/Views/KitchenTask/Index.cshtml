@@ -349,16 +349,23 @@
                                 <!-- TASK TITLE -->
 
                                 <td>
-                                    <strong>@task.TaskTitle</strong>
-
-                                    @if (!string.IsNullOrWhiteSpace(task.Description))
-                                    {
-                                        <br />
-
-                                        <small class="text-muted">
-                                            @task.Description
-                                        </small>
-                                    }
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="@FoodImageHelper.GetFoodImage(task.TaskTitle)"
+                                             onerror="this.onerror=null;this.src='/images/feature-herbs.jpg';"
+                                             alt="@task.TaskTitle"
+                                             class="sc-item-thumb sc-item-thumb--sm"
+                                             loading="lazy" />
+                                        <div>
+                                            <strong>@task.TaskTitle</strong>
+                                            @if (!string.IsNullOrWhiteSpace(task.Description))
+                                            {
+                                                <br />
+                                                <small class="text-muted">
+                                                    @task.Description
+                                                </small>
+                                            }
+                                        </div>
+                                    </div>
                                 </td>
 
                                 <!-- ASSIGNED STAFF -->

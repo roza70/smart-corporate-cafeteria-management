@@ -233,9 +233,15 @@
                         {
                             <tr>
                                 <td>
-                                    <span class="plan-name">
-                                        @plan.PlanName
-                                    </span>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="@FoodImageHelper.GetIngredientImage(plan.PlanName)"
+                                             alt="@plan.PlanName"
+                                             class="sc-item-thumb sc-item-thumb--sm"
+                                             loading="lazy" />
+                                        <span class="plan-name">
+                                            @plan.PlanName
+                                        </span>
+                                    </div>
                                 </td>
 
                                 <td>

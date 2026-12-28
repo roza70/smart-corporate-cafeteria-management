@@ -1,0 +1,160 @@
+@model smart_corporate_cafeteria_management.ViewModels.ExpenseFormViewModel
+
+@{
+    bool isEdit = Model.Expense.ExpenseId > 0;
+    string apiUrl = isEdit
+        ? $"/api/expense-budget/expenses/{Model.Expense.ExpenseId}"
+        : "/api/expense-budget/expenses";
+}
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header py-3" style="background-color: #FFF1E9;">
+        <h5 class="mb-0 fw-bold" style="color: #783020;">Expense information</h5>
+    </div>
+    <div class="card-body p-4">
+        <form id="expense-form" data-api-url="@apiUrl" data-method="@(isEdit ? "PUT" : "POST")"
+              data-details-url="@Url.Action("Details", "Expense")">
+            @Html.AntiForgeryToken()
+            <input asp-for="Expense.ExpenseId" type="hidden" />
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div id="expense-api-errors" class="alert alert-danger d-none" role="alert">
+                <ul class="mb-0"></ul>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-12 col-lg-8">
+                    <label asp-for="Expense.Title" class="form-label fw-semibold">Title</label>
+                    <input asp-for="Expense.Title" class="form-control" maxlength="200" required
+                           placeholder="e.g. Kitchen equipment repair" />
+                    <span asp-validation-for="Expense.Title" class="text-danger"></span>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-4">
+                    <label asp-for="Expense.ExpenseCategoryId" class="form-label fw-semibold">Category</label>
+                    <select asp-for="Expense.ExpenseCategoryId" class="form-select" required>
+                        <option value="">Select category</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Value">@category.Text</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Expense.ExpenseCategoryId" class="text-danger"></span>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-4">
+                    <label asp-for="Expense.Amount" class="form-label fw-semibold">Amount (৳)</label>
+                    <input asp-for="Expense.Amount" type="number" min="0.01" step="0.01" class="form-control" required />
+                    <span asp-validation-for="Expense.Amount" class="text-danger"></span>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-4">
+                    <label asp-for="Expense.ExpenseDate" class="form-label fw-semibold">Expense date</label>
+                    <input asp-for="Expense.ExpenseDate" type="date" class="form-control" required />
+                    <span asp-validation-for="Expense.ExpenseDate" class="text-danger"></span>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-4">
+                    <label asp-for="Expense.SupplierId" class="form-label fw-semibold">Supplier (optional)</label>
+                    <select asp-for="Expense.SupplierId" class="form-select">
+                        <option value="">No supplier</option>
+                        @foreach (var supplier in Model.Suppliers)
+                        {
+                            <option value="@supplier.Value">@supplier.Text</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Expense.SupplierId" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Expense.Description" class="form-label fw-semibold">Description (optional)</label>
+                    <textarea asp-for="Expense.Description" class="form-control" rows="3" maxlength="1000"></textarea>
+                    <span asp-validation-for="Expense.Description" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Expense.ReceiptPath" class="form-label fw-semibold">Receipt / attachment reference (optional)</label>
+                    <input asp-for="Expense.ReceiptPath" class="form-control" maxlength="500" />
+                    <span asp-validation-for="Expense.ReceiptPath" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="alert alert-light border mt-4 mb-0">
+                <strong>Source:</strong> Manual. Grocery Purchase expenses are created automatically and cannot be added or edited here.
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn text-white" style="background-color: #A94730;">
+                    <i class="bi bi-check2-circle me-1"></i>@(isEdit ? "Save changes" : "Create expense")
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const form = document.getElementById("expense-form");
+        const errorBox = document.getElementById("expense-api-errors");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            errorBox.classList.add("d-none");
+            errorBox.querySelector("ul").replaceChildren();
+
+            if (!form.reportValidity()) return;
+
+            const value = (name) => form.elements[`Expense.${name}`]?.value ?? "";
+            const supplierId = value("SupplierId");
+            const payload = {
+                ExpenseId: Number(value("ExpenseId") || 0),
+                Title: value("Title").trim(),
+                ExpenseCategoryId: Number(value("ExpenseCategoryId")),
+                Amount: Number(value("Amount")),
+                ExpenseDate: value("ExpenseDate"),
+                Description: value("Description") || null,
+                SupplierId: supplierId ? Number(supplierId) : null,
+                ReceiptPath: value("ReceiptPath") || null,
+                SourceType: "Manual",
+                GroceryPurchaseId: null,
+                IsVoided: false,
+                VoidedAt: null,
+                VoidReason: null
+            };
+
+            const token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+            let response;
+            try {
+                response = await fetch(form.dataset.apiUrl, {
+                    method: form.dataset.method,
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "RequestVerificationToken": token
+                    },
+                    body: JSON.stringify(payload)
+                });
+            } catch {
+                const item = document.createElement("li");
+                item.textContent = "The server could not be reached. Please try again.";
+                errorBox.querySelector("ul").appendChild(item);
+                errorBox.classList.remove("d-none");
+                return;
+            }
+
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const messages = Object.values(result.errors ?? {})
+                    .flat()
+                    .filter(Boolean);
+                if (messages.length === 0) messages.push("The expense could not be saved.");
+                const list = errorBox.querySelector("ul");
+                messages.forEach((message) => {
+                    const item = document.createElement("li");
+                    item.textContent = message;
+                    list.appendChild(item);
+                });
+                errorBox.classList.remove("d-none");
+                errorBox.scrollIntoView({ behavior: "smooth", block: "center" });
+                return;
+            }
+
+            const expenseId = result.entityId ?? payload.ExpenseId;
+            window.location.href = `${form.dataset.detailsUrl}/${expenseId}`;
+        });
+    })();
+</script>

@@ -27,6 +27,19 @@ namespace smart_corporate_cafeteria_management.Services
             _logger = logger;
         }
 
+        public bool TryGetConfiguredPaymentMode(out string paymentMode)
+        {
+            paymentMode = string.Empty;
+
+            if (!TryGetGatewayBaseUri(out _))
+            {
+                return false;
+            }
+
+            paymentMode = _settings.PaymentEnvironment;
+            return true;
+        }
+
         // ==========================================
         // 1. INITIATE PAYMENT
         // ==========================================
@@ -84,17 +97,11 @@ namespace smart_corporate_cafeteria_management.Services
 
             if (!IsValidHttpsUrl(_settings.SuccessUrl) ||
                 !IsValidHttpsUrl(_settings.FailUrl) ||
-                !IsValidHttpsUrl(_settings.CancelUrl))
-            {
-                return InitiationFailed(
-                    "Payment callback URLs must use HTTPS.");
-            }
-
-            if (!string.IsNullOrWhiteSpace(_settings.IpnUrl) &&
+                !IsValidHttpsUrl(_settings.CancelUrl) ||
                 !IsValidHttpsUrl(_settings.IpnUrl))
             {
                 return InitiationFailed(
-                    "IPN URL must use HTTPS.");
+                    "All payment callback URLs must use configured HTTPS endpoints.");
             }
 
             var paymentData = new Dictionary<string, string>
@@ -133,10 +140,7 @@ namespace smart_corporate_cafeteria_management.Services
                     CultureInfo.InvariantCulture)
             };
 
-            if (!string.IsNullOrWhiteSpace(_settings.IpnUrl))
-            {
-                paymentData["ipn_url"] = _settings.IpnUrl;
-            }
+            paymentData["ipn_url"] = _settings.IpnUrl;
 
             try
             {
@@ -553,6 +557,27 @@ namespace smart_corporate_cafeteria_management.Services
                 return false;
             }
 
+            bool environmentMatchesGateway =
+                (string.Equals(
+                     _settings.PaymentEnvironment,
+                     "Sandbox",
+                     StringComparison.Ordinal) &&
+                 parsedUri.Host.Equals(
+                     "sandbox.sslcommerz.com",
+                     StringComparison.OrdinalIgnoreCase)) ||
+                (string.Equals(
+                     _settings.PaymentEnvironment,
+                     "Production",
+                     StringComparison.Ordinal) &&
+                 parsedUri.Host.Equals(
+                     "securepay.sslcommerz.com",
+                     StringComparison.OrdinalIgnoreCase));
+
+            if (!environmentMatchesGateway)
+            {
+                return false;
+            }
+
             baseUri = new Uri(
                 parsedUri.GetLeftPart(UriPartial.Authority) + "/");
 
@@ -595,7 +620,13 @@ namespace smart_corporate_cafeteria_management.Services
                    &&
                    uri.Port == 443
                    &&
-                   string.IsNullOrEmpty(uri.UserInfo);
+                   !uri.IsLoopback
+                   &&
+                   string.IsNullOrEmpty(uri.UserInfo)
+                   &&
+                   !uri.Host.Contains(
+                       "YOUR-NGROK-URL",
+                       StringComparison.OrdinalIgnoreCase);
         }
 
         // ==========================================

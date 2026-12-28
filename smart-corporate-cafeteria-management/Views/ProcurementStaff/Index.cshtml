@@ -11,309 +11,271 @@
         ViewBag.ServingSizeGrams ?? 500m);
 }
 
-<div class="container-fluid py-4">
-
-    <!-- Dashboard Header -->
-    <div class="p-4 mb-4 rounded-4 text-white"
-         style="background: linear-gradient(120deg, #A94730, #783020);">
-
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <div>
-                <h2 class="fw-bold mb-2">Procurement Dashboard</h2>
-                <p class="mb-0">
-                    Manage inventory, suppliers, grocery purchases and payments.
-                </p>
-            </div>
-
-            <span class="badge bg-light text-dark px-3 py-2">
-                @if (User.IsInRole("Admin"))
-                {
-                    <span>Administrator Access</span>
-                }
-                else
-                {
-                    <span>Procurement Staff Access</span>
-                }
+<!-- HERO PHOTO BANNER -->
+<section class="sc-hero-banner sc-hero-banner--warm"
+         style="background-image: url('@Url.Content("~/images/banner-procurement.jpg")');">
+    <div class="sc-hero-banner__inner">
+        <div>
+            <span class="sc-eyebrow">
+                <i class="bi bi-cart-check"></i>
+                Supply Chain &amp; Inventory
             </span>
+            <h2 class="sc-hero-title">Procurement Dashboard</h2>
+            <p class="sc-hero-subtitle">
+                Manage stock levels, trusted suppliers, fresh grocery purchases,
+                and verified supplier payments with full clarity.
+            </p>
+            <div class="sc-hero-actions">
+                <a asp-controller="GroceryPurchase" asp-action="Create" class="sc-btn-glass">
+                    <i class="bi bi-plus-circle"></i>
+                    New Purchase
+                </a>
+                <a asp-controller="Inventory" asp-action="LowStockAlerts" class="sc-btn-glass-outline">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    Low Stock Alerts
+                </a>
+            </div>
+        </div>
+
+        <span class="sc-glass-chip">
+            <i class="bi bi-shield-check"></i>
+            @(User.IsInRole("Admin") ? "Administrator Access" : "Procurement Staff Access")
+        </span>
+    </div>
+</section>
+
+<!-- ACTIONABLE MODULE CARDS -->
+<div class="row g-3 g-xl-4 mb-4">
+
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card d-flex flex-column">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Inventory</p>
+                <span class="sc-kpi-icon sc-icon-forest">
+                    <i class="bi bi-box-seam"></i>
+                </span>
+            </div>
+            <h4 class="font-editorial fw-bold mb-1" style="color:var(--sc-forest);">Stock Control</h4>
+            <p class="sc-kpi-meta mb-3 flex-grow-1">
+                Track ingredient batches, expiry dates, and low-stock alerts.
+            </p>
+            <a asp-controller="Inventory" asp-action="Index" class="fw-bold small d-inline-flex align-items-center gap-1">
+                Manage Inventory <i class="bi bi-arrow-right"></i>
+            </a>
         </div>
     </div>
 
-    <!-- Summary Cards -->
-    <div class="row g-3 mb-4">
-
-        <div class="col-md-3 col-sm-6">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body">
-                    <h6 class="text-muted">Inventory Management</h6>
-                    <h3 class="fw-bold" style="color:#A94730;">
-                        <i class="bi bi-box-seam"></i>
-                    </h3>
-                    <a asp-controller="Inventory"
-                       asp-action="Index"
-                       class="text-decoration-none fw-semibold">
-                        Manage Inventory →
-                    </a>
-                </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card d-flex flex-column">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Suppliers</p>
+                <span class="sc-kpi-icon sc-icon-terracotta">
+                    <i class="bi bi-truck"></i>
+                </span>
             </div>
+            <h4 class="font-editorial fw-bold mb-1" style="color:var(--sc-forest);">Vendor Directory</h4>
+            <p class="sc-kpi-meta mb-3 flex-grow-1">
+                View supplier profiles, contacts, and uploaded PDF contracts.
+            </p>
+            <a asp-controller="Supplier" asp-action="Index" class="fw-bold small d-inline-flex align-items-center gap-1">
+                View Suppliers <i class="bi bi-arrow-right"></i>
+            </a>
         </div>
-
-        <div class="col-md-3 col-sm-6">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body">
-                    <h6 class="text-muted">Total Suppliers</h6>
-                    <h2 class="fw-bold">—</h2>
-                    <small class="text-muted">Supplier records</small>
-                    <div class="mt-2">
-                        <span class="badge bg-warning text-dark">Coming Soon</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3 col-sm-6">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body">
-                    <h6 class="text-muted">Grocery Purchases</h6>
-                    <h2 class="fw-bold">—</h2>
-                    <small class="text-muted">Ingredient purchases</small>
-                    <div class="mt-2">
-                        <span class="badge bg-warning text-dark">Coming Soon</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-md-3 col-sm-6">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body">
-                    <h6 class="text-muted">Purchase Payments</h6>
-                    <h2 class="fw-bold">—</h2>
-                    <small class="text-muted">Procurement expenses</small>
-                    <div class="mt-2">
-                        <span class="badge bg-warning text-dark">Coming Soon</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
     </div>
 
-    <!-- Procurement Operations -->
-    <div class="row g-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card d-flex flex-column">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Purchasing</p>
+                <span class="sc-kpi-icon sc-icon-gold">
+                    <i class="bi bi-cart-check"></i>
+                </span>
+            </div>
+            <h4 class="font-editorial fw-bold mb-1" style="color:var(--sc-forest);">Grocery Purchases</h4>
+            <p class="sc-kpi-meta mb-3 flex-grow-1">
+                Record rice, produce, dal, meat, fish, and kitchen supply orders.
+            </p>
+            <a asp-controller="GroceryPurchase" asp-action="Index" class="fw-bold small d-inline-flex align-items-center gap-1">
+                View Purchases <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
 
-        <div class="col-lg-7">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body p-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card d-flex flex-column">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Payments</p>
+                <span class="sc-kpi-icon sc-icon-success">
+                    <i class="bi bi-credit-card"></i>
+                </span>
+            </div>
+            <h4 class="font-editorial fw-bold mb-1" style="color:var(--sc-forest);">Purchase Payments</h4>
+            <p class="sc-kpi-meta mb-3 flex-grow-1">
+                Monitor verified SSLCommerz transactions and payment history.
+            </p>
+            <a asp-controller="Payment" asp-action="Index" class="fw-bold small d-inline-flex align-items-center gap-1">
+                Payment History <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
 
-                    <h4 class="fw-bold mb-3" style="color:#783020;">
-                        <i class="bi bi-grid"></i>
+</div>
+
+<!-- OPERATIONS & GUIDELINES -->
+<div class="row g-4 mb-4">
+
+    <div class="col-lg-7">
+        <div class="sc-card">
+            <div class="sc-card-body">
+                <div class="mb-3">
+                    <h4 class="font-editorial fw-bold mb-1" style="color:var(--sc-forest);">
                         Procurement Operations
                     </h4>
-
-                    <div class="list-group list-group-flush">
-
-                        <!-- Inventory -->
-                        <a asp-controller="Inventory"
-                           asp-action="Index"
-                           class="list-group-item list-group-item-action py-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <strong>
-                                        <i class="bi bi-box-seam me-2"></i>
-                                        Inventory Management
-                                    </strong>
-                                    <p class="text-muted mb-0">
-                                        Manage ingredients, utensils, equipment and supplies.
-                                    </p>
-                                </div>
-                                <span class="badge bg-success">Available</span>
-                            </div>
-                        </a>
-
-                        <!-- Suppliers -->
-                        <div class="list-group-item py-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <strong>
-                                        <i class="bi bi-truck me-2"></i>
-                                        Supplier Management
-                                    </strong>
-                                    <p class="text-muted mb-0">
-                                        Manage supplier information and contact details.
-                                    </p>
-                                </div>
-                                <span class="badge bg-warning text-dark">Coming Soon</span>
-                            </div>
-                        </div>
-
-                        <!-- Grocery Purchases -->
-                        <div class="list-group-item py-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <strong>
-                                        <i class="bi bi-cart-check me-2"></i>
-                                        Grocery & Ingredient Purchasing
-                                    </strong>
-                                    <p class="text-muted mb-0">
-                                        Manage rice, vegetables, meat, fish, dal and other ingredients.
-                                    </p>
-                                </div>
-                                <span class="badge bg-warning text-dark">Coming Soon</span>
-                            </div>
-                        </div>
-
-                        <!-- Purchase Orders -->
-                        <div class="list-group-item py-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <strong>
-                                        <i class="bi bi-clipboard-check me-2"></i>
-                                        Purchase Order Management
-                                    </strong>
-                                    <p class="text-muted mb-0">
-                                        Create and track grocery purchase orders.
-                                    </p>
-                                </div>
-                                <span class="badge bg-warning text-dark">Coming Soon</span>
-                            </div>
-                        </div>
-
-                        <!-- Purchase Payments -->
-                        <div class="list-group-item py-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <strong>
-                                        <i class="bi bi-credit-card me-2"></i>
-                                        Purchase Payment Management
-                                    </strong>
-                                    <p class="text-muted mb-0">
-                                        Record and monitor payments made to suppliers.
-                                    </p>
-                                </div>
-                                <span class="badge bg-warning text-dark">Coming Soon</span>
-                            </div>
-                        </div>
-
-                    </div>
+                    <p class="text-muted small mb-0">Direct access to every active procurement workflow</p>
                 </div>
-            </div>
-        </div>
 
-        <!-- Guidelines -->
-        <div class="col-lg-5">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body p-4">
+                <div class="d-flex flex-column gap-2">
 
-                    <h4 class="fw-bold mb-3" style="color:#783020;">
-                        <i class="bi bi-info-circle"></i>
-                        Procurement Guidelines
-                    </h4>
+                    <a asp-controller="Inventory" asp-action="Index" class="sc-op-item">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="sc-op-icon sc-icon-forest"><i class="bi bi-box-seam"></i></span>
+                            <div>
+                                <div class="fw-bold small">Inventory Management</div>
+                                <div class="text-muted small">Manage ingredients, utensils, equipment, and stock balances.</div>
+                            </div>
+                        </div>
+                        <span class="sc-badge sc-badge-success">Active</span>
+                    </a>
 
-                    <ul class="text-muted">
-                        <li class="mb-3">
-                            Verify supplier information before purchasing.
-                        </li>
-                        <li class="mb-3">
-                            Record ingredient quantities and prices accurately.
-                        </li>
-                        <li class="mb-3">
-                            Track every purchase order.
-                        </li>
-                        <li class="mb-3">
-                            Keep payment records for every purchase.
-                        </li>
-                        <li class="mb-3">
-                            Coordinate grocery requirements with Kitchen Staff.
-                        </li>
-                        <li class="mb-3">
-                            Record every stock receipt and inventory transaction.
-                        </li>
-                    </ul>
+                    <a asp-controller="Supplier" asp-action="Index" class="sc-op-item">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="sc-op-icon sc-icon-terracotta"><i class="bi bi-truck"></i></span>
+                            <div>
+                                <div class="fw-bold small">Supplier Management</div>
+                                <div class="text-muted small">Maintain supplier profiles, contacts, and contract documents.</div>
+                            </div>
+                        </div>
+                        <span class="sc-badge sc-badge-success">Active</span>
+                    </a>
 
-                    <div class="alert alert-light border rounded-3 mb-0">
-                        <strong>Access Policy</strong>
-                        <p class="text-muted small mb-0 mt-1">
-                            Admin has full administrative control.
-                            Procurement Staff manages day-to-day procurement operations.
-                        </p>
-                    </div>
+                    <a asp-controller="GroceryPurchase" asp-action="Index" class="sc-op-item">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="sc-op-icon sc-icon-gold"><i class="bi bi-cart-check"></i></span>
+                            <div>
+                                <div class="fw-bold small">Grocery &amp; Ingredient Purchasing</div>
+                                <div class="text-muted small">Record rice, vegetables, meat, fish, dal, and batch details.</div>
+                            </div>
+                        </div>
+                        <span class="sc-badge sc-badge-success">Active</span>
+                    </a>
 
-                </div>
-            </div>
-        </div>
+                    <a asp-controller="Inventory" asp-action="LowStockAlerts" class="sc-op-item">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="sc-op-icon sc-icon-danger"><i class="bi bi-exclamation-triangle"></i></span>
+                            <div>
+                                <div class="fw-bold small">Low Stock Monitoring</div>
+                                <div class="text-muted small">Review items below minimum or reorder levels immediately.</div>
+                            </div>
+                        </div>
+                        <span class="sc-badge sc-badge-terracotta">Check</span>
+                    </a>
 
-    </div>
-
-    <!-- Food Donation Awareness Message -->
-    <div class="row mt-4">
-        <div class="col-12">
-            <div class="card border-0 shadow-sm rounded-4"
-                 style="background: linear-gradient(120deg, #FFF8F2, #FCE8DF);">
-
-                <div class="card-body p-4 text-center">
-
-                    <div class="mb-3">
-                        <i class="bi bi-heart-fill"
-                           style="font-size: 2.5rem; color: #A94730;"></i>
-                    </div>
-
-                    <h4 class="fw-bold mb-2" style="color:#783020;">
-                        Every Meal Matters!
-                    </h4>
-
-                    <h6 class="fw-semibold mb-3" style="color:#A94730;">
-                        Reduce Food Waste • Share Hope • Feed Lives
-                    </h6>
-
-                    <p class="fw-semibold mb-3">
-                        Don't Waste Good Food — Someone Out There Needs It!
-                    </p>
-
-                    <!-- Yesterday's Food Waste Insight -->
-                    <div class="p-3 rounded-3 mb-3"
-                         style="background-color:#FFFFFF; border-left:4px solid #A94730;">
-
-                        <p class="fw-bold mb-1" style="color:#783020;">
-                            <i class="bi bi-recycle me-2"></i>
-                            Yesterday's Food Waste Insight
-                        </p>
-
-                        <p class="mb-0" style="color:#783020;">
-
-                            Yesterday's safe edible surplus was
-
-                            <strong>
-                                @edibleSurplusGrams.ToString("N0")g
-                            </strong>,
-
-                            which could provide meals for approximately
-
-                            <strong>
-                                @estimatedPeopleFed people
-                            </strong>
-
-                            (@servingSizeGrams.ToString("N0")g per serving).
-
-                        </p>
-
-                    </div>
-
-                    <div class="alert alert-warning rounded-3 mb-0">
-                        <strong>
-                            <i class="bi bi-shield-exclamation me-1"></i>
-                            Food Safety Comes First!
-                        </strong>
-
-                        <p class="small mb-0 mt-2">
-                            Only food that meets proper food safety, storage
-                            and handling requirements is suitable for donation.
-                            Unsafe food must never be donated.
-                        </p>
-                    </div>
+                    <a asp-controller="Payment" asp-action="Index" class="sc-op-item">
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="sc-op-icon sc-icon-success"><i class="bi bi-credit-card"></i></span>
+                            <div>
+                                <div class="fw-bold small">Purchase Payment Management</div>
+                                <div class="text-muted small">Inspect full and partial supplier payments and gateway receipts.</div>
+                            </div>
+                        </div>
+                        <span class="sc-badge sc-badge-success">Active</span>
+                    </a>
 
                 </div>
             </div>
         </div>
     </div>
 
+    <div class="col-lg-5">
+        <div class="sc-card">
+            <div class="sc-card-body d-flex flex-column h-100">
+                <h4 class="font-editorial fw-bold mb-1" style="color:var(--sc-forest);">
+                    Procurement Guidelines
+                </h4>
+                <p class="text-muted small mb-4">Best practices for clean, traceable purchasing</p>
+
+                <ul class="list-unstyled d-flex flex-column gap-3 mb-4 flex-grow-1">
+                    <li class="d-flex align-items-start gap-2 small">
+                        <i class="bi bi-check2-circle mt-1" style="color:var(--sc-success);"></i>
+                        <span>Verify supplier details and active contracts before placing orders.</span>
+                    </li>
+                    <li class="d-flex align-items-start gap-2 small">
+                        <i class="bi bi-check2-circle mt-1" style="color:var(--sc-success);"></i>
+                        <span>Record exact quantities, units, batch numbers, and unit prices.</span>
+                    </li>
+                    <li class="d-flex align-items-start gap-2 small">
+                        <i class="bi bi-check2-circle mt-1" style="color:var(--sc-success);"></i>
+                        <span>Track expiry dates closely to follow FEFO stock usage.</span>
+                    </li>
+                    <li class="d-flex align-items-start gap-2 small">
+                        <i class="bi bi-check2-circle mt-1" style="color:var(--sc-success);"></i>
+                        <span>Keep verified payment receipts attached to every purchase.</span>
+                    </li>
+                    <li class="d-flex align-items-start gap-2 small">
+                        <i class="bi bi-check2-circle mt-1" style="color:var(--sc-success);"></i>
+                        <span>Coordinate weekly ingredient demand directly with Kitchen Staff.</span>
+                    </li>
+                </ul>
+
+                <div class="sc-safety-note">
+                    <i class="bi bi-shield-lock fs-5" style="color:var(--sc-forest); flex-shrink:0;"></i>
+                    <div>
+                        <strong>Access Policy:</strong>
+                        Admin retains full administrative control. Procurement Staff manages
+                        day-to-day purchasing, suppliers, and stock receipts.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- EDITORIAL DONATION AWARENESS -->
+<div class="sc-awareness-card">
+    <div class="sc-awareness-media"
+         style="background-image: url('@Url.Content("~/images/dal-editorial.jpg")');">
+        <div class="sc-awareness-media__caption">
+            <span class="sc-eyebrow mb-1" style="color:#f3c8a9;">Responsible Sourcing</span>
+            <h4 class="font-editorial text-white fw-bold mb-1">Every Meal Matters</h4>
+            <p class="small mb-0" style="color:rgba(255,255,255,0.82);">
+                Reduce Food Waste &bull; Share Hope &bull; Feed Lives
+            </p>
+        </div>
+    </div>
+
+    <div class="sc-awareness-content">
+        <span class="sc-eyebrow sc-eyebrow--dark mb-2">
+            <i class="bi bi-recycle"></i>
+            Yesterday's Food Waste Insight
+        </span>
+        <h4 class="font-editorial fw-bold mb-2" style="color:var(--sc-forest);">
+            Order Smart, Waste Less
+        </h4>
+        <p class="text-muted mb-3">
+            Yesterday's safe edible surplus was
+            <strong>@edibleSurplusGrams.ToString("N0") g</strong>,
+            which could provide meals for approximately
+            <strong>@estimatedPeopleFed @(estimatedPeopleFed == 1 ? "person" : "people")</strong>
+            (@servingSizeGrams.ToString("N0") g per serving).
+        </p>
+        <div class="sc-safety-note">
+            <i class="bi bi-shield-check fs-5" style="color:var(--sc-forest); flex-shrink:0;"></i>
+            <div>
+                <strong>Food Safety Comes First.</strong>
+                Only food meeting proper food safety, storage, and handling requirements
+                is suitable for donation. Unsafe food must never be donated.
+            </div>
+        </div>
+    </div>
 </div>

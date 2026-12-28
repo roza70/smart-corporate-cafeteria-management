@@ -375,11 +375,19 @@
                             data-status="@(item.IsActive ? "Active" : "Inactive")">
 
                             <td>
-                                <div class="item-name">@item.ItemName</div>
-                                <div class="item-code">
-                                    @(string.IsNullOrWhiteSpace(item.ItemCode)
-                                        ? "No item code"
-                                        : item.ItemCode)
+                                <div class="d-flex align-items-center gap-3">
+                                    <img src="@FoodImageHelper.GetIngredientImage(item.ItemName, item.InventoryCategory?.CategoryName)"
+                                         alt="@item.ItemName"
+                                         class="sc-item-thumb sc-item-thumb--sm"
+                                         loading="lazy" />
+                                    <div>
+                                        <div class="item-name">@item.ItemName</div>
+                                        <div class="item-code">
+                                            @(string.IsNullOrWhiteSpace(item.ItemCode)
+                                                ? "No item code"
+                                                : item.ItemCode)
+                                        </div>
+                                    </div>
                                 </div>
                             </td>
 

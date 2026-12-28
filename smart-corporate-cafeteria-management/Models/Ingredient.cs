@@ -19,5 +19,9 @@ namespace smart_corporate_cafeteria_management.Models
 
         public ICollection<RecipeIngredient> RecipeIngredients { get; set; }
             = new List<RecipeIngredient>();
+
+        // One Ingredient can have multiple Nutrition Profiles
+        public ICollection<IngredientNutrition> IngredientNutritions { get; set; }
+            = new List<IngredientNutrition>();
     }
 }

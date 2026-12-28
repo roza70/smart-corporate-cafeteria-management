@@ -219,6 +219,35 @@ namespace smart_corporate_cafeteria_management.Controllers
 
                 await _context.SaveChangesAsync();
 
+                // Record the full purchase total as a committed expense.
+                // This remains in the purchase transaction and does not depend
+                // on whether a purchase payment has been initiated or verified.
+                var groceryCategoryId = await _context.ExpenseCategories
+                    .Where(category => category.Code == "GROCERY")
+                    .Select(category => (int?)category.ExpenseCategoryId)
+                    .SingleOrDefaultAsync();
+
+                if (!groceryCategoryId.HasValue)
+                {
+                    throw new InvalidOperationException(
+                        "The seeded GROCERY expense category was not found.");
+                }
+
+                _context.Expenses.Add(new Expense
+                {
+                    Title = $"Grocery purchase {purchase.PurchaseNumber}",
+                    ExpenseCategoryId = groceryCategoryId.Value,
+                    Amount = purchase.TotalAmount,
+                    ExpenseDate = purchase.PurchaseDate.Date,
+                    SupplierId = purchase.SupplierId,
+                    CreatedByUserId = purchase.CreatedByUserId,
+                    SourceType = "GroceryPurchase",
+                    GroceryPurchaseId = purchase.PurchaseId,
+                    CreatedAt = DateTime.UtcNow
+                });
+
+                await _context.SaveChangesAsync();
+
                 // Create purchase items, batches and stock transactions.
                 foreach (var input in viewModel.Items)
                 {

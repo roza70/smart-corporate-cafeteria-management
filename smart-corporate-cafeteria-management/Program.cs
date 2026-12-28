@@ -9,38 +9,8 @@ using smart_corporate_cafeteria_management.Models;
 using smart_corporate_cafeteria_management.Configuration;
 using smart_corporate_cafeteria_management.Services;
 
+
 var builder = WebApplication.CreateBuilder(args);
-
-
-// ==========================================
-// SSLCOMMERZ CONFIGURATION DIAGNOSTIC
-// ==========================================
-
-var sslConfig = builder.Configuration.GetSection("SslCommerz");
-
-var storeId = sslConfig["StoreId"];
-var storePassword = sslConfig["StorePassword"];
-
-Console.WriteLine("===== PASSWORD FORMAT CHECK =====");
-Console.WriteLine($"Password Loaded: {!string.IsNullOrEmpty(storePassword)}");
-Console.WriteLine($"Password Length: {storePassword?.Length ?? 0}");
-Console.WriteLine($"Contains Leading/Trailing Spaces: {storePassword != storePassword?.Trim()}");
-Console.WriteLine("=================================");
-
-Console.WriteLine("===== CREDENTIAL FORMAT CHECK =====");
-Console.WriteLine($"Store ID Length: {storeId?.Length ?? 0}");
-Console.WriteLine($"Store ID Has Outer Spaces: {storeId != storeId?.Trim()}");
-Console.WriteLine($"Password Length: {storePassword?.Length ?? 0}");
-Console.WriteLine($"Password Has Outer Spaces: {storePassword != storePassword?.Trim()}");
-Console.WriteLine("===================================");
-
-Console.WriteLine("===== SSLCOMMERZ CONFIG TEST =====");
-Console.WriteLine("Store ID Loaded: " +
-    !string.IsNullOrWhiteSpace(sslConfig["StoreId"]));
-Console.WriteLine("Store Password Loaded: " +
-    !string.IsNullOrWhiteSpace(sslConfig["StorePassword"]));
-Console.WriteLine("Gateway URL: " + sslConfig["BaseUrl"]);
-Console.WriteLine("=================================");
 
 
 // ==========================================
@@ -48,6 +18,31 @@ Console.WriteLine("=================================");
 // ==========================================
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<IExpenseManagementService, ExpenseManagementService>();
+builder.Services.AddScoped<ISmartAnalyticsService, SmartAnalyticsService>();
+builder.Services.AddScoped<IUsdaNutritionService, UsdaNutritionService>();
+builder.Services.Configure<RecipioSettings>(
+    builder.Configuration.GetSection("Recipio"));
+builder.Services.PostConfigure<RecipioSettings>(settings =>
+{
+    settings.ApiKey = builder.Configuration["Gemini:ApiKey"] ?? string.Empty;
+});
+builder.Services.Configure<FoodDataCentralSettings>(
+    builder.Configuration.GetSection("FoodDataCentral"));
+builder.Logging.AddFilter(
+    "System.Net.Http.HttpClient.IFoodDataCentralService",
+    LogLevel.Warning);
+builder.Services.AddHttpClient<IRecipioService, GeminiRecipioService>((services, client) =>
+{
+    var settings = services.GetRequiredService<
+        Microsoft.Extensions.Options.IOptions<RecipioSettings>>().Value;
+    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(settings.RequestTimeoutSeconds, 10, 120));
+});
+builder.Services.AddHttpClient<IFoodDataCentralService, FoodDataCentralService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
+builder.Services.AddScoped<IRecipioCafeteriaContextService, RecipioCafeteriaContextService>();
 
 
 // ==========================================
@@ -117,6 +112,42 @@ builder.Services.AddHttpClient<SslCommerzService>();
 
 var app = builder.Build();
 
+// TEMPORARY DEVELOPMENT-ONLY Recipio DNS diagnostic. Remove after diagnosis.
+if (app.Environment.IsDevelopment())
+{
+    var dnsLogger = app.Services.GetRequiredService<ILoggerFactory>()
+        .CreateLogger("RecipioDnsDiagnostic");
+    var dnsTimer = System.Diagnostics.Stopwatch.StartNew();
+    var httpProxyPresent = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HTTP_PROXY"));
+    var httpsProxyPresent = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HTTPS_PROXY"));
+    var allProxyPresent = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ALL_PROXY"));
+
+    try
+    {
+        var addresses = await System.Net.Dns.GetHostAddressesAsync(
+            "generativelanguage.googleapis.com");
+        dnsTimer.Stop();
+        dnsLogger.LogInformation(
+            "TEMP Recipio DNS diagnostic: success; addresses={ResolvedAddresses}; elapsedMilliseconds={ElapsedMilliseconds}; HTTP_PROXY present={HttpProxyPresent}; HTTPS_PROXY present={HttpsProxyPresent}; ALL_PROXY present={AllProxyPresent}.",
+            string.Join(", ", addresses.Select(address => address.ToString())),
+            dnsTimer.ElapsedMilliseconds,
+            httpProxyPresent,
+            httpsProxyPresent,
+            allProxyPresent);
+    }
+    catch (Exception exception)
+    {
+        dnsTimer.Stop();
+        dnsLogger.LogWarning(
+            "TEMP Recipio DNS diagnostic: failure; exceptionType={ExceptionType}; innerExceptionType={InnerExceptionType}; elapsedMilliseconds={ElapsedMilliseconds}; HTTP_PROXY present={HttpProxyPresent}; HTTPS_PROXY present={HttpsProxyPresent}; ALL_PROXY present={AllProxyPresent}.",
+            exception.GetType().Name,
+            exception.InnerException?.GetType().Name ?? "none",
+            dnsTimer.ElapsedMilliseconds,
+            httpProxyPresent,
+            httpsProxyPresent,
+            allProxyPresent);
+    }
+}
 
 // ==========================================
 // SEED ROLES AND ADMIN
@@ -146,7 +177,6 @@ app.UseRouting();
 // STATIC FILES
 // ==========================================
 
-// Added for runtime uploaded profile photos
 app.UseStaticFiles();
 
 app.MapStaticAssets();
@@ -165,12 +195,11 @@ app.UseAuthentication();
 
 app.Use(async (HttpContext context, RequestDelegate next) =>
 {
-    // Check whether the user is authenticated
     if (context.User.Identity?.IsAuthenticated == true)
     {
         var path = context.Request.Path;
 
-        // Allow password change and logout
+        // Allow password change, logout and access denied pages
         bool isAllowedPath =
             path.StartsWithSegments(
                 "/Account/ChangePassword",
@@ -178,14 +207,17 @@ app.Use(async (HttpContext context, RequestDelegate next) =>
             ||
             path.StartsWithSegments(
                 "/Account/Logout",
+                StringComparison.OrdinalIgnoreCase)
+            ||
+            path.StartsWithSegments(
+                "/Account/AccessDenied",
                 StringComparison.OrdinalIgnoreCase);
 
-        // Allow CSS, JavaScript, images and other static assets
+        // Allow static assets such as CSS, JS and images
         bool isStaticAsset =
             System.IO.Path.HasExtension(
                 path.Value ?? string.Empty);
 
-        // Check other application requests
         if (!isAllowedPath && !isStaticAsset)
         {
             var userManager = context.RequestServices

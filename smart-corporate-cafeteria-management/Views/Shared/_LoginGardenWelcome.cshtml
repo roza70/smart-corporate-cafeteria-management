@@ -1,0 +1,23 @@
+@model smart_corporate_cafeteria_management.ViewModels.LoginWelcomeViewModel
+
+<div id="cute-login-welcome" class="cute-login-welcome" data-welcome-nonce="@Model.Nonce" role="dialog" aria-modal="true" aria-labelledby="cute-login-greeting">
+    <div class="cute-welcome-card">
+        <button class="cute-welcome-skip" type="button" data-dismiss-welcome aria-label="Continue to dashboard">Skip</button>
+        <div class="cute-welcome-garden" aria-hidden="true">
+            <svg class="cute-welcome-vegetable cute-welcome-carrot"><use href="/images/cute-vegetable-mascots.svg#carrot"></use></svg>
+            <svg class="cute-welcome-vegetable cute-welcome-broccoli"><use href="/images/cute-vegetable-mascots.svg#broccoli"></use></svg>
+            <svg class="cute-welcome-vegetable cute-welcome-tomato"><use href="/images/cute-vegetable-mascots.svg#tomato"></use></svg>
+            <svg class="cute-welcome-vegetable cute-welcome-mushroom"><use href="/images/cute-vegetable-mascots.svg#mushroom"></use></svg>
+            <svg class="cute-welcome-vegetable cute-welcome-lettuce"><use href="/images/cute-vegetable-mascots.svg#lettuce"></use></svg>
+            <svg class="cute-welcome-vegetable cute-welcome-pepper"><use href="/images/cute-vegetable-mascots.svg#pepper"></use></svg>
+            <svg class="cute-welcome-vegetable cute-welcome-pumpkin"><use href="/images/cute-vegetable-mascots.svg#pumpkin"></use></svg>
+            <span class="cute-welcome-sparkle cute-sparkle-one">✦</span>
+            <span class="cute-welcome-sparkle cute-sparkle-two">✧</span>
+            <span class="cute-welcome-sparkle cute-sparkle-three">✦</span>
+        </div>
+        <p class="cute-welcome-eyebrow">YOUR KITCHEN GARDEN IS READY</p>
+        <h2 id="cute-login-greeting">@Model.Greeting</h2>
+        <p class="cute-welcome-tagline">Let's make today delicious!</p>
+        <div class="cute-welcome-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+    </div>
+</div>

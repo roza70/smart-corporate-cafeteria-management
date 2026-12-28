@@ -1,0 +1,94 @@
+@model smart_corporate_cafeteria_management.ViewModels.BudgetIndexViewModel
+
+@{
+    ViewData["Title"] = "Budgets";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1" style="color: #783020;"><i class="bi bi-piggy-bank me-2"></i>Budget Management</h2>
+            <p class="text-muted mb-0">Manage category budgets by month or year.</p>
+        </div>
+        <a asp-action="Create" class="btn text-white" style="background-color: #A94730;"><i class="bi bi-plus-lg me-1"></i>New Budget</a>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header py-3" style="background-color: #FFF1E9;"><h5 class="mb-0 fw-bold" style="color: #783020;">Search and filters</h5></div>
+        <div class="card-body p-4">
+            <form asp-action="Index" method="get">
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-lg-3">
+                        <label for="search" class="form-label fw-semibold">Search</label>
+                        <input id="search" name="search" value="@Model.Search" class="form-control" placeholder="Budget ID or category" />
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-3">
+                        <label for="categoryId" class="form-label fw-semibold">Category</label>
+                        <select id="categoryId" name="categoryId" class="form-select">
+                            <option value="">All categories</option>
+                            @foreach (var category in Model.Categories)
+                            {
+                                <option value="@category.Value" selected="@(category.Value == Model.CategoryId?.ToString())">@category.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6 col-sm-3 col-lg-2">
+                        <label for="periodType" class="form-label fw-semibold">Period</label>
+                        <select id="periodType" name="periodType" class="form-select">
+                            <option value="">All periods</option>
+                            <option value="Monthly" selected="@(Model.PeriodType == "Monthly")">Monthly</option>
+                            <option value="Yearly" selected="@(Model.PeriodType == "Yearly")">Yearly</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-sm-3 col-lg-2">
+                        <label for="year" class="form-label fw-semibold">Year</label>
+                        <input id="year" name="year" type="number" min="1" max="9999" value="@Model.Year" class="form-control" placeholder="YYYY" />
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-2 d-flex gap-2">
+                        <button type="submit" class="btn text-white flex-grow-1" style="background-color: #A94730;"><i class="bi bi-search me-1"></i>Filter</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold" style="color: #783020;">Budgets</h5>
+            <span class="text-muted small">@Model.Budgets.Count record(s)</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th class="ps-4">ID</th><th>Category</th><th>Period</th><th>Start Date</th><th>End Date</th><th class="text-end">Budget Amount</th><th>Status</th><th class="text-end pe-4">Actions</th></tr></thead>
+                    <tbody>
+                        @if (Model.Budgets.Count == 0)
+                        {
+                            <tr><td colspan="8" class="text-center text-muted py-5">No budgets match these filters.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var budget in Model.Budgets)
+                            {
+                                <tr>
+                                    <td class="ps-4 text-muted">#@budget.BudgetId</td>
+                                    <td>@budget.ExpenseCategory?.Name</td>
+                                    <td><span class="badge text-bg-light border">@budget.PeriodType</span></td>
+                                    <td>@budget.StartDate.ToString("dd MMM yyyy")</td>
+                                    <td>@budget.EndDate.ToString("dd MMM yyyy")</td>
+                                    <td class="text-end fw-semibold">৳@budget.Amount.ToString("N2")</td>
+                                    <td>@if (budget.IsActive) { <span class="badge bg-success">Active</span> } else { <span class="badge bg-secondary">Inactive</span> }</td>
+                                    <td class="text-end pe-4 text-nowrap">
+                                        <a asp-action="Details" asp-route-id="@budget.BudgetId" class="btn btn-sm btn-outline-secondary" title="Details"><i class="bi bi-eye"></i></a>
+                                        <a asp-action="Edit" asp-route-id="@budget.BudgetId" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

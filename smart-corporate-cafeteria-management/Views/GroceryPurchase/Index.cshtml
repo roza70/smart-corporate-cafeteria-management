@@ -122,10 +122,16 @@
                             {
                                 <tr>
                                     <td class="px-4">
-                                        <span class="fw-semibold"
-                                              style="color:#783020;">
-                                            @purchase.PurchaseNumber
-                                        </span>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img src="~/images/feature-grains.jpg"
+                                                 alt="@purchase.PurchaseNumber"
+                                                 class="sc-item-thumb sc-item-thumb--sm"
+                                                 loading="lazy" />
+                                            <span class="fw-semibold"
+                                                  style="color:#783020;">
+                                                @purchase.PurchaseNumber
+                                            </span>
+                                        </div>
                                     </td>
 
                                     <td>

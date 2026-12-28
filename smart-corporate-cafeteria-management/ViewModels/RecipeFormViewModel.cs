@@ -46,5 +46,8 @@ namespace smart_corporate_cafeteria_management.ViewModels
         public decimal Quantity { get; set; }
 
         public string Unit { get; set; } = string.Empty;
+
+        // Selected USDA Nutrition Profile
+        public int? IngredientNutritionId { get; set; }
     }
 }

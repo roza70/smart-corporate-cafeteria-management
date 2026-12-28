@@ -24,6 +24,21 @@ namespace smart_corporate_cafeteria_management.ViewModels
         { get; set; } = new List<CalculatedIngredientViewModel>();
 
         public bool HasCalculated { get; set; }
+
+        // Nutrition analysis
+        public NutritionSummaryViewModel WholeRecipeNutrition { get; set; }
+            = new NutritionSummaryViewModel();
+
+        public NutritionSummaryViewModel PerServingNutrition { get; set; }
+            = new NutritionSummaryViewModel();
+
+        public bool NutritionCalculationComplete { get; set; }
+
+        public int NutritionAvailableIngredientCount { get; set; }
+
+        public int NutritionUnavailableIngredientCount { get; set; }
+
+        public string NutritionNotice { get; set; } = string.Empty;
     }
 
     public class CalculatedIngredientViewModel
@@ -35,5 +50,29 @@ namespace smart_corporate_cafeteria_management.ViewModels
         public decimal RequiredQuantity { get; set; }
 
         public string Unit { get; set; } = string.Empty;
+
+        public bool NutritionAvailable { get; set; }
+
+        public string NutritionMessage { get; set; } = string.Empty;
+
+        public NutritionSummaryViewModel Nutrition { get; set; }
+            = new NutritionSummaryViewModel();
+    }
+
+    public class NutritionSummaryViewModel
+    {
+        public decimal Calories { get; set; }
+
+        public decimal Protein { get; set; }
+
+        public decimal Carbohydrates { get; set; }
+
+        public decimal Fat { get; set; }
+
+        public decimal Fiber { get; set; }
+
+        public decimal Sugar { get; set; }
+
+        public decimal Sodium { get; set; }
     }
 }

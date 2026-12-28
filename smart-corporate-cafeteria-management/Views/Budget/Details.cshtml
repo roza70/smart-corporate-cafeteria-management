@@ -1,0 +1,85 @@
+@model smart_corporate_cafeteria_management.ViewModels.BudgetDetailsViewModel
+
+@{
+    ViewData["Title"] = "Budget Details";
+    var budget = Model.Budget;
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1" style="color: #783020;"><i class="bi bi-piggy-bank me-2"></i>Budget #@budget.BudgetId</h2>
+            <p class="text-muted mb-0">Budget period and matching expense records.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@budget.BudgetId" class="btn text-white" style="background-color: #A94730;"><i class="bi bi-pencil me-1"></i>Edit</a>
+            <a asp-action="Index" class="btn btn-outline-secondary">Back to budgets</a>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header py-3" style="background-color: #FFF1E9;"><h5 class="mb-0 fw-bold" style="color: #783020;">Budget information</h5></div>
+        <div class="card-body p-4">
+            <div class="row g-4">
+                <div class="col-6 col-md-3"><div class="text-muted small fw-semibold">Category</div><div>@budget.ExpenseCategory?.Name</div></div>
+                <div class="col-6 col-md-3"><div class="text-muted small fw-semibold">Period type</div><div>@budget.PeriodType</div></div>
+                <div class="col-6 col-md-3"><div class="text-muted small fw-semibold">Start date</div><div>@budget.StartDate.ToString("dd MMM yyyy")</div></div>
+                <div class="col-6 col-md-3"><div class="text-muted small fw-semibold">End date</div><div>@budget.EndDate.ToString("dd MMM yyyy")</div></div>
+                <div class="col-6 col-md-3"><div class="text-muted small fw-semibold">Budget amount</div><div class="fw-semibold">৳@budget.Amount.ToString("N2")</div></div>
+                <div class="col-6 col-md-3"><div class="text-muted small fw-semibold">Status</div><div>@(budget.IsActive ? "Active" : "Inactive")</div></div>
+                <div class="col-6 col-md-3"><div class="text-muted small fw-semibold">Created at</div><div>@budget.CreatedAt.ToString("dd MMM yyyy HH:mm")</div></div>
+                <div class="col-6 col-md-3"><div class="text-muted small fw-semibold">Created by</div><div>@(budget.CreatedByUser?.UserName ?? "—")</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header py-3" style="background-color: #FFF1E9;"><h5 class="mb-0 fw-bold" style="color: #783020;">Financial summary</h5></div>
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-6 col-md"><div class="text-muted small fw-semibold">Budget amount</div><div class="fw-semibold">৳@Model.FinancialSummary.BudgetAmount.ToString("N2")</div></div>
+                <div class="col-6 col-md"><div class="text-muted small fw-semibold">Committed expense</div><div class="fw-semibold">৳@Model.FinancialSummary.CommittedExpense.ToString("N2")</div></div>
+                <div class="col-6 col-md"><div class="text-muted small fw-semibold">Paid amount</div><div class="fw-semibold">৳@Model.FinancialSummary.PaidAmount.ToString("N2")</div></div>
+                <div class="col-6 col-md"><div class="text-muted small fw-semibold">Outstanding amount</div><div class="fw-semibold">৳@Model.FinancialSummary.OutstandingAmount.ToString("N2")</div></div>
+                <div class="col-6 col-md"><div class="text-muted small fw-semibold">Remaining budget</div><div class="fw-semibold @(Model.FinancialSummary.RemainingBudget < 0 ? "text-danger" : "")">@(Model.FinancialSummary.RemainingBudget < 0 ? "−" : "")৳@Math.Abs(Model.FinancialSummary.RemainingBudget).ToString("N2")</div></div>
+                <div class="col-6 col-md"><div class="text-muted small fw-semibold">Utilization</div><div class="fw-semibold">@Model.FinancialSummary.UtilizationPercentage.ToString("N2")%</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h5 class="mb-0 fw-bold" style="color: #783020;">Expenses in this category and period</h5>
+            <span class="text-muted small">@Model.Expenses.Count record(s)</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light"><tr><th class="ps-4">ID</th><th>Title</th><th>Date</th><th>Supplier</th><th>Source</th><th>State</th><th class="text-end">Amount</th><th class="text-end pe-4">Action</th></tr></thead>
+                    <tbody>
+                        @if (Model.Expenses.Count == 0)
+                        {
+                            <tr><td colspan="8" class="text-center text-muted py-5">No expenses match this budget category and period.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var expense in Model.Expenses)
+                            {
+                                <tr>
+                                    <td class="ps-4 text-muted">#@expense.ExpenseId</td>
+                                    <td>@expense.Title</td>
+                                    <td>@expense.ExpenseDate.ToString("dd MMM yyyy")</td>
+                                    <td>@(expense.Supplier?.SupplierName ?? "—")</td>
+                                    <td>@(expense.SourceType == "GroceryPurchase" ? "Grocery Purchase" : "Manual")</td>
+                                    <td>@(expense.IsVoided ? "Voided" : "Active")</td>
+                                    <td class="text-end">৳@expense.Amount.ToString("N2")</td>
+                                    <td class="text-end pe-4"><a asp-controller="Expense" asp-action="Details" asp-route-id="@expense.ExpenseId" class="btn btn-sm btn-outline-secondary" title="Expense details"><i class="bi bi-eye"></i></a></td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

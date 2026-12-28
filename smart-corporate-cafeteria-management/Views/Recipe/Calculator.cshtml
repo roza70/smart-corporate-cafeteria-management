@@ -146,6 +146,7 @@
             font-size: 13px;
             font-weight: 750;
             border-bottom: 1px solid #F0DDD2;
+            white-space: nowrap;
         }
 
         .ingredient-table tbody td {
@@ -202,6 +203,160 @@
             margin-bottom: 12px;
         }
 
+    /* Nutrition Analysis */
+
+    .nutrition-section {
+        margin-top: 30px;
+    }
+
+    .nutrition-header {
+        background: linear-gradient(120deg, #783020, #A94730);
+        color: white;
+        border-radius: 17px;
+        padding: 22px;
+        margin-bottom: 20px;
+    }
+
+        .nutrition-header h4 {
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .nutrition-header p {
+            margin: 0;
+            opacity: .85;
+            font-size: 13px;
+        }
+
+    .nutrition-card {
+        background: #FFF8F2;
+        border: 1px solid #F0DDD2;
+        border-radius: 16px;
+        padding: 19px;
+        height: 100%;
+        transition: .2s ease;
+    }
+
+        .nutrition-card:hover {
+            border-color: #D9A18B;
+            transform: translateY(-2px);
+        }
+
+    .nutrition-label {
+        color: #94766A;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin-bottom: 9px;
+    }
+
+    .nutrition-value {
+        color: #A94730;
+        font-size: 25px;
+        font-weight: 850;
+        line-height: 1.2;
+    }
+
+    .nutrition-unit {
+        color: #94766A;
+        font-size: 12px;
+        font-weight: 600;
+        margin-top: 5px;
+    }
+
+    .nutrition-icon {
+        width: 37px;
+        height: 37px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        background: #FBE9DF;
+        color: #A94730;
+        font-size: 18px;
+        margin-bottom: 12px;
+    }
+
+    .nutrition-subtitle {
+        color: #783020;
+        font-size: 16px;
+        font-weight: 800;
+        margin-bottom: 16px;
+    }
+
+    .nutrition-alert {
+        border-radius: 13px;
+        padding: 15px 18px;
+        margin-bottom: 20px;
+        font-size: 13px;
+    }
+
+        .nutrition-alert.success {
+            background: #EAF7EF;
+            border: 1px solid #C8E8D3;
+            color: #267447;
+        }
+
+        .nutrition-alert.warning {
+            background: #FFF6E8;
+            border: 1px solid #F3D9A8;
+            color: #94621B;
+        }
+
+    .nutrition-status {
+        display: inline-block;
+        border-radius: 20px;
+        padding: 6px 10px;
+        font-size: 11px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+        .nutrition-status.available {
+            background: #E7F5EC;
+            color: #267447;
+        }
+
+        .nutrition-status.unavailable {
+            background: #FFF0ED;
+            color: #A12F22;
+        }
+
+    .nutrition-detail {
+        color: #94766A;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+
+    .nutrition-table {
+        min-width: 900px;
+    }
+
+        .nutrition-table th,
+        .nutrition-table td {
+            text-align: center;
+        }
+
+            .nutrition-table td:first-child,
+            .nutrition-table th:first-child {
+                text-align: left;
+            }
+
+        .nutrition-table .ingredient-name {
+            font-weight: 700;
+            color: #783020;
+        }
+
+    .nutrition-note {
+        background: #FFF8F2;
+        border: 1px solid #F0DDD2;
+        border-radius: 12px;
+        padding: 14px 17px;
+        color: #783020;
+        font-size: 12px;
+        margin-top: 20px;
+    }
+
     @@media (max-width: 768px) {
         .calculator-page {
             padding: 15px 0 30px;
@@ -223,8 +378,16 @@
             min-width: 550px;
         }
 
+        .nutrition-table {
+            min-width: 900px;
+        }
+
         .table-responsive {
             overflow-x: auto;
+        }
+
+        .nutrition-value {
+            font-size: 22px;
         }
     }
 </style>
@@ -245,7 +408,8 @@
                 </h2>
 
                 <p>
-                    Calculate accurate ingredient quantities for your required servings.
+                    Calculate accurate ingredient quantities and nutritional
+                    values for your required servings.
                 </p>
             </div>
 
@@ -330,7 +494,7 @@
                 <div class="col-12">
                     <button type="submit" class="calculate-btn w-100">
                         <i class="bi bi-calculator me-2"></i>
-                        Calculate Ingredients
+                        Calculate Ingredients & Nutrition
                     </button>
                 </div>
 
@@ -393,6 +557,7 @@
 
             </div>
 
+            <!-- Ingredient Quantity Table -->
             @if (Model.CalculatedIngredients.Any())
             {
                 <div class="table-responsive">
@@ -468,17 +633,454 @@
             </div>
 
         </div>
+
+        <!-- ===================================== -->
+        <!-- NUTRITION ANALYSIS -->
+        <!-- ===================================== -->
+
+        <div class="calculator-card nutrition-section">
+
+            <div class="nutrition-header">
+                <h4>
+                    <i class="bi bi-heart-pulse me-2"></i>
+                    Nutrition Analysis
+                </h4>
+
+                <p>
+                    Nutritional information calculated from the selected
+                    USDA ingredient nutrition profiles.
+                </p>
+            </div>
+
+            <!-- Nutrition Calculation Status -->
+            @if (Model.NutritionCalculationComplete)
+            {
+                <div class="nutrition-alert success">
+                    <i class="bi bi-check-circle-fill me-2"></i>
+
+                    <strong>Complete Nutrition Analysis</strong>
+
+                    <div class="mt-1">
+                        @Model.NutritionNotice
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="nutrition-alert warning">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+
+                    <strong>Partial Nutrition Analysis</strong>
+
+                    <div class="mt-1">
+                        @Model.NutritionNotice
+                    </div>
+                </div>
+            }
+
+            <div class="row g-3 mb-4">
+
+                <div class="col-6 col-md-4">
+                    <div class="serving-card">
+                        <div class="serving-label">
+                            PROFILE AVAILABLE
+                        </div>
+
+                        <div class="serving-value">
+                            @Model.NutritionAvailableIngredientCount
+                        </div>
+
+                        <small class="text-muted">
+                            Ingredients calculated
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-4">
+                    <div class="serving-card">
+                        <div class="serving-label">
+                            PROFILE UNAVAILABLE
+                        </div>
+
+                        <div class="serving-value">
+                            @Model.NutritionUnavailableIngredientCount
+                        </div>
+
+                        <small class="text-muted">
+                            Ingredients not calculated
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="serving-card">
+                        <div class="serving-label">
+                            NUTRITION COVERAGE
+                        </div>
+
+                        <div class="serving-value">
+                            @{
+                                var totalIngredients =
+                                    Model.CalculatedIngredients.Count;
+
+                                var coverage = totalIngredients > 0
+                                    ? (decimal)Model.NutritionAvailableIngredientCount
+                                        / totalIngredients * 100
+                                    : 0;
+                            }
+
+                            @coverage.ToString("0.0")%
+                        </div>
+
+                        <small class="text-muted">
+                            Of recipe ingredients
+                        </small>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Whole Recipe Nutrition -->
+            <div class="nutrition-subtitle">
+                <i class="bi bi-egg-fried me-2"
+                   style="color:#A94730;"></i>
+                Total Nutrition - Entire Recipe
+            </div>
+
+            <div class="row g-3 mb-4">
+
+                <div class="col-6 col-md-3">
+                    <div class="nutrition-card">
+                        <div class="nutrition-icon">
+                            <i class="bi bi-fire"></i>
+                        </div>
+
+                        <div class="nutrition-label">Calories</div>
+
+                        <div class="nutrition-value">
+                            @Model.WholeRecipeNutrition.Calories.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">kcal</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="nutrition-card">
+                        <div class="nutrition-icon">
+                            <i class="bi bi-lightning-charge"></i>
+                        </div>
+
+                        <div class="nutrition-label">Protein</div>
+
+                        <div class="nutrition-value">
+                            @Model.WholeRecipeNutrition.Protein.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">grams (g)</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="nutrition-card">
+                        <div class="nutrition-icon">
+                            <i class="bi bi-grain"></i>
+                        </div>
+
+                        <div class="nutrition-label">Carbohydrates</div>
+
+                        <div class="nutrition-value">
+                            @Model.WholeRecipeNutrition.Carbohydrates.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">grams (g)</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="nutrition-card">
+                        <div class="nutrition-icon">
+                            <i class="bi bi-droplet"></i>
+                        </div>
+
+                        <div class="nutrition-label">Fat</div>
+
+                        <div class="nutrition-value">
+                            @Model.WholeRecipeNutrition.Fat.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">grams (g)</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-4">
+                    <div class="nutrition-card">
+                        <div class="nutrition-icon">
+                            <i class="bi bi-flower1"></i>
+                        </div>
+
+                        <div class="nutrition-label">Fiber</div>
+
+                        <div class="nutrition-value">
+                            @Model.WholeRecipeNutrition.Fiber.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">grams (g)</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-4">
+                    <div class="nutrition-card">
+                        <div class="nutrition-icon">
+                            <i class="bi bi-cup-straw"></i>
+                        </div>
+
+                        <div class="nutrition-label">Sugar</div>
+
+                        <div class="nutrition-value">
+                            @Model.WholeRecipeNutrition.Sugar.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">grams (g)</div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <div class="nutrition-card">
+                        <div class="nutrition-icon">
+                            <i class="bi bi-droplet-half"></i>
+                        </div>
+
+                        <div class="nutrition-label">Sodium</div>
+
+                        <div class="nutrition-value">
+                            @Model.WholeRecipeNutrition.Sodium.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">milligrams (mg)</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Per Serving Nutrition -->
+            <div class="nutrition-subtitle mt-4">
+                <i class="bi bi-person-check me-2"
+                   style="color:#A94730;"></i>
+                Nutrition Per Serving
+            </div>
+
+            <div class="mb-3 text-muted small">
+                Based on @Model.RequiredServingSize required serving(s).
+            </div>
+
+            <div class="row g-3 mb-4">
+
+                <div class="col-6 col-md-3">
+                    <div class="nutrition-card">
+                        <div class="nutrition-label">Calories</div>
+
+                        <div class="nutrition-value">
+                            @Model.PerServingNutrition.Calories.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">kcal / serving</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="nutrition-card">
+                        <div class="nutrition-label">Protein</div>
+
+                        <div class="nutrition-value">
+                            @Model.PerServingNutrition.Protein.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">g / serving</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="nutrition-card">
+                        <div class="nutrition-label">Carbohydrates</div>
+
+                        <div class="nutrition-value">
+                            @Model.PerServingNutrition.Carbohydrates.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">g / serving</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                    <div class="nutrition-card">
+                        <div class="nutrition-label">Fat</div>
+
+                        <div class="nutrition-value">
+                            @Model.PerServingNutrition.Fat.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">g / serving</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-4">
+                    <div class="nutrition-card">
+                        <div class="nutrition-label">Fiber</div>
+
+                        <div class="nutrition-value">
+                            @Model.PerServingNutrition.Fiber.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">g / serving</div>
+                    </div>
+                </div>
+
+                <div class="col-6 col-md-4">
+                    <div class="nutrition-card">
+                        <div class="nutrition-label">Sugar</div>
+
+                        <div class="nutrition-value">
+                            @Model.PerServingNutrition.Sugar.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">g / serving</div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <div class="nutrition-card">
+                        <div class="nutrition-label">Sodium</div>
+
+                        <div class="nutrition-value">
+                            @Model.PerServingNutrition.Sodium.ToString("N2")
+                        </div>
+
+                        <div class="nutrition-unit">mg / serving</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Ingredient-wise Nutrition -->
+            <div class="nutrition-subtitle mt-4">
+                <i class="bi bi-table me-2"
+                   style="color:#A94730;"></i>
+                Ingredient-wise Nutrition Breakdown
+            </div>
+
+            <div class="table-responsive">
+                <table class="ingredient-table nutrition-table">
+
+                    <thead>
+                        <tr>
+                            <th>Ingredient</th>
+                            <th>Calories (kcal)</th>
+                            <th>Protein (g)</th>
+                            <th>Carbs (g)</th>
+                            <th>Fat (g)</th>
+                            <th>Fiber (g)</th>
+                            <th>Sugar (g)</th>
+                            <th>Sodium (mg)</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var item in Model.CalculatedIngredients)
+                        {
+                            <tr>
+                                <td class="ingredient-name">
+                                    @item.IngredientName
+                                </td>
+
+                                @if (item.NutritionAvailable)
+                                {
+                                    <td>
+                                        @item.Nutrition.Calories.ToString("N2")
+                                    </td>
+
+                                    <td>
+                                        @item.Nutrition.Protein.ToString("N2")
+                                    </td>
+
+                                    <td>
+                                        @item.Nutrition.Carbohydrates.ToString("N2")
+                                    </td>
+
+                                    <td>
+                                        @item.Nutrition.Fat.ToString("N2")
+                                    </td>
+
+                                    <td>
+                                        @item.Nutrition.Fiber.ToString("N2")
+                                    </td>
+
+                                    <td>
+                                        @item.Nutrition.Sugar.ToString("N2")
+                                    </td>
+
+                                    <td>
+                                        @item.Nutrition.Sodium.ToString("N2")
+                                    </td>
+
+                                    <td>
+                                        <span class="nutrition-status available">
+                                            <i class="bi bi-check-circle-fill me-1"></i>
+                                            Available
+                                        </span>
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td colspan="7">
+                                        <span class="text-muted small">
+                                            @item.NutritionMessage
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="nutrition-status unavailable">
+                                            <i class="bi bi-exclamation-circle-fill me-1"></i>
+                                            Unavailable
+                                        </span>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+
+            <div class="nutrition-note">
+                <i class="bi bi-info-circle-fill me-2"></i>
+
+                <strong>Nutrition Information:</strong>
+
+                Nutrition values are calculated using the selected ingredient
+                nutrition profiles and supported unit conversions.
+                If an ingredient has no selected profile or its unit cannot
+                be converted reliably, its nutrition is excluded from the
+                totals. Partial results should not be treated as the complete
+                nutritional value of the recipe.
+            </div>
+
+        </div>
     }
+
     else
     {
         <div class="calculator-card empty-result">
             <i class="bi bi-calculator"></i>
+
             <h5 class="fw-bold" style="color:#783020;">
                 Ready to Calculate?
             </h5>
+
             <p class="mb-0">
                 Select a recipe and enter your required serving size
-                to see the ingredient quantities.
+                to see ingredient quantities and nutrition analysis.
             </p>
         </div>
     }

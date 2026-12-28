@@ -1,0 +1,256 @@
+﻿@model smart_corporate_cafeteria_management.ViewModels.RecipeNutritionAnalysisIndexViewModel
+
+@{
+    ViewData["Title"] = "Recipe Nutrition Analysis";
+}
+
+<style>
+    .nutrition-page {
+        padding: 25px 0;
+    }
+
+    .nutrition-header {
+        background: linear-gradient(135deg, #A94730, #783020);
+        color: white;
+        padding: 30px;
+        border-radius: 18px;
+        margin-bottom: 28px;
+        box-shadow: 0 8px 24px rgba(120,48,32,.12);
+    }
+
+        .nutrition-header h2 {
+            font-weight: 750;
+            margin-bottom: 8px;
+        }
+
+        .nutrition-header p {
+            margin: 0;
+            opacity: .9;
+        }
+
+    .nutrition-search {
+        max-width: 450px;
+        margin-bottom: 22px;
+        position: relative;
+    }
+
+        .nutrition-search input {
+            width: 100%;
+            padding: 13px 16px 13px 45px;
+            border: 1px solid #ead8cf;
+            border-radius: 12px;
+            outline: none;
+        }
+
+            .nutrition-search input:focus {
+                border-color: #A94730;
+                box-shadow: 0 0 0 3px rgba(169,71,48,.1);
+            }
+
+        .nutrition-search i {
+            position: absolute;
+            left: 16px;
+            top: 15px;
+            color: #A94730;
+        }
+
+    .recipe-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 17px;
+    }
+
+    .recipe-card {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 21px;
+        background: white;
+        border: 1px solid #eee1db;
+        border-radius: 15px;
+        text-decoration: none;
+        transition: all .2s ease;
+    }
+
+        .recipe-card:hover {
+            background: #FFF8F2;
+            border-color: #A94730;
+            transform: translateY(-3px);
+            box-shadow: 0 9px 22px rgba(120,48,32,.09);
+        }
+
+    .recipe-icon {
+        width: 52px;
+        height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        background: #FFF0E8;
+        color: #A94730;
+        border-radius: 13px;
+        font-size: 23px;
+    }
+
+    .recipe-name {
+        color: #783020;
+        font-size: 17px;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .recipe-description {
+        color: #8b7770;
+        font-size: 13px;
+    }
+
+    .recipe-arrow {
+        margin-left: auto;
+        color: #A94730;
+        font-size: 20px;
+    }
+
+    .empty-state {
+        background: #FFF8F2;
+        border: 1px dashed #d9b7a8;
+        border-radius: 15px;
+        padding: 45px 20px;
+        text-align: center;
+    }
+
+    @@media (max-width: 576px) {
+        .nutrition-header {
+            padding: 22px;
+        }
+
+        .recipe-list {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="container nutrition-page">
+
+    <div class="nutrition-header">
+        <h2>
+            <i class="bi bi-activity"></i>
+            Recipe Nutrition Analysis
+        </h2>
+
+        <p>
+            Explore the nutritional information of your cafeteria recipes.
+        </p>
+    </div>
+
+    <div class="nutrition-search">
+        <i class="bi bi-search"></i>
+
+        <input type="text"
+               id="recipeSearch"
+               placeholder="Search recipes..." />
+    </div>
+
+    @if (Model.Recipes.Any())
+    {
+        <div class="recipe-list" id="recipeList">
+
+            @foreach (var recipe in Model.Recipes)
+            {
+                <a asp-controller="NutritionAnalysis"
+                   asp-action="Details"
+                   asp-route-id="@recipe.RecipeId"
+                   class="recipe-card"
+                   data-recipe-name="@recipe.RecipeName">
+
+                    <img src="@FoodImageHelper.GetFoodImage(recipe.RecipeName)"
+                         onerror="this.onerror=null;this.src='@FoodImageHelper.GetCategoryFallback(recipe.RecipeName)';"
+                         alt="@recipe.RecipeName"
+                         class="sc-item-thumb sc-item-thumb--lg"
+                         loading="lazy" />
+
+                    <div>
+                        <div class="recipe-name">
+                            @recipe.RecipeName
+                        </div>
+
+                        <div class="recipe-description">
+                            View complete nutrition information
+                        </div>
+                    </div>
+
+                    <i class="bi bi-chevron-right recipe-arrow"></i>
+
+                </a>
+            }
+
+        </div>
+
+        <div id="noSearchResults"
+             class="empty-state mt-3"
+             style="display:none;">
+
+            <i class="bi bi-search fs-1"
+               style="color:#A94730;"></i>
+
+            <h5 class="mt-3" style="color:#783020;">
+                No Matching Recipes
+            </h5>
+
+            <p class="text-muted mb-0">
+                Try searching with another recipe name.
+            </p>
+
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <i class="bi bi-journal-x fs-1"
+               style="color:#A94730;"></i>
+
+            <h5 class="mt-3" style="color:#783020;">
+                No Recipes Available
+            </h5>
+
+            <p class="text-muted mb-0">
+                No recipes have been added to the system yet.
+            </p>
+        </div>
+    }
+
+</div>
+
+<script>
+    const recipeSearch = document.getElementById("recipeSearch");
+
+    if (recipeSearch) {
+        recipeSearch.addEventListener("input", function() {
+
+            const searchValue = this.value.toLowerCase().trim();
+
+            const cards = document.querySelectorAll(".recipe-card");
+
+            let visibleCount = 0;
+
+            cards.forEach(card => {
+
+                const recipeName =
+                    card.dataset.recipeName.toLowerCase();
+
+                const matched = recipeName.includes(searchValue);
+
+                card.style.display = matched ? "flex" : "none";
+
+                if (matched) {
+                    visibleCount++;
+                }
+            });
+
+            const noResults =
+                document.getElementById("noSearchResults");
+
+            noResults.style.display =
+                visibleCount === 0 ? "block" : "none";
+        });
+    }
+</script>

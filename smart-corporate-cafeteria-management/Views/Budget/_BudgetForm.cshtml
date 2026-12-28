@@ -1,0 +1,167 @@
+@model smart_corporate_cafeteria_management.ViewModels.BudgetFormViewModel
+
+@{
+    bool isEdit = Model.Budget.BudgetId > 0;
+    string apiUrl = isEdit
+        ? $"/api/expense-budget/budgets/{Model.Budget.BudgetId}"
+        : "/api/expense-budget/budgets";
+    string monthValue = Model.Budget.StartDate.ToString("yyyy-MM");
+    string yearValue = Model.Budget.StartDate.Year.ToString();
+}
+
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header py-3" style="background-color: #FFF1E9;"><h5 class="mb-0 fw-bold" style="color: #783020;">Budget information</h5></div>
+    <div class="card-body p-4">
+        <form id="budget-form" data-api-url="@apiUrl" data-method="@(isEdit ? "PUT" : "POST")" data-details-url="@Url.Action("Details", "Budget")">
+            @Html.AntiForgeryToken()
+            <input asp-for="Budget.BudgetId" type="hidden" />
+            <div id="budget-api-errors" class="alert alert-danger d-none" role="alert"><ul class="mb-0"></ul></div>
+
+            <div class="row g-3">
+                <div class="col-12 col-md-6">
+                    <label asp-for="Budget.ExpenseCategoryId" class="form-label fw-semibold">Expense category</label>
+                    <select asp-for="Budget.ExpenseCategoryId" class="form-select" required>
+                        <option value="">Select category</option>
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Value">@category.Text</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Budget.ExpenseCategoryId" class="text-danger"></span>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label asp-for="Budget.PeriodType" class="form-label fw-semibold">Period type</label>
+                    <select asp-for="Budget.PeriodType" id="budget-period-type" class="form-select" required>
+                        <option value="Monthly">Monthly</option>
+                        <option value="Yearly">Yearly</option>
+                    </select>
+                    <span asp-validation-for="Budget.PeriodType" class="text-danger"></span>
+                </div>
+                <div class="col-12 col-md-6" id="budget-month-field">
+                    <label for="budget-month" class="form-label fw-semibold">Budget month</label>
+                    <input id="budget-month" type="month" class="form-control" value="@monthValue" />
+                    <div class="form-text">The service will validate and save the first and last day of this month.</div>
+                </div>
+                <div class="col-12 col-md-6" id="budget-year-field">
+                    <label for="budget-year" class="form-label fw-semibold">Budget year</label>
+                    <input id="budget-year" type="number" class="form-control" min="1" max="9999" step="1" value="@yearValue" />
+                    <div class="form-text">The service will validate and save January 1 through December 31.</div>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label asp-for="Budget.Amount" class="form-label fw-semibold">Budget amount (৳)</label>
+                    <input asp-for="Budget.Amount" type="number" class="form-control" min="0.01" step="0.01" required />
+                    <span asp-validation-for="Budget.Amount" class="text-danger"></span>
+                </div>
+                @if (isEdit)
+                {
+                    <div class="col-12 col-md-6 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                            <input asp-for="Budget.IsActive" class="form-check-input" />
+                            <label asp-for="Budget.IsActive" class="form-check-label">Active budget</label>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn text-white" style="background-color: #A94730;"><i class="bi bi-check2-circle me-1"></i>@(isEdit ? "Save changes" : "Create budget")</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const form = document.getElementById("budget-form");
+        const period = document.getElementById("budget-period-type");
+        const monthField = document.getElementById("budget-month-field");
+        const yearField = document.getElementById("budget-year-field");
+        const monthInput = document.getElementById("budget-month");
+        const yearInput = document.getElementById("budget-year");
+        const errorBox = document.getElementById("budget-api-errors");
+
+        function updatePeriodFields() {
+            const monthly = period.value === "Monthly";
+            monthField.classList.toggle("d-none", !monthly);
+            yearField.classList.toggle("d-none", monthly);
+            monthInput.required = monthly;
+            yearInput.required = !monthly;
+        }
+        updatePeriodFields();
+        period.addEventListener("change", updatePeriodFields);
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            errorBox.classList.add("d-none");
+            errorBox.querySelector("ul").replaceChildren();
+            if (!form.reportValidity()) return;
+
+            let startDate;
+            let endDate;
+            if (period.value === "Monthly") {
+                const match = /^(\d{4})-(\d{2})$/.exec(monthInput.value);
+                if (!match) return;
+                const year = Number(match[1]);
+                const month = Number(match[2]);
+                const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+                startDate = `${match[1]}-${match[2]}-01`;
+                endDate = `${match[1]}-${match[2]}-${String(lastDay).padStart(2, "0")}`;
+            } else {
+                const year = Number(yearInput.value);
+                if (!Number.isInteger(year) || year < 1 || year > 9999) return;
+                const paddedYear = String(year).padStart(4, "0");
+                startDate = `${paddedYear}-01-01`;
+                endDate = `${paddedYear}-12-31`;
+            }
+
+            const budgetId = Number(form.elements["Budget.BudgetId"]?.value || 0);
+            const payload = {
+                BudgetId: budgetId,
+                ExpenseCategoryId: Number(form.elements["Budget.ExpenseCategoryId"].value),
+                PeriodType: period.value,
+                Amount: Number(form.elements["Budget.Amount"].value),
+                StartDate: startDate,
+                EndDate: endDate,
+                IsActive: form.elements["Budget.IsActive"]?.checked ?? true
+            };
+
+            let response;
+            try {
+                response = await fetch(form.dataset.apiUrl, {
+                    method: form.dataset.method,
+                    credentials: "same-origin",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "RequestVerificationToken": form.querySelector('input[name="__RequestVerificationToken"]').value
+                    },
+                    body: JSON.stringify(payload)
+                });
+            } catch {
+                showErrors(["The server could not be reached. Please try again."]);
+                return;
+            }
+
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const messages = Object.values(result.errors ?? {}).flat().filter(Boolean);
+                showErrors(messages.length ? messages : ["The budget could not be saved."]);
+                return;
+            }
+
+            const id = result.entityId ?? budgetId;
+            window.location.href = `${form.dataset.detailsUrl}/${id}`;
+        });
+
+        function showErrors(messages) {
+            const list = errorBox.querySelector("ul");
+            messages.forEach((message) => {
+                const item = document.createElement("li");
+                item.textContent = message;
+                list.appendChild(item);
+            });
+            errorBox.classList.remove("d-none");
+            errorBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+    })();
+</script>

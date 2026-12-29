@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Diagnostics;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -18,19 +19,22 @@ namespace smart_corporate_cafeteria_management.Controllers
         private readonly IFoodDataCentralService _foodDataCentral;
         private readonly IRecipioCafeteriaContextService _cafeteriaContext;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly ILogger<RecipioController> _logger;
 
         public RecipioController(
             CafeteriaDbContext db,
             IRecipioService recipio,
             IFoodDataCentralService foodDataCentral,
             IRecipioCafeteriaContextService cafeteriaContext,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            ILogger<RecipioController> logger)
         {
             _db = db;
             _recipio = recipio;
             _foodDataCentral = foodDataCentral;
             _cafeteriaContext = cafeteriaContext;
             _userManager = userManager;
+            _logger = logger;
         }
 
         [HttpGet]
@@ -107,71 +111,108 @@ namespace smart_corporate_cafeteria_management.Controllers
             [FromBody] RecipioSendRequest request,
             CancellationToken cancellationToken)
         {
+            using var sendTiming = new SendTimingScope(_logger, cancellationToken);
             if (!ModelState.IsValid)
+            {
+                sendTiming.Outcome = "validation_failure";
                 return BadRequest(new { error = "Enter a question of 1 to 4,000 characters." });
+            }
 
             var userId = _userManager.GetUserId(User);
-            if (userId is null) return Unauthorized(new { error = "Please sign in again." });
+            if (userId is null)
+            {
+                sendTiming.Outcome = "unauthorized";
+                return Unauthorized(new { error = "Please sign in again." });
+            }
 
             var message = request.Message.Trim();
             if (string.IsNullOrWhiteSpace(message))
+            {
+                sendTiming.Outcome = "validation_failure";
                 return BadRequest(new { error = "Enter a question before sending." });
-
-            RecipioConversation conversation;
-            if (request.ConversationId is int conversationId)
-            {
-                var existingConversation = await _db.RecipioConversations
-                    .SingleOrDefaultAsync(c =>
-                        c.RecipioConversationId == conversationId && c.UserId == userId,
-                        cancellationToken);
-                if (existingConversation is null) return NotFound(new { error = "That conversation was not found." });
-                conversation = existingConversation;
             }
-            else
-            {
-                conversation = new RecipioConversation
+
+            RecipioConversation? conversation = await MeasureSendStageAsync(
+                "conversation_load_or_create",
+                async () =>
                 {
-                    UserId = userId,
-                    Title = MakeTitle(message),
-                    CreatedAtUtc = DateTime.UtcNow,
-                    UpdatedAtUtc = DateTime.UtcNow
-                };
-                _db.RecipioConversations.Add(conversation);
-                await _db.SaveChangesAsync(cancellationToken);
+                    if (request.ConversationId is int conversationId)
+                    {
+                        return await _db.RecipioConversations
+                            .SingleOrDefaultAsync(c =>
+                                c.RecipioConversationId == conversationId && c.UserId == userId,
+                                cancellationToken);
+                    }
+
+                    var newConversation = new RecipioConversation
+                    {
+                        UserId = userId,
+                        Title = MakeTitle(message),
+                        CreatedAtUtc = DateTime.UtcNow,
+                        UpdatedAtUtc = DateTime.UtcNow
+                    };
+                    _db.RecipioConversations.Add(newConversation);
+                    await _db.SaveChangesAsync(cancellationToken);
+                    return newConversation;
+                },
+                cancellationToken);
+            if (conversation is null)
+            {
+                sendTiming.Outcome = "conversation_not_found";
+                return NotFound(new { error = "That conversation was not found." });
             }
 
-            var userMessage = new RecipioMessage
-            {
-                RecipioConversationId = conversation.RecipioConversationId,
-                Role = "user",
-                Content = message,
-                CreatedAtUtc = DateTime.UtcNow
-            };
-            _db.RecipioMessages.Add(userMessage);
-            conversation.UpdatedAtUtc = DateTime.UtcNow;
-            await _db.SaveChangesAsync(cancellationToken);
+            RecipioMessage userMessage = await MeasureSendStageAsync(
+                "user_message_persistence",
+                async () =>
+                {
+                    var savedMessage = new RecipioMessage
+                    {
+                        RecipioConversationId = conversation.RecipioConversationId,
+                        Role = "user",
+                        Content = message,
+                        CreatedAtUtc = DateTime.UtcNow
+                    };
+                    _db.RecipioMessages.Add(savedMessage);
+                    conversation.UpdatedAtUtc = DateTime.UtcNow;
+                    await _db.SaveChangesAsync(cancellationToken);
+                    return savedMessage;
+                },
+                cancellationToken);
 
             try
             {
-                var priorMessages = await _db.RecipioMessages.AsNoTracking()
-                    .Where(m => m.RecipioConversationId == conversation.RecipioConversationId &&
-                                m.RecipioMessageId != userMessage.RecipioMessageId)
-                    .OrderByDescending(m => m.CreatedAtUtc)
-                    .Take(8)
-                    .OrderBy(m => m.CreatedAtUtc)
-                    .Select(m => new RecipioHistoryMessageViewModel
-                    {
-                        Id = m.RecipioMessageId,
-                        Role = m.Role,
-                        Content = m.Content,
-                        CreatedAtUtc = m.CreatedAtUtc
-                    })
-                    .ToListAsync(cancellationToken);
+                var priorMessages = await MeasureSendStageAsync(
+                    "history_retrieval",
+                    () => _db.RecipioMessages.AsNoTracking()
+                        .Where(m => m.RecipioConversationId == conversation.RecipioConversationId &&
+                                    m.RecipioMessageId != userMessage.RecipioMessageId)
+                        .OrderByDescending(m => m.CreatedAtUtc)
+                        .Take(8)
+                        .OrderBy(m => m.CreatedAtUtc)
+                        .Select(m => new RecipioHistoryMessageViewModel
+                        {
+                            Id = m.RecipioMessageId,
+                            Role = m.Role,
+                            Content = m.Content,
+                            CreatedAtUtc = m.CreatedAtUtc
+                        })
+                        .ToListAsync(cancellationToken),
+                    cancellationToken);
 
-                var cafeteriaData = await _cafeteriaContext.BuildContextAsync(User, message, cancellationToken);
+                var cafeteriaData = await MeasureSendStageAsync(
+                    "cafeteria_context_build",
+                    () => _cafeteriaContext.BuildContextAsync(User, message, cancellationToken),
+                    cancellationToken);
                 string? nutritionData = null;
                 if (IsNutritionQuestion(message))
-                    nutritionData = await _foodDataCentral.FindNutritionAsync(ExtractNutritionFoodQuery(message), cancellationToken);
+                {
+                    nutritionData = await MeasureSendStageAsync(
+                        "usda_nutrition_lookup",
+                        () => _foodDataCentral.FindNutritionAsync(
+                            ExtractNutritionFoodQuery(message), cancellationToken),
+                        cancellationToken);
+                }
 
                 var answer = await _recipio.AskAsync(
                     message,
@@ -200,10 +241,18 @@ namespace smart_corporate_cafeteria_management.Controllers
                     SourcesJson = JsonSerializer.Serialize(sources),
                     CreatedAtUtc = DateTime.UtcNow
                 };
-                _db.RecipioMessages.Add(assistantMessage);
-                conversation.UpdatedAtUtc = assistantMessage.CreatedAtUtc;
-                await _db.SaveChangesAsync(cancellationToken);
+                await MeasureSendStageAsync(
+                    "assistant_message_persistence",
+                    async () =>
+                    {
+                        _db.RecipioMessages.Add(assistantMessage);
+                        conversation.UpdatedAtUtc = assistantMessage.CreatedAtUtc;
+                        await _db.SaveChangesAsync(cancellationToken);
+                        return true;
+                    },
+                    cancellationToken);
 
+                sendTiming.Outcome = "success";
                 return Json(new RecipioSendResponse
                 {
                     ConversationId = conversation.RecipioConversationId,
@@ -216,15 +265,86 @@ namespace smart_corporate_cafeteria_management.Controllers
             }
             catch (RecipioConfigurationException ex)
             {
+                sendTiming.Outcome = "configuration_failure";
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = ex.Message });
             }
             catch (RecipioProviderException ex)
             {
+                sendTiming.Outcome = "provider_failure";
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new { error = ex.Message });
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                return new EmptyResult();
+                sendTiming.Outcome = "request_cancelled";
+                // The request is already aborted; do not attempt to write an HTTP response.
+                throw;
+            }
+        }
+
+        private async Task<T> MeasureSendStageAsync<T>(
+            string stage,
+            Func<Task<T>> operation,
+            CancellationToken cancellationToken)
+        {
+            var timer = Stopwatch.StartNew();
+            var outcome = "success";
+            try
+            {
+                return await operation();
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                outcome = "request_cancelled";
+                throw;
+            }
+            catch (OperationCanceledException)
+            {
+                outcome = "cancelled";
+                throw;
+            }
+            catch
+            {
+                outcome = "failure";
+                throw;
+            }
+            finally
+            {
+                timer.Stop();
+                _logger.LogInformation(
+                    "Recipio Send stage completed. Stage={Stage}; Outcome={Outcome}; Attempt={Attempt}; ElapsedMilliseconds={ElapsedMilliseconds}.",
+                    stage,
+                    outcome,
+                    1,
+                    (long)timer.Elapsed.TotalMilliseconds);
+            }
+        }
+
+        private sealed class SendTimingScope : IDisposable
+        {
+            private readonly ILogger<RecipioController> _logger;
+            private readonly CancellationToken _requestCancellationToken;
+            private readonly Stopwatch _timer = Stopwatch.StartNew();
+
+            public SendTimingScope(
+                ILogger<RecipioController> logger,
+                CancellationToken requestCancellationToken)
+            {
+                _logger = logger;
+                _requestCancellationToken = requestCancellationToken;
+            }
+
+            public string Outcome { get; set; } = "unhandled_failure";
+
+            public void Dispose()
+            {
+                _timer.Stop();
+                if (_requestCancellationToken.IsCancellationRequested && Outcome == "unhandled_failure")
+                    Outcome = "request_cancelled";
+                _logger.LogInformation(
+                    "Recipio Send request completed. Stage={Stage}; Outcome={Outcome}; ElapsedMilliseconds={ElapsedMilliseconds}.",
+                    "send_total",
+                    Outcome,
+                    (long)_timer.Elapsed.TotalMilliseconds);
             }
         }
 

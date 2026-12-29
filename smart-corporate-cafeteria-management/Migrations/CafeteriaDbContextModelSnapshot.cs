@@ -9,6 +9,8 @@ using smart_corporate_cafeteria_management.Data;
 #nullable disable
 
 namespace smart_corporate_cafeteria_management.Migrations
+{
+
     [DbContext(typeof(CafeteriaDbContext))]
     partial class CafeteriaDbContextModelSnapshot : ModelSnapshot
     {

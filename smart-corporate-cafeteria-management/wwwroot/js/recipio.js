@@ -597,9 +597,26 @@
                 headers: { "Content-Type": "application/json", "RequestVerificationToken": token },
                 body: JSON.stringify({ conversationId: activeConversationId, message: message })
             });
-            const payload = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(payload.error || "Recipio could not answer right now.");
-            addMessage("assistant", payload.answer, new Date().toISOString(), payload.sources || [], payload.usedWebGrounding);
+            let payload;
+            try {
+                payload = await response.json();
+            } catch {
+                throw new Error(response.ok
+                    ? "Recipio returned an empty or unreadable response. Please try again."
+                    : "Recipio could not answer right now. Please try again.");
+            }
+            if (!response.ok) {
+                const errorMessage = typeof payload?.error === "string" && payload.error.trim()
+                    ? payload.error.trim()
+                    : "Recipio could not answer right now. Please try again.";
+                throw new Error(errorMessage);
+            }
+            if (typeof payload?.answer !== "string" || !payload.answer.trim()) {
+                throw new Error("Recipio returned an empty answer. Please try again.");
+            }
+            const answer = payload.answer.trim();
+            const sources = Array.isArray(payload.sources) ? payload.sources : [];
+            addMessage("assistant", answer, new Date().toISOString(), sources, payload.usedWebGrounding);
             activeConversationId = payload.conversationId;
             addConversation(payload.conversationId, payload.title, new Date().toISOString());
             conversations.querySelectorAll("[data-conversation-row]").forEach((row) => row.classList.toggle("is-active", Number(row.dataset.id) === activeConversationId));

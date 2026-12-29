@@ -8,6 +8,7 @@
     var procurement = analytics.Procurement;
     var inventory = analytics.Inventory;
     var expenses = analytics.BudgetAndExpenses;
+    var expenseInsights = expenses.Insights;
     var insights = demand.Insights;
     var wasteInsights = waste.Insights;
     int dailyChartMaximum = Math.Max(1, demand.DailyTrends
@@ -27,6 +28,9 @@
     decimal dailyPurchaseMaximum = Math.Max(1m, procurement.DailyTrends.Select(day => day.PurchaseAmount).DefaultIfEmpty(0m).Max());
     decimal monthlyPurchaseMaximum = Math.Max(1m, procurement.MonthlyTrends.Select(month => month.PurchaseAmount).DefaultIfEmpty(0m).Max());
     decimal supplierPurchaseMaximum = Math.Max(1m, procurement.SupplierSummaries.Select(supplier => supplier.PurchaseAmount).DefaultIfEmpty(0m).Max());
+    decimal dailyExpenseMaximum = Math.Max(1m, expenses.DailyCommittedTrends.Select(item => item.CommittedAmount).DefaultIfEmpty(0m).Max());
+    decimal monthlyExpenseMaximum = Math.Max(1m, expenses.MonthlyCommittedTrends.Select(item => item.CommittedAmount).DefaultIfEmpty(0m).Max());
+    decimal paymentAllocationMaximum = Math.Max(1m, expenses.PaymentDateTrends.Select(item => item.ValidConfirmedAllocationAmount).DefaultIfEmpty(0m).Max());
     var movementMaximumByItem = inventory.MovementTrends
         .GroupBy(movement => movement.InventoryItemId)
         .ToDictionary(
@@ -105,7 +109,7 @@
         <div class="col-md-6"><section class="sc-kpi-card h-100">
             <h2 class="h5 mb-3">Meal demand</h2>
             <div class="d-flex justify-content-between py-2 border-bottom"><span>Expected meals</span><strong>@demand.ExpectedMeals.ToString("N0")</strong></div>
-            <div class="d-flex justify-content-between py-2"><span>Collection variance <small class="text-muted">(collections − expected)</small></span><strong>@demand.CollectionVariance.ToString("+#,##0;-#,##0;0")</strong></div>
+            <div class="d-flex justify-content-between py-2"><span>Collection variance <small class="text-muted">(collections − expected)</small></span><strong>@(demand.CollectionVariance is int rangeVariance ? rangeVariance.ToString("+#,##0;-#,##0;0") : "Unavailable — demand plans are incomplete")</strong></div>
         </section></div>
         <div class="col-md-6"><section class="sc-kpi-card h-100">
             <h2 class="h5 mb-3">Food waste</h2>
@@ -548,49 +552,92 @@
         </section>
     </section>
 
-    <div class="row g-3 mb-4">
-        <div class="col-md-6"><section class="sc-kpi-card h-100">
-            <h2 class="h5 mb-3">Expenses in selected range</h2>
-            <div class="d-flex justify-content-between py-2 border-bottom"><span>Committed, non-voided expenses</span><strong>৳@expenses.CommittedExpense.ToString("N2")</strong></div>
-            <div class="d-flex justify-content-between py-2 border-bottom"><span>Paid allocations</span><strong>৳@expenses.PaidAmount.ToString("N2")</strong></div>
-            <div class="d-flex justify-content-between pt-2"><span>Outstanding</span><strong>৳@expenses.OutstandingAmount.ToString("N2")</strong></div>
-        </section></div>
-    </div>
-
-    <section class="sc-kpi-card">
-        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-            <div>
-                <h2 class="h5 mb-1">Budget summaries</h2>
-                <p class="text-muted small mb-0">FULL BUDGET PERIOD summaries. Each budget figure covers its complete budget dates, which may extend beyond the selected analytics range.</p>
-            </div>
+    <section class="mb-4" aria-labelledby="expense-budget-analytics-title">
+        <div class="mb-3">
+            <h2 id="expense-budget-analytics-title" class="h4 mb-1">Expense &amp; Budget Analytics</h2>
+            <p class="text-muted mb-0">Committed trends use ExpenseDate. Payment trends use PaymentDate and include only valid, capped ExpensePayment allocations. Grocery Purchase headers are counted once through their linked Expense.</p>
         </div>
-        @if (expenses.Budgets.Count == 0)
-        {
-            <div class="alert alert-light border mb-0">No budget periods overlap the selected date range.</div>
-        }
-        else
-        {
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead><tr><th>Category</th><th>Period</th><th>Budget dates</th><th class="text-end">Budget</th><th class="text-end">Committed</th><th class="text-end">Paid</th><th class="text-end">Outstanding</th><th class="text-end">Remaining</th><th class="text-end">Utilization</th></tr></thead>
-                    <tbody>
-                    @foreach (var budget in expenses.Budgets)
-                    {
-                        <tr>
-                            <td>@budget.CategoryName</td>
-                            <td>@budget.PeriodType</td>
-                            <td class="text-nowrap">@budget.StartDate.ToString("dd MMM yyyy") – @budget.EndDate.ToString("dd MMM yyyy")</td>
-                            <td class="text-end text-nowrap">৳@budget.BudgetAmount.ToString("N2")</td>
-                            <td class="text-end text-nowrap">৳@budget.CommittedExpense.ToString("N2")</td>
-                            <td class="text-end text-nowrap">৳@budget.PaidAmount.ToString("N2")</td>
-                            <td class="text-end text-nowrap">৳@budget.OutstandingAmount.ToString("N2")</td>
-                            <td class="text-end text-nowrap @(budget.RemainingBudget < 0 ? "text-danger fw-bold" : "")">৳@budget.RemainingBudget.ToString("N2")</td>
-                            <td class="text-end text-nowrap">@budget.UtilizationPercentage.ToString("N2")%</td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
-            </div>
-        }
+
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-xl-3"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Committed expense</div><div class="sc-kpi-value">৳@expenses.CommittedExpense.ToString("N2")</div><div class="sc-kpi-meta">Non-voided expenses in selected range</div></article></div>
+            <div class="col-6 col-xl-3"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Valid paid allocations</div><div class="sc-kpi-value">৳@expenses.PaidAmount.ToString("N2")</div><div class="sc-kpi-meta">Capped confirmed ExpensePayment amounts</div></article></div>
+            <div class="col-6 col-xl-3"><article class="sc-kpi-card insight-card h-100"><div class="sc-kpi-label">Outstanding expense</div><div class="sc-kpi-value @(expenses.OutstandingAmount > 0 ? "text-danger" : "")">৳@expenses.OutstandingAmount.ToString("N2")</div><div class="sc-kpi-meta">Committed less valid paid allocation</div></article></div>
+            <div class="col-6 col-xl-3"><article class="sc-kpi-card insight-card h-100">
+                <div class="sc-kpi-label">Highest spending category</div>
+                @if (expenses.HighestSpendingCategory is { } highestCategory)
+                { <div class="sc-kpi-value fs-4">@highestCategory.CategoryName</div><div class="sc-kpi-meta">৳@highestCategory.CommittedSpendingAmount.ToString("N2") · @highestCategory.PercentageOfTotalSpending.ToString("N1")% of total</div> }
+                else { <div class="fw-semibold">No non-voided expense data</div> }
+            </article></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-xl-6"><section class="sc-kpi-card h-100">
+                <h3 class="h5 mb-1">Expense category analytics</h3><p class="small text-muted mb-3">Committed amounts are Expense records; paid amounts are valid, cumulatively capped allocations.</p>
+                @if (expenses.ExpenseCategories.Count == 0) { <div class="alert alert-light border mb-0">No non-voided expenses were recorded in this range.</div> }
+                else { <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Category</th><th class="text-end">Committed</th><th class="text-end">Paid</th><th class="text-end">Outstanding</th><th class="text-end">Share</th><th class="text-end">Excluded excess</th></tr></thead><tbody>
+                    @foreach (var category in expenses.ExpenseCategories) { <tr><td>@category.CategoryName <span class="small text-muted">@category.CategoryCode</span></td><td class="text-end text-nowrap">৳@category.CommittedExpense.ToString("N2")</td><td class="text-end text-nowrap">৳@category.ValidPaidAllocation.ToString("N2")</td><td class="text-end text-nowrap">৳@category.OutstandingAmount.ToString("N2")</td><td class="text-end text-nowrap">@category.PercentageOfTotalSpending.ToString("N1")%</td><td class="text-end text-nowrap">৳@category.ExcludedExcessAllocationAmount.ToString("N2")</td></tr> }
+                </tbody></table></div> }
+            </section></div>
+            <div class="col-xl-6"><section class="sc-kpi-card h-100">
+                <h3 class="h5 mb-1">Expense payment allocation trends</h3><p class="small text-muted mb-3">PaymentDate-based valid confirmed allocations; this is not an ExpenseDate committed trend.</p>
+                @if (expenses.PaymentDateTrends.Count == 0) { <div class="alert alert-light border mb-0">No valid allocations or excluded excess amounts were recorded on payment dates in this range.</div> }
+                else { <div class="demand-chart-scroll">
+                    @foreach (var payment in expenses.PaymentDateTrends) { <div class="demand-chart-row"><div class="d-flex justify-content-between gap-2 small mb-2"><strong>@payment.PeriodLabel</strong><span>@payment.AllocationCount valid allocation(s) · ৳@payment.ValidConfirmedAllocationAmount.ToString("N2")</span></div><div class="demand-bar-track mb-2"><div class="demand-bar purchase-bar" style="width:@PurchaseBarWidth(payment.ValidConfirmedAllocationAmount, paymentAllocationMaximum)"></div></div><div class="small text-muted">Excluded excess: ৳@payment.ExcludedExcessAllocationAmount.ToString("N2") across @payment.ExcludedExcessAllocationCount allocation(s)</div></div> }
+                </div> }
+            </section></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-xl-6"><section class="sc-kpi-card h-100">
+                <h3 class="h5 mb-1">Daily committed expense</h3><p class="small text-muted mb-3">ExpenseDate-based. Only dates with non-voided expense records are shown.</p>
+                @if (expenses.DailyCommittedTrends.Count == 0) { <div class="alert alert-light border mb-0">No committed expense dates in this range.</div> }
+                else { <div class="demand-chart-scroll">
+                    @foreach (var point in expenses.DailyCommittedTrends) { <div class="demand-chart-row"><div class="d-flex justify-content-between gap-2 small mb-2"><strong>@point.PeriodLabel</strong><strong>৳@point.CommittedAmount.ToString("N2")</strong></div><div class="demand-bar-track"><div class="demand-bar purchase-bar" style="width:@PurchaseBarWidth(point.CommittedAmount, dailyExpenseMaximum)"></div></div></div> }
+                </div> }
+            </section></div>
+            <div class="col-xl-6"><section class="sc-kpi-card h-100">
+                <h3 class="h5 mb-1">Monthly committed expense</h3><p class="small text-muted mb-3">ExpenseDate-based monthly totals within the selected date range.</p>
+                @if (expenses.MonthlyCommittedTrends.Count == 0) { <div class="alert alert-light border mb-0">No committed expense months in this range.</div> }
+                else { <div class="demand-chart-scroll">
+                    @foreach (var point in expenses.MonthlyCommittedTrends) { <div class="demand-chart-row"><div class="d-flex justify-content-between gap-2 small mb-2"><strong>@point.PeriodLabel</strong><strong>৳@point.CommittedAmount.ToString("N2")</strong></div><div class="demand-bar-track"><div class="demand-bar purchase-bar" style="width:@PurchaseBarWidth(point.CommittedAmount, monthlyExpenseMaximum)"></div></div></div> }
+                </div> }
+            </section></div>
+        </div>
+
+        <section class="sc-kpi-card mb-3">
+            <h3 class="h5 mb-1">Budget analytics — independent full periods</h3><p class="small text-muted mb-3">Each row covers its complete Monthly or Yearly budget period. Overlapping periods are not added together; payment status describes matching expenses, not a BudgetPayment record.</p>
+            @if (expenses.Budgets.Count == 0) { <div class="alert alert-light border mb-0">No budget periods overlap the selected date range.</div> }
+            else { <div class="table-responsive"><table class="table table-hover align-middle mb-0"><thead><tr><th>Category</th><th>Period</th><th>Full budget dates</th><th>Status</th><th class="text-end">Budget</th><th class="text-end">Committed</th><th class="text-end">Paid</th><th class="text-end">Outstanding</th><th class="text-end">Remaining</th><th class="text-end">Overspending</th><th class="text-end">Utilization</th><th>Matching expense payment status</th></tr></thead><tbody>
+                @foreach (var budget in expenses.Budgets) { <tr><td>@budget.CategoryName</td><td>@budget.PeriodType</td><td class="text-nowrap">@budget.StartDate.ToString("dd MMM yyyy") – @budget.EndDate.ToString("dd MMM yyyy")</td><td>@(budget.IsActive == true ? "Active" : budget.IsActive == false ? "Inactive" : "Unknown")</td><td class="text-end text-nowrap">৳@budget.BudgetAmount.ToString("N2")</td><td class="text-end text-nowrap">৳@budget.CommittedExpense.ToString("N2")</td><td class="text-end text-nowrap">৳@budget.PaidAmount.ToString("N2")</td><td class="text-end text-nowrap">৳@budget.OutstandingAmount.ToString("N2")</td><td class="text-end text-nowrap @(budget.RemainingBudget < 0 ? "text-danger fw-bold" : "")">৳@budget.RemainingBudget.ToString("N2")</td><td class="text-end text-nowrap @(budget.OverspendingAmount > 0 ? "text-danger fw-bold" : "")">৳@budget.OverspendingAmount.ToString("N2")</td><td class="text-end text-nowrap">@budget.UtilizationPercentage.ToString("N1")%</td><td>@budget.MatchingExpensePaymentStatus</td></tr> }
+            </tbody></table></div> }
+        </section>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6"><section class="sc-kpi-card h-100"><h3 class="h5 mb-3">High-utilization budgets</h3>
+                @if (expenseInsights.HighUtilizationBudgets.Count == 0) { <p class="text-muted mb-0">No budget with at least 80% utilization and no overspending in the selected range.</p> }
+                else { <ul class="list-unstyled mb-0">@foreach (var budget in expenseInsights.HighUtilizationBudgets) { <li class="d-flex justify-content-between gap-2 py-2 border-bottom"><span>@budget.CategoryName · @budget.PeriodType #@budget.BudgetId</span><strong>@budget.UtilizationPercentage.ToString("N1")%</strong></li> }</ul> }
+            </section></div>
+            <div class="col-md-6"><section class="sc-kpi-card h-100"><h3 class="h5 mb-3">Overspent budgets</h3>
+                @if (expenseInsights.OverspentBudgets.Count == 0) { <p class="text-muted mb-0">No overspent budget periods in the selected range.</p> }
+                else { <ul class="list-unstyled mb-0">@foreach (var budget in expenseInsights.OverspentBudgets) { <li class="d-flex justify-content-between gap-2 py-2 border-bottom"><span>@budget.CategoryName · @budget.PeriodType #@budget.BudgetId</span><strong class="text-danger">৳@budget.OverspendingAmount.ToString("N2")</strong></li> }</ul> }
+            </section></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6"><section class="sc-kpi-card h-100"><h3 class="h5 mb-3">Outstanding expense warnings</h3>
+                @if (expenseInsights.OutstandingExpenseWarnings.Count == 0) { <p class="text-muted mb-0">No outstanding non-voided expenses in this range.</p> }
+                else { <ul class="list-unstyled mb-0">@foreach (var warning in expenseInsights.OutstandingExpenseWarnings) { <li class="d-flex justify-content-between gap-2 py-2 border-bottom"><span>@warning.ExpenseCount expense(s) · @warning.CategoryName</span><strong class="text-danger">৳@warning.OutstandingAmount.ToString("N2")</strong></li> }</ul> }
+            </section></div>
+            <div class="col-md-6"><section class="sc-kpi-card h-100"><h3 class="h5 mb-3">Payment observations</h3>
+                @if (expenseInsights.PaymentStatusObservations.Count == 0) { <p class="text-muted mb-0">No payment observations are available.</p> }
+                else { <ul class="mb-0 ps-3">@foreach (var observation in expenseInsights.PaymentStatusObservations) { <li class="mb-2">@observation</li> }</ul> }
+            </section></div>
+        </div>
+
+        <section class="sc-kpi-card">
+            <h3 class="h5 mb-3">Expense &amp; Budget recommendations</h3>
+            @if (expenseInsights.Recommendations.Count == 0) { <p class="text-muted mb-0">No recommendations are available for this date range.</p> }
+            else { <ul class="mb-0 ps-3">@foreach (var recommendation in expenseInsights.Recommendations) { <li class="mb-2">@recommendation</li> }</ul> }
+        </section>
     </section>
 </div>

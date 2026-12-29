@@ -8,7 +8,7 @@ namespace smart_corporate_cafeteria_management.ViewModels
         int DemandPlanDays,
         int ExpectedMeals,
         int ApprovedCollections,
-        int CollectionVariance,
+        int? CollectionVariance,
         decimal? AverageDailyExpectedMeals,
         decimal? CollectionRatePercentage,
         IReadOnlyList<DailyMealDemandTrendViewModel> DailyTrends,

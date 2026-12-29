@@ -90,9 +90,13 @@ namespace smart_corporate_cafeteria_management.Services
                     "Recipio is not configured yet. Add Gemini:ApiKey to ASP.NET Core User Secrets or set Gemini__ApiKey in the production environment, then try again.");
             }
 
+            var operationTimer = Stopwatch.StartNew();
             var input = BuildPrompt(message, history, cafeteriaContext, nutritionContext);
             var useSearch = ShouldUseGoogleSearch(message);
-            var operationTimer = Stopwatch.StartNew();
+            using var operationCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            operationCancellation.CancelAfter(TimeSpan.FromSeconds(
+                Math.Clamp(_settings.RequestTimeoutSeconds, 10, 120)));
+            var operationToken = operationCancellation.Token;
             var attemptTimer = Stopwatch.StartNew();
             var currentAttempt = 0;
             var currentStage = "request_setup";
@@ -117,12 +121,18 @@ namespace smart_corporate_cafeteria_management.Services
                         payload["tools"] = new[] { new Dictionary<string, object> { ["type"] = "google_search" } };
                     request.Content = JsonContent.Create(payload);
 
-                    using var response = await _httpClient.SendAsync(
-                        request,
-                        HttpCompletionOption.ResponseHeadersRead,
-                        cancellationToken);
+                    using var response = await MeasureGeminiStageAsync(
+                        "response_headers",
+                        currentAttempt,
+                        () => _httpClient.SendAsync(
+                            request,
+                            HttpCompletionOption.ResponseHeadersRead,
+                            operationToken));
                     currentStage = "response_body_read";
-                    var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+                    var responseBody = await MeasureGeminiStageAsync(
+                        "response_body_read",
+                        currentAttempt,
+                        () => response.Content.ReadAsStringAsync(operationToken));
 
                     if (response.StatusCode == HttpStatusCode.Unauthorized ||
                         response.StatusCode == HttpStatusCode.Forbidden)
@@ -150,9 +160,9 @@ namespace smart_corporate_cafeteria_management.Services
                                 _logger.LogInformation(
                                     "Retrying Gemini after a temporary {QuotaKind} limit. Retry {RetryNumber} of {MaxRetries} after {DelayMilliseconds} ms.",
                                     quotaKind, attempt + 1, MaxRateLimitRetries, (long)delay.TotalMilliseconds);
+                                LogGeminiAttempt(currentAttempt, "retry", attemptTimer.Elapsed);
                                 currentStage = "retry_delay";
-                                attemptTimer.Restart();
-                                await Task.Delay(delay, cancellationToken);
+                                await MeasureRetryDelayAsync(currentAttempt, delay, operationToken);
                                 continue;
                             }
                         }
@@ -183,9 +193,9 @@ namespace smart_corporate_cafeteria_management.Services
                                 _logger.LogInformation(
                                     "Retrying Gemini after a temporary service overload. Retry {RetryNumber} of {MaxRetries} after {DelayMilliseconds} ms.",
                                     attempt + 1, MaxTemporaryOverloadRetries, (long)delay.TotalMilliseconds);
+                                LogGeminiAttempt(currentAttempt, "retry", attemptTimer.Elapsed);
                                 currentStage = "retry_delay";
-                                attemptTimer.Restart();
-                                await Task.Delay(delay, cancellationToken);
+                                await MeasureRetryDelayAsync(currentAttempt, delay, operationToken);
                                 continue;
                             }
                         }
@@ -210,8 +220,14 @@ namespace smart_corporate_cafeteria_management.Services
                             "Recipio could not get an answer from Gemini right now. Please try again shortly.");
                     }
 
-                    using var document = JsonDocument.Parse(responseBody);
-                    var (answer, sources) = ReadAnswer(document.RootElement);
+                    var (answer, sources) = MeasureGeminiStage(
+                        "response_parse",
+                        currentAttempt,
+                        () =>
+                        {
+                            using var document = JsonDocument.Parse(responseBody);
+                            return ReadAnswer(document.RootElement);
+                        });
 
                     if (string.IsNullOrWhiteSpace(answer))
                         throw new RecipioProviderException(
@@ -220,6 +236,8 @@ namespace smart_corporate_cafeteria_management.Services
                         throw new RecipioProviderException(
                             "Live research did not return verifiable source links, so Recipio did not show an ungrounded answer. Please try again shortly.");
 
+                    LogGeminiAttempt(currentAttempt, "success", attemptTimer.Elapsed);
+                    LogGeminiOperation("success", currentAttempt, operationTimer.Elapsed);
                     return new RecipioAnswer
                     {
                         Text = answer.Trim(),
@@ -230,29 +248,148 @@ namespace smart_corporate_cafeteria_management.Services
             }
             catch (RecipioProviderException)
             {
+                LogGeminiAttempt(currentAttempt, "provider_failure", attemptTimer.Elapsed);
+                LogGeminiOperation("provider_failure", currentAttempt, operationTimer.Elapsed);
                 throw;
             }
             catch (OperationCanceledException ex) when (cancellationToken.IsCancellationRequested)
             {
                 LogGeminiCancellation(ex, requestAborted: true, currentAttempt, currentStage,
                     attemptTimer.Elapsed, operationTimer.Elapsed);
+                LogGeminiAttempt(currentAttempt, "request_cancelled", attemptTimer.Elapsed);
+                LogGeminiOperation("request_cancelled", currentAttempt, operationTimer.Elapsed);
                 throw;
+            }
+            catch (OperationCanceledException ex) when (operationCancellation.IsCancellationRequested)
+            {
+                LogGeminiCancellation(ex, requestAborted: false, currentAttempt, currentStage,
+                    attemptTimer.Elapsed, operationTimer.Elapsed);
+                LogGeminiAttempt(currentAttempt, "timeout", attemptTimer.Elapsed);
+                LogGeminiOperation("timeout", currentAttempt, operationTimer.Elapsed);
+                throw new RecipioProviderException("Recipio timed out while waiting for Gemini. Please try again.");
             }
             catch (OperationCanceledException ex)
             {
                 LogGeminiCancellation(ex, requestAborted: false, currentAttempt, currentStage,
                     attemptTimer.Elapsed, operationTimer.Elapsed);
+                LogGeminiAttempt(currentAttempt, "timeout", attemptTimer.Elapsed);
+                LogGeminiOperation("timeout", currentAttempt, operationTimer.Elapsed);
                 throw new RecipioProviderException("Recipio timed out while waiting for Gemini. Please try again.");
             }
             catch (HttpRequestException)
             {
+                LogGeminiAttempt(currentAttempt, "network_failure", attemptTimer.Elapsed);
+                LogGeminiOperation("network_failure", currentAttempt, operationTimer.Elapsed);
                 throw new RecipioProviderException("Recipio could not reach Gemini. Check the network connection and try again.");
             }
             catch (JsonException)
             {
+                LogGeminiAttempt(currentAttempt, "response_parse_failure", attemptTimer.Elapsed);
+                LogGeminiOperation("response_parse_failure", currentAttempt, operationTimer.Elapsed);
                 throw new RecipioProviderException("Gemini returned a response Recipio could not read. Please try again.");
             }
+            catch
+            {
+                LogGeminiAttempt(currentAttempt, "unexpected_failure", attemptTimer.Elapsed);
+                LogGeminiOperation("unexpected_failure", currentAttempt, operationTimer.Elapsed);
+                throw;
+            }
         }
+
+        private async Task<T> MeasureGeminiStageAsync<T>(
+            string stage,
+            int attempt,
+            Func<Task<T>> operation)
+        {
+            var timer = Stopwatch.StartNew();
+            var outcome = "success";
+            try
+            {
+                return await operation();
+            }
+            catch (OperationCanceledException)
+            {
+                outcome = "cancelled";
+                throw;
+            }
+            catch
+            {
+                outcome = "failure";
+                throw;
+            }
+            finally
+            {
+                timer.Stop();
+                LogGeminiStage(stage, attempt, outcome, timer.Elapsed);
+            }
+        }
+
+        private T MeasureGeminiStage<T>(string stage, int attempt, Func<T> operation)
+        {
+            var timer = Stopwatch.StartNew();
+            var outcome = "success";
+            try
+            {
+                return operation();
+            }
+            catch
+            {
+                outcome = "failure";
+                throw;
+            }
+            finally
+            {
+                timer.Stop();
+                LogGeminiStage(stage, attempt, outcome, timer.Elapsed);
+            }
+        }
+
+        private async Task MeasureRetryDelayAsync(
+            int attempt,
+            TimeSpan delay,
+            CancellationToken cancellationToken)
+        {
+            var timer = Stopwatch.StartNew();
+            var outcome = "success";
+            try
+            {
+                await Task.Delay(delay, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                outcome = cancellationToken.IsCancellationRequested ? "cancelled" : "failure";
+                throw;
+            }
+            finally
+            {
+                timer.Stop();
+                LogGeminiStage("retry_delay", attempt, outcome, timer.Elapsed);
+            }
+        }
+
+        private void LogGeminiStage(string stage, int attempt, string outcome, TimeSpan elapsed) =>
+            _logger.LogInformation(
+                "Gemini stage completed. Stage={Stage}; Outcome={Outcome}; Attempt={Attempt}; ElapsedMilliseconds={ElapsedMilliseconds}.",
+                stage,
+                outcome,
+                attempt,
+                (long)elapsed.TotalMilliseconds);
+
+        private void LogGeminiAttempt(int attempt, string outcome, TimeSpan elapsed) =>
+            _logger.LogInformation(
+                "Gemini attempt completed. Stage={Stage}; Outcome={Outcome}; Attempt={Attempt}; ElapsedMilliseconds={ElapsedMilliseconds}.",
+                "gemini_attempt",
+                outcome,
+                attempt,
+                (long)elapsed.TotalMilliseconds);
+
+        private void LogGeminiOperation(string outcome, int attempt, TimeSpan elapsed) =>
+            _logger.LogInformation(
+                "Gemini operation completed. Stage={Stage}; Outcome={Outcome}; Attempt={Attempt}; ElapsedMilliseconds={ElapsedMilliseconds}.",
+                "gemini_operation_total",
+                outcome,
+                attempt,
+                (long)elapsed.TotalMilliseconds);
 
         private void LogGeminiCancellation(
             OperationCanceledException exception,

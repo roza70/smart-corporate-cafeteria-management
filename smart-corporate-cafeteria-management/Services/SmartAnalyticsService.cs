@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using smart_corporate_cafeteria_management.Data;
+using smart_corporate_cafeteria_management.Models;
 using smart_corporate_cafeteria_management.ViewModels;
 
 namespace smart_corporate_cafeteria_management.Services
@@ -8,6 +9,8 @@ namespace smart_corporate_cafeteria_management.Services
     {
         private const string ApprovedCollectionStatus = "Approved";
         private const string PaidPurchasePaymentStatus = "Paid";
+        private const string GroceryCategoryCode = "GROCERY";
+        private const string SslCommerzPaymentMethod = "SSLCommerz";
 
         private readonly CafeteriaDbContext _context;
         private readonly IExpenseManagementService _expenseManagementService;
@@ -33,6 +36,13 @@ namespace smart_corporate_cafeteria_management.Services
                 throw new ArgumentException(
                     "The analytics end date must be on or after the start date.",
                     nameof(endDate));
+            }
+
+            if (rangeEnd == DateTime.MaxValue.Date)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(endDate),
+                    "The analytics end date must allow an exclusive next-day boundary.");
             }
 
             DateTime rangeEndExclusive = rangeEnd.AddDays(1);
@@ -97,7 +107,7 @@ namespace smart_corporate_cafeteria_management.Services
                 .Where(item =>
                     item.CollectionDate >= start &&
                     item.CollectionDate < endExclusive &&
-                    item.Status == ApprovedCollectionStatus)
+                    EF.Functions.Collate(item.Status, "Latin1_General_100_BIN2") == ApprovedCollectionStatus)
                 .GroupBy(item => item.CollectionDate.Date)
                 .Select(group => new { Date = group.Key, Count = group.Count() })
                 .ToDictionaryAsync(item => item.Date, item => item.Count, cancellationToken);
@@ -145,6 +155,8 @@ namespace smart_corporate_cafeteria_management.Services
             int demandPlanDays = demandByDate.Count;
             int expectedMeals = demandByDate.Values.Sum();
             int approvedCollections = approvedByDate.Values.Sum();
+            int selectedDays = (end - start).Days + 1;
+            bool hasCompleteDemandPlans = demandPlanDays == selectedDays;
             var plannedDays = dailyTrends
                 .Where(day => day.ExpectedMeals.HasValue)
                 .ToList();
@@ -176,9 +188,11 @@ namespace smart_corporate_cafeteria_management.Services
                 demandPlanDays,
                 expectedMeals,
                 approvedCollections,
-                approvedCollections - expectedMeals,
+                hasCompleteDemandPlans ? approvedCollections - expectedMeals : null,
                 demandPlanDays == 0 ? null : (decimal)expectedMeals / demandPlanDays,
-                expectedMeals == 0 ? null : (decimal)approvedCollections / expectedMeals * 100m,
+                !hasCompleteDemandPlans || expectedMeals == 0
+                    ? null
+                    : (decimal)approvedCollections / expectedMeals * 100m,
                 dailyTrends,
                 weeklyTrends,
                 new MealDemandInsightsViewModel(
@@ -933,6 +947,8 @@ namespace smart_corporate_cafeteria_management.Services
             var movementTrends = await _context.StockTransactions
                 .AsNoTracking()
                 .Where(transaction =>
+                    transaction.InventoryItem != null &&
+                    transaction.InventoryItem.IsActive &&
                     transaction.TransactionDate >= start &&
                     transaction.TransactionDate < endExclusive &&
                     (EF.Functions.Collate(transaction.TransactionType, binaryCollation) == "StockIn" ||
@@ -964,6 +980,8 @@ namespace smart_corporate_cafeteria_management.Services
             int unknownTransactionCount = await _context.StockTransactions
                 .AsNoTracking()
                 .CountAsync(transaction =>
+                    transaction.InventoryItem != null &&
+                    transaction.InventoryItem.IsActive &&
                     transaction.TransactionDate >= start &&
                     transaction.TransactionDate < endExclusive &&
                     EF.Functions.Collate(transaction.TransactionType, binaryCollation) != "StockIn" &&
@@ -1046,36 +1064,212 @@ namespace smart_corporate_cafeteria_management.Services
             DateTime end,
             CancellationToken cancellationToken)
         {
-            var expenseSummary = await _expenseManagementService
-                .GetExpensePaymentSummaryAsync(start, end, cancellationToken);
+            DateTime rangeStart = start.Date;
+            DateTime rangeEnd = end.Date;
+            DateTime rangeEndExclusive = rangeEnd.AddDays(1);
+
+            var expenseRows = await _context.Expenses
+                .AsNoTracking()
+                .Where(expense =>
+                    !expense.IsVoided &&
+                    expense.ExpenseDate >= rangeStart &&
+                    expense.ExpenseDate < rangeEndExclusive)
+                .Select(expense => new ExpenseAnalyticsSourceRow(
+                    expense.ExpenseId,
+                    expense.ExpenseCategoryId,
+                    expense.ExpenseCategory!.Name,
+                    expense.ExpenseCategory.Code,
+                    expense.ExpenseDate,
+                    expense.Amount))
+                .ToListAsync(cancellationToken);
 
             var budgetRows = await _context.Budgets
                 .AsNoTracking()
-                .Where(item => item.StartDate <= end && item.EndDate >= start)
+                .Where(item => item.StartDate <= rangeEnd && item.EndDate >= rangeStart)
                 .Select(item => new
                 {
                     item.BudgetId,
+                    item.ExpenseCategoryId,
                     item.PeriodType,
                     item.StartDate,
                     item.EndDate,
+                    item.Amount,
+                    item.IsActive,
                     CategoryName = item.ExpenseCategory!.Name
                 })
                 .OrderBy(item => item.StartDate)
                 .ThenBy(item => item.CategoryName)
                 .ToListAsync(cancellationToken);
 
-            var budgetSummaries = new List<BudgetFinancialSummaryViewModel>(budgetRows.Count);
-            var financialSummaries = await _expenseManagementService
-                .GetBudgetFinancialSummariesAsync(
-                    budgetRows.Select(budget => budget.BudgetId).ToArray(),
-                    cancellationToken);
+            List<ExpenseAnalyticsSourceRow> budgetExpenseRows = new();
+            if (budgetRows.Count > 0)
+            {
+                DateTime budgetExpenseStart = budgetRows.Min(item => item.StartDate).Date;
+                DateTime budgetExpenseEnd = budgetRows.Max(item => item.EndDate).Date;
+                int[] budgetCategoryIds = budgetRows
+                    .Select(item => item.ExpenseCategoryId)
+                    .Distinct()
+                    .ToArray();
 
+                budgetExpenseRows = await _context.Expenses
+                    .AsNoTracking()
+                    .Where(expense =>
+                        !expense.IsVoided &&
+                        budgetCategoryIds.Contains(expense.ExpenseCategoryId) &&
+                        expense.ExpenseDate >= budgetExpenseStart &&
+                        expense.ExpenseDate <= budgetExpenseEnd)
+                    .Select(expense => new ExpenseAnalyticsSourceRow(
+                        expense.ExpenseId,
+                        expense.ExpenseCategoryId,
+                        expense.ExpenseCategory!.Name,
+                        expense.ExpenseCategory.Code,
+                        expense.ExpenseDate,
+                        expense.Amount))
+                    .ToListAsync(cancellationToken);
+            }
+
+            var selectedPaymentExpenseIds = await ValidExpensePaymentAllocationsForAnalytics()
+                .Where(payment =>
+                    !payment.Expense!.IsVoided &&
+                    payment.PaymentDate >= rangeStart &&
+                    payment.PaymentDate < rangeEndExclusive)
+                .Select(payment => payment.ExpenseId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            var relevantExpenseRows = expenseRows
+                .Concat(budgetExpenseRows)
+                .DistinctBy(expense => expense.ExpenseId)
+                .ToDictionary(expense => expense.ExpenseId);
+            var relevantExpenseIds = relevantExpenseRows.Keys
+                .Concat(selectedPaymentExpenseIds)
+                .Distinct()
+                .ToArray();
+
+            List<ExpensePaymentAnalyticsSourceRow> allocationRows = new();
+            if (relevantExpenseIds.Length > 0)
+            {
+                allocationRows = await ValidExpensePaymentAllocationsForAnalytics()
+                    .Where(payment => relevantExpenseIds.Contains(payment.ExpenseId))
+                    .Select(payment => new ExpensePaymentAnalyticsSourceRow(
+                        payment.ExpensePaymentId,
+                        payment.ExpenseId,
+                        payment.Amount,
+                        payment.PaymentDate,
+                        payment.Expense!.Amount))
+                    .ToListAsync(cancellationToken);
+            }
+
+            var cappedAllocations = ApplyCumulativeExpenseAllocationCaps(allocationRows);
+            var paidByExpense = cappedAllocations
+                .GroupBy(allocation => allocation.ExpenseId)
+                .ToDictionary(group => group.Key, group => group.Sum(item => item.CountedAmount));
+            var excessByExpense = cappedAllocations
+                .GroupBy(allocation => allocation.ExpenseId)
+                .ToDictionary(group => group.Key, group => group.Sum(item => item.ExcludedExcessAmount));
+
+            decimal committedExpense = expenseRows.Sum(expense => expense.Amount);
+            decimal paidAmount = expenseRows.Sum(expense =>
+                paidByExpense.GetValueOrDefault(expense.ExpenseId));
+            decimal outstandingAmount = expenseRows.Sum(expense =>
+                Math.Max(expense.Amount - paidByExpense.GetValueOrDefault(expense.ExpenseId), 0m));
+
+            var expenseCategories = expenseRows
+                .GroupBy(expense => new { expense.ExpenseCategoryId, expense.CategoryName, expense.CategoryCode })
+                .Select(group =>
+                {
+                    decimal categoryCommitted = group.Sum(expense => expense.Amount);
+                    decimal categoryPaid = group.Sum(expense =>
+                        paidByExpense.GetValueOrDefault(expense.ExpenseId));
+                    decimal categoryOutstanding = group.Sum(expense =>
+                        Math.Max(expense.Amount - paidByExpense.GetValueOrDefault(expense.ExpenseId), 0m));
+                    decimal excludedExcess = group.Sum(expense =>
+                        excessByExpense.GetValueOrDefault(expense.ExpenseId));
+
+                    return new ExpenseCategoryAnalyticsViewModel(
+                        group.Key.CategoryName,
+                        group.Key.CategoryCode,
+                        categoryCommitted,
+                        categoryPaid,
+                        categoryOutstanding,
+                        committedExpense == 0m ? 0m : categoryCommitted / committedExpense * 100m,
+                        excludedExcess);
+                })
+                .OrderByDescending(category => category.CommittedExpense)
+                .ThenBy(category => category.CategoryName)
+                .ToList();
+
+            var dailyCommittedTrends = expenseRows
+                .GroupBy(expense => expense.ExpenseDate.Date)
+                .OrderBy(group => group.Key)
+                .Select(group => new ExpenseTrendPointViewModel(
+                    group.Key,
+                    group.Key.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture),
+                    group.Sum(expense => expense.Amount)))
+                .ToList();
+
+            var monthlyCommittedTrends = expenseRows
+                .GroupBy(expense => new { expense.ExpenseDate.Year, expense.ExpenseDate.Month })
+                .OrderBy(group => group.Key.Year)
+                .ThenBy(group => group.Key.Month)
+                .Select(group =>
+                {
+                    DateTime periodStart = new(group.Key.Year, group.Key.Month, 1);
+                    return new ExpenseTrendPointViewModel(
+                        periodStart,
+                        periodStart.ToString("MMM yyyy", System.Globalization.CultureInfo.InvariantCulture),
+                        group.Sum(expense => expense.Amount));
+                })
+                .ToList();
+
+            var paymentDateTrends = cappedAllocations
+                .Where(allocation =>
+                    (allocation.CountedAmount > 0m || allocation.ExcludedExcessAmount > 0m) &&
+                    allocation.PaymentDate >= rangeStart &&
+                    allocation.PaymentDate < rangeEndExclusive)
+                .GroupBy(allocation => allocation.PaymentDate.Date)
+                .OrderBy(group => group.Key)
+                .Select(group => new ExpensePaymentTrendPointViewModel(
+                    group.Key,
+                    group.Key.ToString("dd MMM yyyy", System.Globalization.CultureInfo.InvariantCulture),
+                    group.Sum(allocation => allocation.CountedAmount),
+                    group.Count(allocation => allocation.CountedAmount > 0m),
+                    group.Sum(allocation => allocation.ExcludedExcessAmount),
+                    group.Count(allocation => allocation.ExcludedExcessAmount > 0m)))
+                .ToList();
+
+            HighestSpendingCategoryInsightViewModel? highestSpendingCategory = expenseCategories
+                .OrderByDescending(category => category.CommittedExpense)
+                .ThenBy(category => category.CategoryName)
+                .Select(category => new HighestSpendingCategoryInsightViewModel(
+                    category.CategoryName,
+                    category.CommittedExpense,
+                    category.PercentageOfTotalSpending))
+                .FirstOrDefault();
+
+            var budgetSummaries = new List<BudgetFinancialSummaryViewModel>(budgetRows.Count);
             foreach (var budget in budgetRows)
             {
-                if (!financialSummaries.TryGetValue(budget.BudgetId, out var summary))
-                {
-                    continue;
-                }
+                var matchingExpenses = budgetExpenseRows
+                    .Where(expense =>
+                        expense.ExpenseCategoryId == budget.ExpenseCategoryId &&
+                        expense.ExpenseDate >= budget.StartDate &&
+                        expense.ExpenseDate <= budget.EndDate)
+                    .ToList();
+
+                decimal budgetCommitted = matchingExpenses.Sum(expense => expense.Amount);
+                decimal budgetPaid = matchingExpenses.Sum(expense =>
+                    paidByExpense.GetValueOrDefault(expense.ExpenseId));
+                decimal budgetOutstanding = matchingExpenses.Sum(expense =>
+                    Math.Max(expense.Amount - paidByExpense.GetValueOrDefault(expense.ExpenseId), 0m));
+                decimal remaining = budget.Amount - budgetCommitted;
+                decimal utilization = budget.Amount == 0m
+                    ? 0m
+                    : budgetCommitted / budget.Amount * 100m;
+                string matchingExpensePaymentStatus = GetMatchingExpensePaymentStatus(
+                    matchingExpenses.Count,
+                    budgetCommitted,
+                    budgetPaid);
 
                 budgetSummaries.Add(new BudgetFinancialSummaryViewModel(
                     budget.BudgetId,
@@ -1083,20 +1277,253 @@ namespace smart_corporate_cafeteria_management.Services
                     budget.PeriodType,
                     budget.StartDate,
                     budget.EndDate,
-                    summary.BudgetAmount,
-                    summary.CommittedExpense,
-                    summary.PaidAmount,
-                    summary.OutstandingAmount,
-                    summary.RemainingBudget,
-                    summary.UtilizationPercentage));
+                    budget.Amount,
+                    budgetCommitted,
+                    budgetPaid,
+                    budgetOutstanding,
+                    remaining,
+                    utilization)
+                {
+                    IsActive = budget.IsActive,
+                    MatchingExpensePaymentStatus = matchingExpensePaymentStatus
+                });
             }
 
+            var budgetInsights = budgetSummaries
+                .Select(budget => new BudgetMetricInsightViewModel(
+                    budget.BudgetId,
+                    budget.CategoryName,
+                    budget.PeriodType,
+                    budget.StartDate,
+                    budget.EndDate,
+                    budget.BudgetAmount,
+                    budget.CommittedExpense,
+                    budget.RemainingBudget,
+                    budget.OverspendingAmount,
+                    budget.UtilizationPercentage,
+                    budget.IsActive ?? false,
+                    budget.MatchingExpensePaymentStatus))
+                .ToList();
+            var highUtilizationBudgets = budgetInsights
+                .Where(budget => budget.RemainingAmount >= 0m && budget.UtilizationPercentage >= 80m)
+                .OrderByDescending(budget => budget.UtilizationPercentage)
+                .ToList();
+            var overspentBudgets = budgetInsights
+                .Where(budget => budget.OverspendingAmount > 0m)
+                .OrderByDescending(budget => budget.OverspendingAmount)
+                .ToList();
+
+            var outstandingExpenseWarnings = expenseRows
+                .Select(expense => new
+                {
+                    Expense = expense,
+                    Outstanding = Math.Max(
+                        expense.Amount - paidByExpense.GetValueOrDefault(expense.ExpenseId),
+                        0m)
+                })
+                .Where(item => item.Outstanding > 0m)
+                .GroupBy(item => new
+                {
+                    item.Expense.ExpenseCategoryId,
+                    item.Expense.CategoryName
+                })
+                .Select(group => new OutstandingExpenseWarningViewModel(
+                    group.Key.CategoryName,
+                    group.Count(),
+                    group.Sum(item => item.Outstanding)))
+                .OrderByDescending(item => item.OutstandingAmount)
+                .ToList();
+
+            var paymentStatusObservations = BuildExpensePaymentStatusObservations(
+                expenseRows.Count,
+                committedExpense,
+                paidAmount,
+                outstandingAmount,
+                expenseRows.Sum(expense => excessByExpense.GetValueOrDefault(expense.ExpenseId)));
+            var recommendations = BuildExpenseBudgetRecommendations(
+                highestSpendingCategory,
+                highUtilizationBudgets,
+                overspentBudgets,
+                outstandingExpenseWarnings,
+                paymentStatusObservations);
+
             return new BudgetExpenseSummaryViewModel(
-                expenseSummary?.TotalExpenseAmount ?? 0m,
-                expenseSummary?.TotalPaid ?? 0m,
-                expenseSummary?.OutstandingAmount ?? 0m,
-                budgetSummaries);
+                committedExpense,
+                paidAmount,
+                outstandingAmount,
+                budgetSummaries)
+            {
+                ExpenseCategories = expenseCategories,
+                DailyCommittedTrends = dailyCommittedTrends,
+                MonthlyCommittedTrends = monthlyCommittedTrends,
+                PaymentDateTrends = paymentDateTrends,
+                HighestSpendingCategory = highestSpendingCategory,
+                Insights = new ExpenseBudgetInsightsViewModel(
+                    highestSpendingCategory,
+                    highUtilizationBudgets,
+                    overspentBudgets,
+                    outstandingExpenseWarnings,
+                    paymentStatusObservations,
+                    recommendations)
+            };
         }
+
+        private IQueryable<ExpensePayment> ValidExpensePaymentAllocationsForAnalytics() =>
+            _context.ExpensePayments
+                .AsNoTracking()
+                .Where(payment =>
+                    payment.Amount > 0m &&
+                    ((payment.PurchasePaymentId == null &&
+                      payment.Expense!.SourceType == "Manual") ||
+                     (payment.PurchasePaymentId != null &&
+                      payment.Expense!.SourceType == "GroceryPurchase" &&
+                      payment.Expense.GroceryPurchaseId == payment.PurchasePayment!.PurchaseId &&
+                      payment.Expense.Amount == payment.PurchasePayment.Amount &&
+                      payment.Expense.GroceryPurchase!.TotalAmount == payment.PurchasePayment.Amount &&
+                      payment.Expense.ExpenseCategory!.Code == GroceryCategoryCode &&
+                      payment.Amount == payment.PurchasePayment.Amount &&
+                      payment.PurchasePayment.Status == PaidPurchasePaymentStatus &&
+                      payment.PurchasePayment.PaymentMethod == SslCommerzPaymentMethod &&
+                      payment.PurchasePayment.PaymentDate.HasValue &&
+                      payment.PaymentDate == payment.PurchasePayment.PaymentDate.Value.Date &&
+                      payment.PaymentMethod == SslCommerzPaymentMethod &&
+                      payment.RecordedByUserId == payment.PurchasePayment.InitiatedByUserId)));
+
+        private static IReadOnlyList<CappedExpensePaymentAllocation> ApplyCumulativeExpenseAllocationCaps(
+            IReadOnlyCollection<ExpensePaymentAnalyticsSourceRow> allocations)
+        {
+            var capped = new List<CappedExpensePaymentAllocation>(allocations.Count);
+            foreach (var expenseAllocations in allocations
+                         .GroupBy(allocation => allocation.ExpenseId))
+            {
+                decimal remaining = expenseAllocations.First().ExpenseAmount;
+                foreach (var allocation in expenseAllocations
+                             .OrderBy(item => item.PaymentDate)
+                             .ThenBy(item => item.ExpensePaymentId))
+                {
+                    decimal countedAmount = Math.Min(allocation.Amount, Math.Max(remaining, 0m));
+                    decimal excludedExcess = allocation.Amount - countedAmount;
+                    remaining -= countedAmount;
+                    capped.Add(new CappedExpensePaymentAllocation(
+                        allocation.ExpensePaymentId,
+                        allocation.ExpenseId,
+                        allocation.PaymentDate,
+                        countedAmount,
+                        excludedExcess));
+                }
+            }
+
+            return capped;
+        }
+
+        private static string GetMatchingExpensePaymentStatus(
+            int expenseCount,
+            decimal committed,
+            decimal paid) =>
+            expenseCount == 0
+                ? "No expenses"
+                : paid <= 0m
+                    ? "Unpaid"
+                    : paid >= committed
+                        ? "Paid"
+                        : "Partially Paid";
+
+        private static IReadOnlyList<string> BuildExpensePaymentStatusObservations(
+            int expenseCount,
+            decimal committed,
+            decimal paid,
+            decimal outstanding,
+            decimal excludedExcess)
+        {
+            var observations = new List<string>();
+            if (expenseCount == 0)
+            {
+                observations.Add("No non-voided expenses are recorded in the selected date range.");
+                return observations;
+            }
+
+            observations.Add(paid <= 0m
+                ? "No valid confirmed ExpensePayment allocations were counted for these expenses."
+                : $"Valid, cumulatively capped allocations total ৳{paid:N2} against ৳{committed:N2} committed expenses.");
+
+            if (outstanding > 0m)
+            {
+                observations.Add($"৳{outstanding:N2} remains outstanding across non-voided expenses in this range.");
+            }
+
+            if (excludedExcess > 0m)
+            {
+                observations.Add($"৳{excludedExcess:N2} of historical allocation amounts exceeded cumulative expense caps and was excluded from paid totals.");
+            }
+
+            return observations;
+        }
+
+        private static IReadOnlyList<string> BuildExpenseBudgetRecommendations(
+            HighestSpendingCategoryInsightViewModel? highestSpendingCategory,
+            IReadOnlyList<BudgetMetricInsightViewModel> highUtilizationBudgets,
+            IReadOnlyList<BudgetMetricInsightViewModel> overspentBudgets,
+            IReadOnlyList<OutstandingExpenseWarningViewModel> outstandingWarnings,
+            IReadOnlyList<string> paymentObservations)
+        {
+            var recommendations = new List<string>();
+            if (highestSpendingCategory is not null)
+            {
+                recommendations.Add(
+                    $"Review {highestSpendingCategory.CategoryName} spending: it accounts for {highestSpendingCategory.PercentageOfTotalSpending:N1}% (৳{highestSpendingCategory.CommittedSpendingAmount:N2}) of committed spending in this range.");
+            }
+            else
+            {
+                recommendations.Add("Insufficient data: no non-voided expenses are available for category spending analysis.");
+            }
+
+            foreach (var budget in highUtilizationBudgets.Take(3))
+            {
+                recommendations.Add(
+                    $"Monitor {budget.CategoryName} {budget.PeriodType} budget #{budget.BudgetId} ({budget.StartDate:dd MMM yyyy}–{budget.EndDate:dd MMM yyyy}); utilization is {budget.UtilizationPercentage:N1}%.");
+            }
+
+            foreach (var budget in overspentBudgets.Take(3))
+            {
+                recommendations.Add(
+                    $"Review overspending for {budget.CategoryName} {budget.PeriodType} budget #{budget.BudgetId}: committed expenses exceed this budget by ৳{budget.OverspendingAmount:N2}.");
+            }
+
+            foreach (var warning in outstandingWarnings.Take(3))
+            {
+                recommendations.Add(
+                    $"Review {warning.ExpenseCount:N0} outstanding {warning.CategoryName} expense(s), totaling ৳{warning.OutstandingAmount:N2}.");
+            }
+
+            if (paymentObservations.Any(item => item.Contains("exceeded cumulative expense caps", StringComparison.Ordinal)))
+            {
+                recommendations.Add("Review historical payment allocation records that exceeded expense caps; excess amounts were not counted as paid.");
+            }
+
+            return recommendations;
+        }
+
+        private sealed record ExpenseAnalyticsSourceRow(
+            int ExpenseId,
+            int ExpenseCategoryId,
+            string CategoryName,
+            string CategoryCode,
+            DateTime ExpenseDate,
+            decimal Amount);
+
+        private sealed record ExpensePaymentAnalyticsSourceRow(
+            int ExpensePaymentId,
+            int ExpenseId,
+            decimal Amount,
+            DateTime PaymentDate,
+            decimal ExpenseAmount);
+
+        private sealed record CappedExpensePaymentAllocation(
+            int ExpensePaymentId,
+            int ExpenseId,
+            DateTime PaymentDate,
+            decimal CountedAmount,
+            decimal ExcludedExcessAmount);
 
         private async Task<EmployeeFeedbackSummaryViewModel> GetEmployeeFeedbackSummaryAsync(
             DateTime start,

@@ -28,6 +28,21 @@
     var isKitchenStaff = User.IsInRole("Kitchen Staff");
     var isEmployee = User.IsInRole("Employee");
     var isProcurementStaff = User.IsInRole("Procurement Staff");
+    var isCook = false;
+    if (isKitchenStaff)
+    {
+        var me = await UserManager.GetUserAsync(User);
+        if (me?.StaffID != null)
+        {
+            var names = await DbContext.StaffRoleAssignments.AsNoTracking()
+                .Where(a => a.StaffID == me.StaffID)
+                .Join(DbContext.StaffRoles, a => a.RoleID, r => r.RoleID, (a, r) => r.RoleName)
+                .ToListAsync();
+            isCook = (names.Contains("Chef") || names.Contains("Cook"))
+                && !names.Contains("Cafeteria Manager")
+                && !names.Contains("Meal Collection Operator");
+        }
+    }
 
     var dashboardController = isAdmin ? "Dashboard"
         : isKitchenStaff ? "KitchenDashboard"
@@ -685,19 +700,25 @@
                 <div class="sidebar-label">Cafeteria Operations</div>
 
                 <nav>
+@if (!isCook)
+{
                     <a asp-controller="FoodCategory"
                        asp-action="Index"
                        class="sidebar-link @(currentController == "FoodCategory" ? "active" : "")">
                         <i class="bi bi-tags-fill"></i>
                         Food Categories
                     </a>
+}
 
+@if (!isCook)
+{
                     <a asp-controller="FoodItem"
                        asp-action="Index"
                        class="sidebar-link @(currentController == "FoodItem" ? "active" : "")">
                         <i class="bi bi-egg-fried"></i>
                         Food Items
                     </a>
+}
 
                     @if (isAdmin)
                     {
@@ -725,20 +746,29 @@
                         </a>
                     }
 
+@if (!isCook)
+{
                     <a asp-controller="MealCollection"
                        asp-action="Index"
                        class="sidebar-link @(currentController == "MealCollection" && currentAction != "History" ? "active" : "")">
                         <i class="bi bi-qr-code-scan"></i>
                         Meal Collection
                     </a>
+}
 
+@if (!isCook)
+{
                     <a asp-controller="MealCollection"
                        asp-action="History"
                        class="sidebar-link @(currentController == "MealCollection" && currentAction == "History" ? "active" : "")">
                         <i class="bi bi-clock-history"></i>
                         Meal Collection History
                     </a>
+}
 
+@* demand-admin-only *@
+@if (isAdmin)
+{
                     <a asp-controller="DailyMealDemand"
                        asp-action="Index"
                        class="sidebar-link @(currentController == "DailyMealDemand" && currentAction == "Index" ? "active" : "")">
@@ -759,6 +789,7 @@
                         <i class="bi bi-calendar-week"></i>
                         Weekly Demand Report
                     </a>
+}
 
                     <a asp-controller="Recipe"
                        asp-action="Index"
@@ -798,7 +829,7 @@
             }
 
             <!-- FOOD NUTRITION & ANALYSIS -->
-            @if (isAdmin || isKitchenStaff || isEmployee || isProcurementStaff)
+            @if (isAdmin || isEmployee)
             {
                 <div class="sidebar-label">Nutrition &amp; Analysis</div>
 
@@ -835,7 +866,7 @@
             }
 
             <!-- INVENTORY MANAGEMENT -->
-            @if (canViewInventorySidebar)
+            @if (canViewInventorySidebar && !isKitchenStaff)
             {
                 <div class="sidebar-label">Inventory</div>
 
@@ -929,12 +960,15 @@
                         </a>
                     }
 
+@if (!isCook)
+{
                     <a asp-controller="MealCollection"
                        asp-action="History"
                        class="sidebar-link @(currentController == "MealCollection" && currentAction == "History" ? "active" : "")">
                         <i class="bi bi-clock-history"></i>
                         Meal History
                     </a>
+}
                 </nav>
             }
 

@@ -12,7 +12,9 @@ using smart_corporate_cafeteria_management.Services;
 using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
-
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+builder.Logging.AddDebug();
 
 // ==========================================
 // QUESTPDF LICENSE

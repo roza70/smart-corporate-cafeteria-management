@@ -1,0 +1,1102 @@
+﻿@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using smart_corporate_cafeteria_management.Data
+@using smart_corporate_cafeteria_management.Models
+
+@inject UserManager<ApplicationUser> UserManager
+@inject CafeteriaDbContext DbContext
+
+@{
+    ViewData["Title"] ??= "Dashboard";
+    smart_corporate_cafeteria_management.ViewModels.LoginWelcomeViewModel? cuteLoginWelcome = null;
+    if (TempData["CuteLoginWelcome"] is string cuteWelcomeJson)
+    {
+        try
+        {
+            cuteLoginWelcome = System.Text.Json.JsonSerializer.Deserialize<smart_corporate_cafeteria_management.ViewModels.LoginWelcomeViewModel>(cuteWelcomeJson);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            cuteLoginWelcome = null;
+        }
+    }
+
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+
+    var isAdmin = User.IsInRole("Admin");
+    var isKitchenStaff = User.IsInRole("Kitchen Staff");
+    var isEmployee = User.IsInRole("Employee");
+    var isProcurementStaff = User.IsInRole("Procurement Staff");
+
+    var dashboardController = isAdmin ? "Dashboard"
+        : isKitchenStaff ? "KitchenDashboard"
+        : isEmployee ? "EmployeeDashboard"
+        : isProcurementStaff ? "ProcurementStaff"
+        : "Account";
+
+    var isStaffManagement = currentController == "CafeteriaStaff"
+        || currentController == "StaffAccount"
+        || currentController == "StaffRole";
+
+    // Inventory sidebar permission.
+    // Admin and Procurement Staff have access.
+    // Kitchen Staff access depends on actual staff designation.
+    var canViewInventorySidebar = isAdmin || isProcurementStaff;
+
+    if (isKitchenStaff)
+    {
+        var currentUser = await UserManager.GetUserAsync(User);
+
+        if (currentUser?.StaffID != null)
+        {
+            int staffId = currentUser.StaffID.Value;
+
+            canViewInventorySidebar =
+                await DbContext.StaffRoleAssignments
+                    .AsNoTracking()
+                    .AnyAsync(a =>
+                        a.StaffID == staffId &&
+                        a.StaffRole != null &&
+                        (
+                            a.StaffRole.RoleName == "Chef" ||
+                            a.StaffRole.RoleName == "Cafeteria Manager" ||
+                            a.StaffRole.RoleName == "Kitchen Manager"
+                        ));
+        }
+    }
+
+    var profileName = User.Identity?.Name ?? "User";
+    var profileRole = "User";
+
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        var appUser = await UserManager.GetUserAsync(User);
+
+        if (isAdmin)
+        {
+            profileName = "Administrator";
+            profileRole = "System Admin";
+        }
+        else if (isKitchenStaff || isProcurementStaff)
+        {
+            profileRole = isKitchenStaff ? "Kitchen Staff" : "Procurement Staff";
+
+            if (appUser?.StaffID != null)
+            {
+                var staffName = await DbContext.CafeteriaStaff
+                    .AsNoTracking()
+                    .Where(s => s.StaffID == appUser.StaffID.Value)
+                    .Select(s => s.StaffName)
+                    .FirstOrDefaultAsync();
+
+                profileName = staffName ?? profileName;
+            }
+        }
+        else if (isEmployee)
+        {
+            profileRole = "Employee";
+
+            if (appUser?.EmployeeId != null)
+            {
+                var employeeName = await DbContext.Employees
+                    .AsNoTracking()
+                    .Where(e => e.EmployeeId == appUser.EmployeeId.Value)
+                    .Select(e => e.EmployeeName)
+                    .FirstOrDefaultAsync();
+
+                profileName = employeeName ?? profileName;
+            }
+        }
+    }
+
+    var avatarInitial = !string.IsNullOrWhiteSpace(profileName)
+        ? profileName.Trim().Substring(0, 1).ToUpper()
+        : "U";
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>@ViewData["Title"] - Smart Cafeteria</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/food-safety.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/recipio.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/hero-heading-effects.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/cute-kitchen-garden.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/smart_corporate_cafeteria_management.styles.css" asp-append-version="true" />
+
+    <style>
+        .app-wrapper {
+            display: flex;
+            min-height: 100vh;
+            background: var(--sc-cream);
+        }
+
+        /* EDITORIAL DEEP FOREST SIDEBAR */
+        .sidebar {
+            width: 268px;
+            min-width: 268px;
+            height: 100vh;
+            position: sticky;
+            top: 0;
+            align-self: flex-start;
+            overflow-y: auto;
+            background: linear-gradient(180deg, #1d4130 0%, #142d21 100%);
+            color: #fff;
+            padding: 22px 15px 18px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+            z-index: 1040;
+            transition: transform 0.25s ease;
+        }
+
+            .sidebar::-webkit-scrollbar {
+                width: 5px;
+            }
+
+            .sidebar::-webkit-scrollbar-track {
+                background: transparent;
+            }
+
+            .sidebar::-webkit-scrollbar-thumb {
+                background: rgba(255, 255, 255, 0.20);
+                border-radius: 10px;
+            }
+
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 32, 23, 0.52);
+            backdrop-filter: blur(2px);
+            z-index: 1035;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 10px 22px;
+            margin-bottom: 6px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+            color: #fff;
+            text-decoration: none;
+        }
+
+            .brand:hover {
+                color: #fff;
+            }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: var(--sc-terracotta);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+            box-shadow: 0 6px 16px rgba(184, 92, 56, 0.30);
+        }
+
+        .brand-name {
+            font-family: "Playfair Display", Georgia, serif;
+            font-size: 16.5px;
+            font-weight: 700;
+            line-height: 1.2;
+            color: #fff;
+        }
+
+            .brand-name small {
+                display: block;
+                font-family: "DM Sans", sans-serif;
+                color: rgba(240, 190, 155, 0.85);
+                font-size: 9.5px;
+                font-weight: 700;
+                letter-spacing: 0.14em;
+                text-transform: uppercase;
+                margin-top: 2px;
+            }
+
+        .sidebar-label {
+            color: rgba(240, 190, 155, 0.72);
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            padding: 18px 12px 7px;
+        }
+
+        .sidebar nav {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 9.5px 12px;
+            margin: 1px 0;
+            border-radius: 10px;
+            color: rgba(255, 255, 255, 0.78);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: background-color 0.16s ease, color 0.16s ease;
+        }
+
+            .sidebar-link i {
+                font-size: 16px;
+                width: 20px;
+                text-align: center;
+                flex-shrink: 0;
+                opacity: 0.88;
+            }
+
+            .sidebar-link:hover {
+                background: rgba(255, 255, 255, 0.09);
+                color: #ffffff;
+            }
+
+            .sidebar-link.active {
+                background: rgba(184, 92, 56, 0.28);
+                color: #ffffff;
+                font-weight: 600;
+                box-shadow: inset 3px 0 0 #f0b48a;
+            }
+
+                .sidebar-link.active i {
+                    color: #f0b48a;
+                    opacity: 1;
+                }
+
+            .sidebar-link.disabled {
+                opacity: 0.48;
+                cursor: default;
+            }
+
+                .sidebar-link.disabled:hover {
+                    background: transparent;
+                    color: rgba(255, 255, 255, 0.78);
+                }
+
+        .coming-soon {
+            margin-left: auto;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.10);
+            color: #f0c9ad;
+        }
+
+        .staff-submenu,
+        .kitchen-submenu {
+            margin: 3px 0 6px 20px;
+            padding-left: 10px;
+            border-left: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+            .staff-submenu .sidebar-link,
+            .kitchen-submenu .sidebar-link {
+                font-size: 12.25px;
+                padding: 7.5px 10px;
+            }
+
+        .sidebar-bottom {
+            margin-top: auto;
+            padding: 16px 12px 4px;
+            border-top: 1px solid rgba(255, 255, 255, 0.10);
+            color: rgba(255, 255, 255, 0.56);
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .sidebar-close-btn {
+            display: none;
+            margin-left: auto;
+            background: rgba(255, 255, 255, 0.10);
+            border: 0;
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* MAIN CONTENT AREA */
+        .main-area {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .topbar {
+            min-height: 70px;
+            position: sticky;
+            top: 0;
+            z-index: 1020;
+            background: rgba(255, 255, 255, 0.90);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--sc-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 30px;
+            gap: 16px;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+        }
+
+        .sidebar-toggle-btn {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 1px solid var(--sc-border);
+            background: #fff;
+            color: var(--sc-forest);
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .topbar-title {
+            font-family: "Playfair Display", Georgia, serif;
+            font-size: 20px;
+            font-weight: 700;
+            margin: 0;
+            color: var(--sc-forest);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .topbar-subtitle {
+            color: var(--sc-muted);
+            font-size: 11px;
+            margin-top: 1px;
+        }
+
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .profile-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 12px 5px 6px;
+            border-radius: 999px;
+            background: var(--sc-cream);
+            border: 1px solid var(--sc-border);
+        }
+
+        .profile-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--sc-forest);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .profile-name {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--sc-text);
+            line-height: 1.2;
+        }
+
+        .profile-role {
+            display: block;
+            color: var(--sc-muted);
+            font-size: 10px;
+            font-weight: 500;
+        }
+
+        .logout-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            padding: 8px 15px;
+            border: 1px solid var(--sc-border);
+            border-radius: 999px;
+            background: #fff;
+            color: var(--sc-terracotta);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+            .logout-button:hover {
+                background: var(--sc-terracotta);
+                color: #fff;
+                border-color: var(--sc-terracotta);
+            }
+
+        .page-content {
+            width: 100%;
+            max-width: 1520px;
+            padding: 28px 30px 36px;
+            margin: 0 auto;
+            flex: 1;
+        }
+
+        .app-footer {
+            padding: 16px 30px;
+            color: var(--sc-muted);
+            font-size: 11.5px;
+            border-top: 1px solid var(--sc-border);
+            background: #fff;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        /* RESPONSIVE DRAWER SIDEBAR */
+        @@media (max-width: 991px) {
+            .sidebar {
+                position: fixed;
+                left: 0;
+                top: 0;
+                transform: translateX(-100%);
+                box-shadow: 12px 0 36px rgba(10, 26, 18, 0.30);
+            }
+
+            body.sidebar-open .sidebar {
+                transform: translateX(0);
+            }
+
+            body.sidebar-open .sidebar-backdrop {
+                display: block;
+            }
+
+            .sidebar-toggle-btn,
+            .sidebar-close-btn {
+                display: inline-flex;
+            }
+
+            .topbar {
+                padding: 12px 18px;
+            }
+
+            .page-content {
+                padding: 20px 16px 28px;
+            }
+
+            .app-footer {
+                padding: 14px 18px;
+            }
+        }
+
+        @@media (max-width: 575px) {
+            .profile-text,
+            .topbar-subtitle {
+                display: none;
+            }
+
+            .profile-pill {
+                padding: 3px;
+            }
+
+            .logout-label {
+                display: none;
+            }
+
+            .logout-button {
+                padding: 8px 11px;
+            }
+        }
+    </style>
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+
+<body>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-wrapper">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="appSidebar">
+
+            <div class="brand">
+                <a asp-controller="@dashboardController"
+                   asp-action="Index"
+                   class="d-flex align-items-center gap-2 text-decoration-none text-white flex-grow-1">
+                    <div class="brand-icon">
+                        <i class="bi bi-cup-hot-fill"></i>
+                    </div>
+                    <div class="brand-name">
+                        Smart Cafeteria
+                        <small>Management</small>
+                    </div>
+                </a>
+                <button type="button" class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close navigation">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div class="sidebar-label">Main Menu</div>
+
+            <nav>
+                <a asp-controller="@dashboardController"
+                   asp-action="Index"
+                   class="sidebar-link @(currentController == dashboardController ? "active" : "")">
+                    <i class="bi bi-grid-1x2-fill"></i>
+                    Dashboard
+                </a>
+
+                @if (isAdmin)
+                {
+                    <a asp-controller="Employee"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Employee" ? "active" : "")">
+                        <i class="bi bi-people-fill"></i>
+                        Employees
+                    </a>
+
+                    <a asp-controller="EmployeeAccount"
+                       asp-action="Create"
+                       class="sidebar-link @(currentController == "EmployeeAccount" ? "active" : "")">
+                        <i class="bi bi-person-lock"></i>
+                        Employee Account
+                    </a>
+
+                    <a asp-controller="Department"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Department" ? "active" : "")">
+                        <i class="bi bi-diagram-3-fill"></i>
+                        Departments
+                    </a>
+
+                    <!-- STAFF MANAGEMENT -->
+                    <a asp-controller="CafeteriaStaff"
+                       asp-action="Index"
+                       class="sidebar-link @(isStaffManagement ? "active" : "")">
+                        <i class="bi bi-person-badge-fill"></i>
+                        Staff Management
+                    </a>
+
+                    <div class="staff-submenu">
+                        <a asp-controller="CafeteriaStaff"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "CafeteriaStaff" && currentAction == "Index" ? "active" : "")">
+                            <i class="bi bi-list-ul"></i>
+                            Staff List
+                        </a>
+
+                        <a asp-controller="CafeteriaStaff"
+                           asp-action="Create"
+                           class="sidebar-link @(currentController == "CafeteriaStaff" && currentAction == "Create" ? "active" : "")">
+                            <i class="bi bi-person-plus"></i>
+                            Add New Staff
+                        </a>
+
+                        <a asp-controller="StaffAccount"
+                           asp-action="Create"
+                           class="sidebar-link @(currentController == "StaffAccount" && currentAction == "Create" ? "active" : "")">
+                            <i class="bi bi-person-lock"></i>
+                            Create Login Account
+                        </a>
+
+                        <a asp-controller="StaffAccount"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "StaffAccount" && currentAction == "Index" ? "active" : "")">
+                            <i class="bi bi-shield-lock"></i>
+                            View Staff Accounts
+                        </a>
+                    </div>
+                }
+            </nav>
+
+            <!-- KITCHEN MANAGEMENT -->
+            @if (isAdmin || isKitchenStaff)
+            {
+                <div class="sidebar-label">Kitchen Management</div>
+
+                <nav>
+                    <a asp-controller="KitchenDashboard"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "KitchenDashboard" ? "active" : "")">
+                        <i class="bi bi-fire"></i>
+                        Kitchen Dashboard
+                    </a>
+
+                    <div class="kitchen-submenu">
+                        <a asp-controller="KitchenTask"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "KitchenTask" ? "active" : "")">
+                            <i class="bi bi-clipboard-check"></i>
+                            Kitchen Tasks
+                        </a>
+                        <a asp-controller="FoodSafety"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "FoodSafety" ? "active" : "")">
+                            <i class="bi bi-shield-check"></i>
+                            Food Safety &amp; Hygiene
+                        </a>
+                    </div>
+                </nav>
+            }
+
+            <!-- CAFETERIA OPERATIONS -->
+            @if (isAdmin || isKitchenStaff)
+            {
+                <div class="sidebar-label">Cafeteria Operations</div>
+
+                <nav>
+                    <a asp-controller="FoodCategory"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "FoodCategory" ? "active" : "")">
+                        <i class="bi bi-tags-fill"></i>
+                        Food Categories
+                    </a>
+
+                    <a asp-controller="FoodItem"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "FoodItem" ? "active" : "")">
+                        <i class="bi bi-egg-fried"></i>
+                        Food Items
+                    </a>
+
+                    @if (isAdmin)
+                    {
+                        <a asp-controller="DailyMenu"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "DailyMenu" ? "active" : "")">
+                            <i class="bi bi-calendar3"></i>
+                            Daily Menu Management
+                        </a>
+
+                        <a asp-controller="EmployeeMealToken"
+                           asp-action="CommonQrCode"
+                           class="sidebar-link @(currentController == "EmployeeMealToken" && currentAction == "CommonQrCode" ? "active" : "")">
+                            <i class="bi bi-qr-code"></i>
+                            Common QR Code
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-controller="KitchenStaff"
+                           asp-action="PublishedMenus"
+                           class="sidebar-link @(currentController == "KitchenStaff" && currentAction == "PublishedMenus" ? "active" : "")">
+                            <i class="bi bi-calendar-check"></i>
+                            Published Daily Menu
+                        </a>
+                    }
+
+                    <a asp-controller="MealCollection"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "MealCollection" && currentAction != "History" ? "active" : "")">
+                        <i class="bi bi-qr-code-scan"></i>
+                        Meal Collection
+                    </a>
+
+                    <a asp-controller="MealCollection"
+                       asp-action="History"
+                       class="sidebar-link @(currentController == "MealCollection" && currentAction == "History" ? "active" : "")">
+                        <i class="bi bi-clock-history"></i>
+                        Meal Collection History
+                    </a>
+
+                    <a asp-controller="DailyMealDemand"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "DailyMealDemand" && currentAction == "Index" ? "active" : "")">
+                        <i class="bi bi-calendar-check"></i>
+                        Daily Meal Demand
+                    </a>
+
+                    <a asp-controller="DailyMealDemand"
+                       asp-action="DailyReport"
+                       class="sidebar-link @(currentController == "DailyMealDemand" && currentAction == "DailyReport" ? "active" : "")">
+                        <i class="bi bi-calendar-day"></i>
+                        Daily Demand Report
+                    </a>
+
+                    <a asp-controller="DailyMealDemand"
+                       asp-action="WeeklyReport"
+                       class="sidebar-link @(currentController == "DailyMealDemand" && currentAction == "WeeklyReport" ? "active" : "")">
+                        <i class="bi bi-calendar-week"></i>
+                        Weekly Demand Report
+                    </a>
+
+                    <a asp-controller="Recipe"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Recipe" && currentAction != "Calculator" ? "active" : "")">
+                        <i class="bi bi-journal-richtext"></i>
+                        Recipe Management
+                    </a>
+
+                    <a asp-controller="Recipe"
+                       asp-action="Calculator"
+                       class="sidebar-link @(currentController == "Recipe" && currentAction == "Calculator" ? "active" : "")">
+                        <i class="bi bi-calculator-fill"></i>
+                        Ingredient Calculator
+                    </a>
+
+                    <a asp-controller="Ingredient"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Ingredient" ? "active" : "")">
+                        <i class="bi bi-box-seam"></i>
+                        Ingredients
+                    </a>
+
+                    <a asp-controller="IngredientPlan"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "IngredientPlan" ? "active" : "")">
+                        <i class="bi bi-clipboard2-data"></i>
+                        Quick Ingredient Planner
+                    </a>
+
+                    <a asp-controller="FoodWaste"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "FoodWaste" ? "active" : "")">
+                        <i class="bi bi-recycle"></i>
+                        Food Waste
+                    </a>
+                </nav>
+            }
+
+            <!-- FOOD NUTRITION & ANALYSIS -->
+            @if (isAdmin || isKitchenStaff || isEmployee || isProcurementStaff)
+            {
+                <div class="sidebar-label">Nutrition &amp; Analysis</div>
+
+                <nav>
+                    @if (isAdmin || isKitchenStaff)
+                    {
+                        <a asp-controller="IngredientNutrition"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "IngredientNutrition" ? "active" : "")">
+                            <i class="bi bi-activity"></i>
+                            Ingredient Nutrition
+                        </a>
+                    }
+
+                    <a asp-controller="NutritionAnalysis"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "NutritionAnalysis" ? "active" : "")">
+                        <i class="bi bi-clipboard-data"></i>
+                        Recipe Nutrition Analysis
+                    </a>
+                </nav>
+            }
+
+            @if (isAdmin || isKitchenStaff || isEmployee || isProcurementStaff)
+            {
+                <nav>
+                    <a asp-controller="Recipio"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Recipio" ? "active" : "")">
+                        <i class="bi bi-robot"></i>
+                        Recipio AI Assistant
+                    </a>
+                </nav>
+            }
+
+            <!-- INVENTORY MANAGEMENT -->
+            @if (canViewInventorySidebar)
+            {
+                <div class="sidebar-label">Inventory</div>
+
+                <nav>
+                    <a asp-controller="Inventory"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Inventory" && currentAction != "LowStockAlerts" ? "active" : "")">
+                        <i class="bi bi-box-seam"></i>
+                        Inventory Stock
+                    </a>
+
+                    <a asp-controller="Inventory"
+                       asp-action="LowStockAlerts"
+                       class="sidebar-link @(currentController == "Inventory" && currentAction == "LowStockAlerts" ? "active" : "")">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        Low Stock Alerts
+                    </a>
+                </nav>
+            }
+
+            <!-- PROCUREMENT -->
+            @if (isAdmin || isProcurementStaff)
+            {
+                <div class="sidebar-label">Procurement</div>
+
+                <nav>
+                    <a asp-controller="Supplier"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Supplier" ? "active" : "")">
+                        <i class="bi bi-truck"></i>
+                        Suppliers
+                    </a>
+
+                    <a asp-controller="GroceryPurchase"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "GroceryPurchase" && currentAction != "Create" ? "active" : "")">
+                        <i class="bi bi-cart-check"></i>
+                        Grocery Purchases
+                    </a>
+
+                    <a asp-controller="Expense"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Expense" ? "active" : "")">
+                        <i class="bi bi-wallet2"></i>
+                        Expenses
+                    </a>
+
+                    <a asp-controller="Budget"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Budget" ? "active" : "")">
+                        <i class="bi bi-piggy-bank"></i>
+                        Budgets
+                    </a>
+
+                    <a asp-controller="GroceryPurchase"
+                       asp-action="Create"
+                       class="sidebar-link @(currentController == "GroceryPurchase" && currentAction == "Create" ? "active" : "")">
+                        <i class="bi bi-cart-plus"></i>
+                        New Purchase
+                    </a>
+
+                    <a asp-controller="Payment"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "Payment" ? "active" : "")">
+                        <i class="bi bi-credit-card"></i>
+                        Purchase Payments
+                    </a>
+                </nav>
+            }
+
+            <!-- EMPLOYEE SERVICES -->
+            @if (isAdmin || isEmployee)
+            {
+                <div class="sidebar-label">Employee Services</div>
+
+                <nav>
+                    <a asp-controller="EmployeeDashboard"
+                       asp-action="DailyFoodMenu"
+                       class="sidebar-link @(currentController == "EmployeeDashboard" && currentAction == "DailyFoodMenu" ? "active" : "")">
+                        <i class="bi bi-calendar-check"></i>
+                        Daily Food Menu
+                    </a>
+
+                    @if (isEmployee)
+                    {
+                        <a asp-controller="EmployeeMealToken"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "EmployeeMealToken" && currentAction == "Index" ? "active" : "")">
+                            <i class="bi bi-ticket-perforated"></i>
+                            Get Lunch Token
+                        </a>
+                    }
+
+                    <a asp-controller="MealCollection"
+                       asp-action="History"
+                       class="sidebar-link @(currentController == "MealCollection" && currentAction == "History" ? "active" : "")">
+                        <i class="bi bi-clock-history"></i>
+                        Meal History
+                    </a>
+                </nav>
+            }
+
+            <!-- MANAGEMENT -->
+            @if (isAdmin)
+            {
+                <div class="sidebar-label">Management</div>
+
+                <nav>
+                    <a asp-controller="SmartAnalytics"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "SmartAnalytics" ? "active" : "")">
+                        <i class="bi bi-bar-chart-fill"></i>
+                        Reports &amp; Analytics
+                    </a>
+
+                  
+                </nav>
+            }
+
+            <!-- PROFILE & COMMUNITY FEEDBACK -->
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="sidebar-label">Profile &amp; Community</div>
+
+                <nav>
+                    <a asp-controller="Account"
+                       asp-action="Profile"
+                       class="sidebar-link @(currentController == "Account" && currentAction == "Profile" ? "active" : "")">
+                        <i class="bi bi-person-circle"></i>
+                        My Profile
+                    </a>
+
+                    <a asp-controller="EmployeeFeedback"
+                       asp-action="Index"
+                       class="sidebar-link @(currentController == "EmployeeFeedback" && currentAction != "MyFeedback" && currentAction != "Create" ? "active" : "")">
+                        <i class="bi bi-chat-square-heart-fill"></i>
+                        @(isAdmin ? "Feedback Management" : "Community Feedback")
+                    </a>
+
+                    <a asp-controller="EmployeeFeedback"
+                       asp-action="Create"
+                       class="sidebar-link @(currentController == "EmployeeFeedback" && currentAction == "Create" ? "active" : "")">
+                        <i class="bi bi-pencil-square"></i>
+                        Submit Feedback
+                    </a>
+
+                    @if (isAdmin || isEmployee || isKitchenStaff || isProcurementStaff)
+                    {
+                        <a asp-controller="EmployeeFeedback"
+                           asp-action="MyFeedback"
+                           class="sidebar-link @(currentController == "EmployeeFeedback" && currentAction == "MyFeedback" ? "active" : "")">
+                            <i class="bi bi-chat-left-text"></i>
+                            My Feedback
+                        </a>
+                    }
+                </nav>
+            }
+
+            <div class="sidebar-bottom">
+                <i class="bi bi-shield-check me-1"></i>
+                Smart Corporate Cafeteria
+                <br />
+                <span>Edition 1.0</span>
+            </div>
+
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-area">
+
+            <header class="topbar @(currentController == "Recipio" ? "recipio-app-topbar" : "")">
+                <div class="topbar-left">
+                    <button type="button" class="sidebar-toggle-btn" id="sidebarToggleBtn" aria-label="Open navigation">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <div>
+                        <h1 class="topbar-title">@ViewData["Title"]</h1>
+                        <div class="topbar-subtitle">
+                            Smart Corporate Cafeteria Management System
+                        </div>
+                    </div>
+                </div>
+
+                <div class="admin-profile">
+                    @if (isAdmin || isKitchenStaff || isEmployee || isProcurementStaff)
+                    {
+                        <a asp-controller="Recipio"
+                           asp-action="Index"
+                           class="recipio-global-launcher"
+                           aria-label="Open Recipio AI Assistant"
+                           title="Open Recipio AI Assistant">
+                            <i class="bi bi-robot" aria-hidden="true"></i>
+                        </a>
+                    }
+                    <div class="profile-pill">
+                        <div class="profile-avatar">@avatarInitial</div>
+                        <div class="profile-text">
+                            <div class="profile-name">@profileName</div>
+                            <span class="profile-role">@profileRole</span>
+                        </div>
+                    </div>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form asp-controller="Account"
+                              asp-action="Logout"
+                              method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="logout-button">
+                                <i class="bi bi-box-arrow-right"></i>
+                                <span class="logout-label">Logout</span>
+                            </button>
+                        </form>
+                    }
+                </div>
+            </header>
+
+            <main role="main" class="page-content">
+                @await Html.PartialAsync("_PageBanner")
+                @RenderBody()
+            </main>
+
+            <footer class="app-footer">
+                <span>&copy; @DateTime.Now.Year Smart Corporate Cafeteria Management System. All rights reserved.</span>
+                <span>Smarter Food &bull; Better Management</span>
+            </footer>
+
+        </div>
+    </div>
+
+    @if (cuteLoginWelcome is not null)
+    {
+        <partial name="_LoginGardenWelcome" model="@cuteLoginWelcome" />
+        <script src="~/js/cute-kitchen-garden.js" asp-append-version="true"></script>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        (function () {
+            const toggleBtn = document.getElementById('sidebarToggleBtn');
+            const closeBtn = document.getElementById('sidebarCloseBtn');
+            const backdrop = document.getElementById('sidebarBackdrop');
+
+            function closeSidebar() {
+                document.body.classList.remove('sidebar-open');
+            }
+
+            if (toggleBtn) {
+                toggleBtn.addEventListener('click', function () {
+                    document.body.classList.toggle('sidebar-open');
+                });
+            }
+            if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
+            if (backdrop) backdrop.addEventListener('click', closeSidebar);
+        })();
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

@@ -10,7 +10,6 @@ using smart_corporate_cafeteria_management.Data;
 
 namespace smart_corporate_cafeteria_management.Migrations
 {
-
     [DbContext(typeof(CafeteriaDbContext))]
     partial class CafeteriaDbContextModelSnapshot : ModelSnapshot
     {
@@ -18,7 +17,7 @@ namespace smart_corporate_cafeteria_management.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -843,6 +842,40 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.ToTable("FoodCategory", (string)null);
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.FoodInspection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("InspectedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Inspector")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("FoodInspections");
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.FoodItem", b =>
                 {
                     b.Property<int>("FoodItemId")
@@ -1018,6 +1051,89 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.HasIndex("PurchaseId");
 
                     b.ToTable("GroceryPurchaseItem", (string)null);
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.HygieneChecklist", b =>
+                {
+                    b.Property<int>("ChecklistId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ChecklistId"));
+
+                    b.Property<string>("Activity")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("AssignedStaffId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Frequency")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("ChecklistId");
+
+                    b.HasIndex("AssignedStaffId");
+
+                    b.ToTable("HygieneChecklists", (string)null);
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.HygieneExecution", b =>
+                {
+                    b.Property<int>("ExecutionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ExecutionId"));
+
+                    b.Property<int>("ChecklistId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ExecutionDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecordedByUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("ExecutionId");
+
+                    b.HasIndex("RecordedByUserId");
+
+                    b.HasIndex("ChecklistId", "ExecutionDate")
+                        .IsUnique();
+
+                    b.ToTable("HygieneExecutions", (string)null);
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Ingredient", b =>
@@ -1697,6 +1813,39 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.ToTable("RecipioMessages", (string)null);
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.SafetyIssue", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CorrectiveAction")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("ReportedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Severity")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SafetyIssues");
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.StaffRole", b =>
                 {
                     b.Property<int>("RoleID")
@@ -1843,6 +1992,50 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.HasKey("SupplierId");
 
                     b.ToTable("Supplier", (string)null);
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.TemperatureReading", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("HygieneExecutionExecutionId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Maximum")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("Minimum")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("StorageType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("StorageUnit")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<decimal>("Temperature")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HygieneExecutionExecutionId");
+
+                    b.ToTable("TemperatureReadings");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -2112,6 +2305,36 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.Navigation("InventoryItem");
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.HygieneChecklist", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.CafeteriaStaff", "AssignedStaff")
+                        .WithMany()
+                        .HasForeignKey("AssignedStaffId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AssignedStaff");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.HygieneExecution", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.HygieneChecklist", "Checklist")
+                        .WithMany("Executions")
+                        .HasForeignKey("ChecklistId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("smart_corporate_cafeteria_management.Models.ApplicationUser", "RecordedByUser")
+                        .WithMany()
+                        .HasForeignKey("RecordedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Checklist");
+
+                    b.Navigation("RecordedByUser");
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.IngredientNutrition", b =>
                 {
                     b.HasOne("smart_corporate_cafeteria_management.Models.Ingredient", "Ingredient")
@@ -2360,6 +2583,13 @@ namespace smart_corporate_cafeteria_management.Migrations
                     b.Navigation("InventoryItem");
                 });
 
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.TemperatureReading", b =>
+                {
+                    b.HasOne("smart_corporate_cafeteria_management.Models.HygieneExecution", null)
+                        .WithMany("TemperatureReadings")
+                        .HasForeignKey("HygieneExecutionExecutionId");
+                });
+
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.CafeteriaStaff", b =>
                 {
                     b.Navigation("StaffRoleAssignments");
@@ -2395,6 +2625,16 @@ namespace smart_corporate_cafeteria_management.Migrations
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.GroceryPurchase", b =>
                 {
                     b.Navigation("PurchaseItems");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.HygieneChecklist", b =>
+                {
+                    b.Navigation("Executions");
+                });
+
+            modelBuilder.Entity("smart_corporate_cafeteria_management.Models.HygieneExecution", b =>
+                {
+                    b.Navigation("TemperatureReadings");
                 });
 
             modelBuilder.Entity("smart_corporate_cafeteria_management.Models.Ingredient", b =>

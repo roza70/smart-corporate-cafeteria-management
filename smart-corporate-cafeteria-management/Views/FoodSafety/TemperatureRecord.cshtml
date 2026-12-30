@@ -1,2 +1,20 @@
-@{ ViewData["Title"] = "Record Temperature"; }
-<div class="container fs-page"><header class="fs-hero"><div class="fs-kicker">Temperature monitoring</div><h1>Record temperature</h1><p>Enter a reading for a configured storage unit.</p></header>@await Html.PartialAsync("_SectionNav")<div class="fs-callout mb-3">Policy-configured limits will determine safe, warning, and out-of-range status.</div><section class="fs-card"><form asp-controller="FoodSafety" asp-action="TemperatureRecord" method="post"><div class="row g-3"><div class="col-md-6"><label class="form-label fw-bold">Storage unit</label><input name="StorageUnit" class="form-control" required placeholder="e.g. Refrigerator A" /></div><div class="col-md-6"><label class="form-label fw-bold">Storage type</label><select name="StorageType" class="form-select"><option>Refrigerator</option><option>Freezer</option><option>Cold Storage</option></select></div><div class="col-md-4"><label class="form-label fw-bold">Recorded temperature</label><div class="input-group"><input name="Temperature" type="number" step="0.1" class="form-control" required /><span class="input-group-text">°C</span></div></div><div class="col-md-4"><label class="form-label fw-bold">Acceptable minimum</label><div class="input-group"><input name="Minimum" type="number" step="0.1" class="form-control" /><span class="input-group-text">°C</span></div></div><div class="col-md-4"><label class="form-label fw-bold">Acceptable maximum</label><div class="input-group"><input name="Maximum" type="number" step="0.1" class="form-control" /><span class="input-group-text">°C</span></div></div><div class="col-md-6"><label class="form-label fw-bold">Recording date/time</label><input name="RecordedAt" type="datetime-local" class="form-control" /></div><div class="col-md-6"><label class="form-label fw-bold">Recorded by</label><input class="form-control" value="@User.Identity?.Name" readonly /></div><div class="col-12"><label class="form-label fw-bold">Remarks</label><textarea name="Remarks" rows="3" class="form-control"></textarea></div></div><div class="d-flex gap-2 mt-4"><button class="btn fs-btn">Save reading</button><a asp-action="Temperature" class="btn fs-outline">Cancel</a></div></form></section></div>
+﻿@model TemperatureReading
+@{
+    ViewData["Title"] = "Record temperature";
+}
+<div class="container fs-page">
+    @await Html.PartialAsync("_SectionNav")
+    <section class="fs-card">
+        <form asp-action="TemperatureRecord" method="post" class="row g-3">
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <div class="col-md-6"><label asp-for="StorageUnit" class="form-label"></label><input asp-for="StorageUnit" class="form-control" placeholder="Fridge 1" /></div>
+            <div class="col-md-6"><label asp-for="StorageType" class="form-label"></label><select asp-for="StorageType" class="form-select"><option>Refrigerator</option><option>Freezer</option><option>Hot holding</option><option>Dry storage</option></select></div>
+            <div class="col-md-4"><label asp-for="Temperature" class="form-label"></label><input asp-for="Temperature" type="number" step="0.01" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Minimum" class="form-label"></label><input asp-for="Minimum" type="number" step="0.01" class="form-control" /></div>
+            <div class="col-md-4"><label asp-for="Maximum" class="form-label"></label><input asp-for="Maximum" type="number" step="0.01" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="RecordedAt" class="form-label"></label><input asp-for="RecordedAt" type="datetime-local" class="form-control" /></div>
+            <div class="col-12"><label asp-for="Remarks" class="form-label"></label><textarea asp-for="Remarks" class="form-control"></textarea></div>
+            <div class="col-12"><button class="btn fs-btn">Save</button> <a asp-action="Temperature" class="btn fs-outline">Cancel</a></div>
+        </form>
+    </section>
+</div>

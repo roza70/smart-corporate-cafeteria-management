@@ -1,2 +1,15 @@
-@{ ViewData["Title"] = "Edit Cleaning Checklist"; }
-<div class="container fs-page"><header class="fs-hero"><div class="fs-kicker">Cleaning checklist</div><h1>Edit checklist</h1><p>Update the activity, area, frequency, or assignment.</p></header>@await Html.PartialAsync("_SectionNav")<section class="fs-card"><form asp-controller="FoodSafety" asp-action="ChecklistEdit" method="post"><input type="hidden" name="ChecklistId" value="@ViewBag.ChecklistId" /><div class="row g-3"><div class="col-md-6"><label class="form-label fw-bold">Cleaning area</label><select name="Area" class="form-select"><option>Food Preparation Area</option><option>Cooking Area</option><option>Kitchen Floor</option><option>Food Storage Area</option><option>Refrigerator</option><option>Utensils and Equipment</option><option>Handwashing Station</option><option>Waste Disposal Area</option></select></div><div class="col-md-6"><label class="form-label fw-bold">Cleaning activity</label><input name="Activity" class="form-control" maxlength="150" /></div><div class="col-md-6"><label class="form-label fw-bold">Responsible staff</label><select name="AssignedStaffId" class="form-select"><option value="">Select staff member</option></select></div><div class="col-md-6"><label class="form-label fw-bold">Frequency</label><select name="Frequency" class="form-select"><option>Daily</option><option>Per shift</option><option>Weekly</option><option>Custom</option></select></div><div class="col-12"><label class="form-label fw-bold">Remarks</label><textarea name="Notes" rows="3" class="form-control"></textarea></div></div><div class="d-flex gap-2 mt-4"><button class="btn fs-btn">Save changes</button><a asp-action="Checklists" class="btn fs-outline">Cancel</a></div></form></section></div>
+﻿@using smart_corporate_cafeteria_management.ViewModels
+@model ChecklistFormViewModel
+@{
+    ViewData["Title"] = "Edit checklist";
+}
+<div class="container fs-page">
+    @await Html.PartialAsync("_SectionNav")
+    <section class="fs-card">
+        <form asp-controller="FoodSafety" asp-action="ChecklistEdit" method="post">
+            <input type="hidden" asp-for="ChecklistId" />
+            <partial name="_ChecklistForm" model="Model" />
+            <div class="d-flex gap-2 mt-4"><button class="btn fs-btn">Save changes</button><a asp-action="Checklists" class="btn fs-outline">Cancel</a></div>
+        </form>
+    </section>
+</div>

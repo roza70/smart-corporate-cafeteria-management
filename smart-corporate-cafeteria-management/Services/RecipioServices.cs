@@ -16,7 +16,7 @@ namespace smart_corporate_cafeteria_management.Services
     public sealed class RecipioSettings
     {
         public string ApiKey { get; set; } = string.Empty;
-        public string Model { get; set; } = "gemini-helium";
+        public string Model { get; set; } = "gemini-3.5-flash-lite";
         public int MaxHistoryMessages { get; set; } = 8;
         public int MaxHistoryMessageCharacters { get; set; } = 1400;
         public int MaxCafeteriaContextCharacters { get; set; } = 8000;
@@ -93,6 +93,7 @@ namespace smart_corporate_cafeteria_management.Services
             var operationTimer = Stopwatch.StartNew();
             var input = BuildPrompt(message, history, cafeteriaContext, nutritionContext);
             var useSearch = ShouldUseGoogleSearch(message);
+            var searchSkipped = false;
             using var operationCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             operationCancellation.CancelAfter(TimeSpan.FromSeconds(
                 Math.Clamp(_settings.RequestTimeoutSeconds, 10, 120)));
@@ -150,6 +151,14 @@ namespace smart_corporate_cafeteria_management.Services
                         var retryAfter = GetRetryAfter(response, failure);
                         LogProviderFailure(response.StatusCode, failure, useSearch, quotaKind.ToString(), retryAfter);
                         LogRateLimitDiagnostics(response.StatusCode, failure, retryAfter);
+
+                        // Search grounding has its own allowance: try once without it.
+                        if (useSearch)
+                        {
+                            useSearch = false;
+                            searchSkipped = true;
+                            continue;
+                        }
 
                         if (quotaKind is QuotaKind.RequestsPerMinute or QuotaKind.TokensPerMinute &&
                             attempt < MaxRateLimitRetries)
@@ -240,7 +249,9 @@ namespace smart_corporate_cafeteria_management.Services
                     LogGeminiOperation("success", currentAttempt, operationTimer.Elapsed);
                     return new RecipioAnswer
                     {
-                        Text = answer.Trim(),
+                        Text = searchSkipped
+                            ? answer.Trim() + "\n\nNote: Live web search was unavailable, so this answer is not verified with sources."
+                            : answer.Trim(),
                         UsedWebGrounding = useSearch && sources.Count > 0,
                         Sources = sources
                     };

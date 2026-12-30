@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using smart_corporate_cafeteria_management.Configuration;
@@ -17,7 +18,10 @@ namespace smart_corporate_cafeteria_management.Services
         private readonly SslCommerzSettings _settings;
         private readonly ILogger<SslCommerzService> _logger;
 
+        private readonly bool _isDevelopment;
+
         public SslCommerzService(
+            IHostEnvironment environment,
             HttpClient httpClient,
             IOptions<SslCommerzSettings> options,
             ILogger<SslCommerzService> logger)
@@ -25,6 +29,7 @@ namespace smart_corporate_cafeteria_management.Services
             _httpClient = httpClient;
             _settings = options.Value;
             _logger = logger;
+            _isDevelopment = environment.IsDevelopment();
         }
 
         public bool TryGetConfiguredPaymentMode(out string paymentMode)
@@ -609,8 +614,20 @@ namespace smart_corporate_cafeteria_management.Services
                        StringComparison.OrdinalIgnoreCase);
         }
 
-        private static bool IsValidHttpsUrl(string? url)
+        private bool IsValidHttpsUrl(string? url)
         {
+            // Local demo only: Development app talking to the sandbox gateway.
+            if (_isDevelopment &&
+                Uri.TryCreate(url, UriKind.Absolute, out Uri? local) &&
+                local.IsLoopback &&
+                local.Scheme == Uri.UriSchemeHttps &&
+                string.IsNullOrEmpty(local.UserInfo) &&
+                Uri.TryCreate(_settings.BaseUrl, UriKind.Absolute, out Uri? gateway) &&
+                gateway.Host.Equals("sandbox.sslcommerz.com", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
             return Uri.TryCreate(
                        url,
                        UriKind.Absolute,

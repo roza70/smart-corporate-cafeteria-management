@@ -9,8 +9,18 @@ using smart_corporate_cafeteria_management.Models;
 using smart_corporate_cafeteria_management.Configuration;
 using smart_corporate_cafeteria_management.Services;
 
+using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+
+
+// ==========================================
+// QUESTPDF LICENSE
+// ==========================================
+
+// Use Community only if you or the organization using
+// this software meets QuestPDF Community License eligibility.
+QuestPDF.Settings.License = LicenseType.Community;
 
 
 // ==========================================
@@ -18,30 +28,40 @@ var builder = WebApplication.CreateBuilder(args);
 // ==========================================
 
 builder.Services.AddControllersWithViews();
+
 builder.Services.AddScoped<IExpenseManagementService, ExpenseManagementService>();
 builder.Services.AddScoped<ISmartAnalyticsService, SmartAnalyticsService>();
 builder.Services.AddScoped<IUsdaNutritionService, UsdaNutritionService>();
+
 builder.Services.Configure<RecipioSettings>(
     builder.Configuration.GetSection("Recipio"));
+
 builder.Services.PostConfigure<RecipioSettings>(settings =>
 {
     settings.ApiKey = builder.Configuration["Gemini:ApiKey"] ?? string.Empty;
 });
+
 builder.Services.Configure<FoodDataCentralSettings>(
     builder.Configuration.GetSection("FoodDataCentral"));
+
 builder.Logging.AddFilter(
     "System.Net.Http.HttpClient.IFoodDataCentralService",
     LogLevel.Warning);
+
 builder.Services.AddHttpClient<IRecipioService, GeminiRecipioService>((services, client) =>
 {
     var settings = services.GetRequiredService<
         Microsoft.Extensions.Options.IOptions<RecipioSettings>>().Value;
-    client.Timeout = TimeSpan.FromSeconds(Math.Clamp(settings.RequestTimeoutSeconds, 10, 120));
+
+    client.Timeout = TimeSpan.FromSeconds(
+        Math.Clamp(settings.RequestTimeoutSeconds, 10, 120));
 });
+
 builder.Services.AddHttpClient<IFoodDataCentralService, FoodDataCentralService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(15);
 });
+
 builder.Services.AddScoped<IRecipioCafeteriaContextService, RecipioCafeteriaContextService>();
 
 
@@ -112,21 +132,41 @@ builder.Services.AddHttpClient<SslCommerzService>();
 
 var app = builder.Build();
 
-// TEMPORARY DEVELOPMENT-ONLY Recipio DNS diagnostic. Remove after diagnosis.
+
+// ==========================================
+// TEMPORARY RECIPIO DNS DIAGNOSTIC
+// DEVELOPMENT ONLY
+// ==========================================
+
+// Remove this diagnostic after Recipio DNS diagnosis.
+
 if (app.Environment.IsDevelopment())
 {
-    var dnsLogger = app.Services.GetRequiredService<ILoggerFactory>()
+    var dnsLogger = app.Services
+        .GetRequiredService<ILoggerFactory>()
         .CreateLogger("RecipioDnsDiagnostic");
+
     var dnsTimer = System.Diagnostics.Stopwatch.StartNew();
-    var httpProxyPresent = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HTTP_PROXY"));
-    var httpsProxyPresent = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("HTTPS_PROXY"));
-    var allProxyPresent = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ALL_PROXY"));
+
+    var httpProxyPresent =
+        !string.IsNullOrWhiteSpace(
+            Environment.GetEnvironmentVariable("HTTP_PROXY"));
+
+    var httpsProxyPresent =
+        !string.IsNullOrWhiteSpace(
+            Environment.GetEnvironmentVariable("HTTPS_PROXY"));
+
+    var allProxyPresent =
+        !string.IsNullOrWhiteSpace(
+            Environment.GetEnvironmentVariable("ALL_PROXY"));
 
     try
     {
         var addresses = await System.Net.Dns.GetHostAddressesAsync(
             "generativelanguage.googleapis.com");
+
         dnsTimer.Stop();
+
         dnsLogger.LogInformation(
             "TEMP Recipio DNS diagnostic: success; addresses={ResolvedAddresses}; elapsedMilliseconds={ElapsedMilliseconds}; HTTP_PROXY present={HttpProxyPresent}; HTTPS_PROXY present={HttpsProxyPresent}; ALL_PROXY present={AllProxyPresent}.",
             string.Join(", ", addresses.Select(address => address.ToString())),
@@ -138,6 +178,7 @@ if (app.Environment.IsDevelopment())
     catch (Exception exception)
     {
         dnsTimer.Stop();
+
         dnsLogger.LogWarning(
             "TEMP Recipio DNS diagnostic: failure; exceptionType={ExceptionType}; innerExceptionType={InnerExceptionType}; elapsedMilliseconds={ElapsedMilliseconds}; HTTP_PROXY present={HttpProxyPresent}; HTTPS_PROXY present={HttpsProxyPresent}; ALL_PROXY present={AllProxyPresent}.",
             exception.GetType().Name,
@@ -148,6 +189,7 @@ if (app.Environment.IsDevelopment())
             allProxyPresent);
     }
 }
+
 
 // ==========================================
 // SEED ROLES AND ADMIN
@@ -199,7 +241,7 @@ app.Use(async (HttpContext context, RequestDelegate next) =>
     {
         var path = context.Request.Path;
 
-        // Allow password change, logout and access denied pages
+        // Allow password change, logout and access denied pages.
         bool isAllowedPath =
             path.StartsWithSegments(
                 "/Account/ChangePassword",
@@ -213,7 +255,7 @@ app.Use(async (HttpContext context, RequestDelegate next) =>
                 "/Account/AccessDenied",
                 StringComparison.OrdinalIgnoreCase);
 
-        // Allow static assets such as CSS, JS and images
+        // Allow static assets such as CSS, JS and images.
         bool isStaticAsset =
             System.IO.Path.HasExtension(
                 path.Value ?? string.Empty);
@@ -226,7 +268,7 @@ app.Use(async (HttpContext context, RequestDelegate next) =>
             var user = await userManager.GetUserAsync(
                 context.User);
 
-            // Force temporary-password users to change password
+            // Force temporary-password users to change password.
             if (user != null && user.MustChangePassword)
             {
                 context.Response.Redirect(
@@ -237,7 +279,6 @@ app.Use(async (HttpContext context, RequestDelegate next) =>
         }
     }
 
-    // Continue to the next middleware
     await next(context);
 });
 

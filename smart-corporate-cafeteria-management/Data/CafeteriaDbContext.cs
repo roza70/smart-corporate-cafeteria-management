@@ -1,5 +1,4 @@
-﻿
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using smart_corporate_cafeteria_management.Models;
 
@@ -75,6 +74,13 @@ namespace smart_corporate_cafeteria_management.Data
         // Recipio conversation history
         public DbSet<RecipioConversation> RecipioConversations { get; set; }
         public DbSet<RecipioMessage> RecipioMessages { get; set; }
+
+        // Food Safety & Hygiene
+        public DbSet<HygieneChecklist> HygieneChecklists { get; set; }
+        public DbSet<HygieneExecution> HygieneExecutions { get; set; }
+        public DbSet<TemperatureReading> TemperatureReadings { get; set; }
+        public DbSet<FoodInspection> FoodInspections { get; set; }
+        public DbSet<SafetyIssue> SafetyIssues { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -1075,6 +1081,7 @@ namespace smart_corporate_cafeteria_management.Data
 
                 var seedCreatedAt = new DateTime(
                     2026, 12, 28, 0, 0, 0, DateTimeKind.Utc);
+
                 entity.HasData(
                     new ExpenseCategory
                     {
@@ -1183,23 +1190,29 @@ namespace smart_corporate_cafeteria_management.Data
                         "CK_Budget_PeriodType",
                         "[PeriodType] IN ('Monthly', 'Yearly')");
                 });
+
                 entity.HasKey(e => e.BudgetId);
 
                 entity.Property(e => e.PeriodType)
                     .HasMaxLength(10)
                     .IsRequired();
+
                 entity.Property(e => e.Amount)
                     .HasPrecision(18, 2)
                     .IsRequired();
+
                 entity.Property(e => e.StartDate)
                     .HasColumnType("date")
                     .IsRequired();
+
                 entity.Property(e => e.EndDate)
                     .HasColumnType("date")
                     .IsRequired();
+
                 entity.Property(e => e.CreatedByUserId)
                     .HasMaxLength(450)
                     .IsRequired();
+
                 entity.Property(e => e.CreatedAt)
                     .IsRequired();
 
@@ -1208,6 +1221,7 @@ namespace smart_corporate_cafeteria_management.Data
                     .HasForeignKey(e => e.ExpenseCategoryId)
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_Budget_ExpenseCategory");
+
                 entity.HasOne(e => e.CreatedByUser)
                     .WithMany()
                     .HasForeignKey(e => e.CreatedByUserId)
@@ -1215,20 +1229,21 @@ namespace smart_corporate_cafeteria_management.Data
                     .HasConstraintName("FK_Budget_ApplicationUser");
 
                 entity.HasIndex(e => new
-                    {
-                        e.ExpenseCategoryId,
-                        e.PeriodType,
-                        e.StartDate
-                    })
+                {
+                    e.ExpenseCategoryId,
+                    e.PeriodType,
+                    e.StartDate
+                })
                     .IsUnique()
                     .HasDatabaseName("UQ_Budget_Category_Period_StartDate");
+
                 entity.HasIndex(e => new
-                    {
-                        e.ExpenseCategoryId,
-                        e.IsActive,
-                        e.StartDate,
-                        e.EndDate
-                    })
+                {
+                    e.ExpenseCategoryId,
+                    e.IsActive,
+                    e.StartDate,
+                    e.EndDate
+                })
                     .HasDatabaseName("IX_Budget_Category_Active_Dates");
             });
 
@@ -1240,44 +1255,57 @@ namespace smart_corporate_cafeteria_management.Data
                     table.HasCheckConstraint(
                         "CK_Expense_Amount_Positive",
                         "[Amount] > 0");
+
                     table.HasCheckConstraint(
                         "CK_Expense_SourceType",
                         "[SourceType] IN ('Manual', 'GroceryPurchase')");
+
                     table.HasCheckConstraint(
                         "CK_Expense_SourcePurchaseMatch",
                         "([SourceType] = 'Manual' AND [GroceryPurchaseId] IS NULL) OR " +
                         "([SourceType] = 'GroceryPurchase' AND [GroceryPurchaseId] IS NOT NULL)");
+
                     table.HasCheckConstraint(
                         "CK_Expense_VoidFields",
                         "([IsVoided] = 0 AND [VoidedAt] IS NULL AND [VoidReason] IS NULL) OR " +
                         "([IsVoided] = 1 AND [VoidedAt] IS NOT NULL AND [VoidReason] IS NOT NULL " +
                         "AND LEN(LTRIM(RTRIM([VoidReason]))) > 0)");
                 });
+
                 entity.HasKey(e => e.ExpenseId);
 
                 entity.Property(e => e.Title)
                     .HasMaxLength(200)
                     .IsRequired();
+
                 entity.Property(e => e.Amount)
                     .HasPrecision(18, 2)
                     .IsRequired();
+
                 entity.Property(e => e.ExpenseDate)
                     .HasColumnType("date")
                     .IsRequired();
+
                 entity.Property(e => e.Description)
                     .HasMaxLength(1000);
+
                 entity.Property(e => e.ReceiptPath)
                     .HasMaxLength(500);
+
                 entity.Property(e => e.CreatedByUserId)
                     .HasMaxLength(450)
                     .IsRequired();
+
                 entity.Property(e => e.SourceType)
                     .HasMaxLength(30)
                     .IsRequired();
+
                 entity.Property(e => e.VoidedAt)
                     .HasColumnType("datetime2");
+
                 entity.Property(e => e.VoidReason)
                     .HasMaxLength(500);
+
                 entity.Property(e => e.CreatedAt)
                     .IsRequired();
 
@@ -1286,16 +1314,19 @@ namespace smart_corporate_cafeteria_management.Data
                     .HasForeignKey(e => e.ExpenseCategoryId)
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_Expense_ExpenseCategory");
+
                 entity.HasOne(e => e.Supplier)
                     .WithMany()
                     .HasForeignKey(e => e.SupplierId)
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_Expense_Supplier");
+
                 entity.HasOne(e => e.CreatedByUser)
                     .WithMany()
                     .HasForeignKey(e => e.CreatedByUserId)
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_Expense_ApplicationUser");
+
                 entity.HasOne(e => e.GroceryPurchase)
                     .WithOne()
                     .HasForeignKey<Expense>(e => e.GroceryPurchaseId)
@@ -1306,15 +1337,18 @@ namespace smart_corporate_cafeteria_management.Data
                     .IsUnique()
                     .HasFilter("[GroceryPurchaseId] IS NOT NULL")
                     .HasDatabaseName("UQ_Expense_GroceryPurchase");
+
                 entity.HasIndex(e => new
-                    {
-                        e.ExpenseCategoryId,
-                        e.ExpenseDate,
-                        e.IsVoided
-                    })
+                {
+                    e.ExpenseCategoryId,
+                    e.ExpenseDate,
+                    e.IsVoided
+                })
                     .HasDatabaseName("IX_Expense_Category_Date_Voided");
+
                 entity.HasIndex(e => e.SupplierId)
                     .HasDatabaseName("IX_Expense_SupplierId");
+
                 entity.HasIndex(e => e.CreatedByUserId)
                     .HasDatabaseName("IX_Expense_CreatedByUserId");
             });
@@ -1328,21 +1362,27 @@ namespace smart_corporate_cafeteria_management.Data
                         "CK_ExpensePayment_Amount_Positive",
                         "[Amount] > 0");
                 });
+
                 entity.HasKey(e => e.ExpensePaymentId);
 
                 entity.Property(e => e.Amount)
                     .HasPrecision(18, 2)
                     .IsRequired();
+
                 entity.Property(e => e.PaymentDate)
                     .HasColumnType("date")
                     .IsRequired();
+
                 entity.Property(e => e.PaymentMethod)
                     .HasMaxLength(50);
+
                 entity.Property(e => e.Reference)
                     .HasMaxLength(100);
+
                 entity.Property(e => e.RecordedByUserId)
                     .HasMaxLength(450)
                     .IsRequired();
+
                 entity.Property(e => e.CreatedAt)
                     .IsRequired();
 
@@ -1351,11 +1391,13 @@ namespace smart_corporate_cafeteria_management.Data
                     .HasForeignKey(e => e.ExpenseId)
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_ExpensePayment_Expense");
+
                 entity.HasOne(e => e.PurchasePayment)
                     .WithOne()
                     .HasForeignKey<ExpensePayment>(e => e.PurchasePaymentId)
                     .OnDelete(DeleteBehavior.Restrict)
                     .HasConstraintName("FK_ExpensePayment_PurchasePayment");
+
                 entity.HasOne(e => e.RecordedByUser)
                     .WithMany()
                     .HasForeignKey(e => e.RecordedByUserId)
@@ -1366,10 +1408,43 @@ namespace smart_corporate_cafeteria_management.Data
                     .IsUnique()
                     .HasFilter("[PurchasePaymentId] IS NOT NULL")
                     .HasDatabaseName("UQ_ExpensePayment_PurchasePayment");
+
                 entity.HasIndex(e => new { e.ExpenseId, e.PaymentDate })
                     .HasDatabaseName("IX_ExpensePayment_Expense_Date");
+
                 entity.HasIndex(e => e.RecordedByUserId)
                     .HasDatabaseName("IX_ExpensePayment_RecordedByUserId");
+            });
+
+            // ======================================
+            // FOOD SAFETY & HYGIENE
+            // ======================================
+
+            modelBuilder.Entity<HygieneChecklist>(entity =>
+            {
+                entity.ToTable("HygieneChecklists");
+                entity.HasKey(c => c.ChecklistId);
+                entity.HasOne(c => c.AssignedStaff)
+                    .WithMany()
+                    .HasForeignKey(c => c.AssignedStaffId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<HygieneExecution>(entity =>
+            {
+                entity.ToTable("HygieneExecutions");
+                entity.HasKey(e => e.ExecutionId);
+                entity.Property(e => e.ExecutionDate).HasColumnType("date");
+                entity.HasOne(e => e.Checklist)
+                    .WithMany(c => c.Executions)
+                    .HasForeignKey(e => e.ChecklistId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne(e => e.RecordedByUser)
+                    .WithMany()
+                    .HasForeignKey(e => e.RecordedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                // Only one result per checklist per day.
+                entity.HasIndex(e => new { e.ChecklistId, e.ExecutionDate }).IsUnique();
             });
         }
     }

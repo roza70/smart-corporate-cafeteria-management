@@ -1,14 +1,32 @@
-@{ ViewData["Title"] = "Food Safety & Hygiene"; }
+﻿@using Microsoft.EntityFrameworkCore
+@using smart_corporate_cafeteria_management.Data
+@inject CafeteriaDbContext Db
+@{
+    ViewData["Title"] = "Food Safety & Hygiene";
+
+    var today = DateTime.Today;
+    var weekStart = today.AddDays(-(int)today.DayOfWeek);
+
+    var checklists = await Db.HygieneChecklists.AsNoTracking().Where(c => c.IsActive).ToListAsync();
+    var results = await Db.HygieneExecutions.AsNoTracking().Where(e => e.ExecutionDate >= weekStart).ToListAsync();
+    var current = checklists
+        .Select(c => results.Where(e => e.ChecklistId == c.ChecklistId && (c.Frequency == "Weekly" || e.ExecutionDate == today))
+                            .OrderByDescending(e => e.ExecutionDate).FirstOrDefault())
+        .ToList();
+
+    var readings = await Db.TemperatureReadings.AsNoTracking().OrderByDescending(r => r.RecordedAt).ToListAsync();
+}
 <div class="container-fluid fs-page">
-    <header class="fs-hero d-flex justify-content-between align-items-center gap-3 flex-wrap">
-        <div><div class="fs-kicker">Module 10 · Kitchen assurance</div><h1>Food Safety &amp; Hygiene</h1><p>Monitor daily hygiene, storage temperatures, inspections, and corrective actions.</p></div>
-        <div class="d-flex gap-2"><a class="btn btn-light fw-bold" asp-action="DailyChecklist"><i class="bi bi-check2-square me-1"></i>Daily checklist</a>@if(User.IsInRole("Admin")){<a class="btn btn-outline-light fw-bold" asp-action="InspectionCreate"><i class="bi bi-plus-lg me-1"></i>New inspection</a>}</div>
-    </header>
     @await Html.PartialAsync("_SectionNav")
-    <div class="row g-3">
-        @foreach(var card in new[]{("Inspections","TotalInspections","bi-clipboard2-check"),("Completed","CompletedInspections","bi-check-circle"),("Pending","PendingInspections","bi-hourglass-split"),("Critical issues","CriticalIssues","bi-exclamation-octagon"),("Temperature violations","TemperatureViolations","bi-thermometer-high"),("Resolved issues","ResolvedIssues","bi-shield-check")}){<div class="col-6 col-xl-2"><div class="fs-card"><div class="fs-stat"><span class="fs-icon"><i class="bi @card.Item3"></i></span><div><div class="fs-label">@card.Item1</div><div class="fs-value">@(ViewData[card.Item2] ?? 0)</div></div></div></div></div>}
-    </div>
-    <div class="row g-3 fs-section"><div class="col-xl-7"><section class="fs-card"><div class="d-flex justify-content-between mb-3"><h2>Today's hygiene checklist</h2><a asp-action="DailyChecklist">Open checklist</a></div><div class="fs-empty"><i class="bi bi-list-check"></i>No checklist items have been recorded for today.</div></section></div><div class="col-xl-5"><section class="fs-card"><div class="d-flex justify-content-between mb-3"><h2>Temperature monitoring</h2><a asp-action="Temperature">View readings</a></div><div class="fs-callout">Limits are configured by food-safety policy; this UI does not assume regulatory values.</div><div class="fs-empty mt-3"><i class="bi bi-thermometer"></i>No readings have been recorded.</div></section></div></div>
-    <div class="row g-3 fs-section"><div class="col-lg-6"><section class="fs-card"><div class="d-flex justify-content-between"><h2>Open safety issues</h2><a asp-action="Issues">View all</a></div><div class="fs-empty"><i class="bi bi-shield-exclamation"></i>No open safety issues.</div></section></div><div class="col-lg-6"><section class="fs-card"><div class="d-flex justify-content-between"><h2>Recent inspection activity</h2><a asp-action="Inspections">History</a></div><div class="fs-empty"><i class="bi bi-clock-history"></i>No inspection activity has been recorded.</div></section></div></div>
-    <section class="fs-card fs-section"><div class="d-flex justify-content-between"><h2>Corrective action progress</h2><span class="fs-badge fs-neutral">No actions recorded</span></div><div class="fs-progress"><span style="width:0%"></span></div><p class="fs-help mt-2 mb-0">Progress will appear when corrective actions are connected to the backend.</p></section>
+
+    <section class="fs-card mb-3">
+        <h2>Today</h2>
+        <p>Active checklists: <strong>@checklists.Count</strong></p>
+        <p>Completed: <strong>@current.Count(e => e?.Status == "Completed")</strong></p>
+        <p>Pending: <strong>@current.Count(e => e == null)</strong></p>
+        <p>Failed: <strong>@current.Count(e => e?.Status == "Failed")</strong></p>
+        <p>Temperature violations: <strong>@readings.Count(r => r.IsViolation)</strong></p>
+        <a class="btn fs-btn me-2" asp-action="DailyChecklist">Today's checklist</a>
+        <a class="btn fs-outline" asp-action="Temperature">Temperature</a>
+    </section>
 </div>

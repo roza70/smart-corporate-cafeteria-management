@@ -1,2 +1,55 @@
-@{ ViewData["Title"] = "Checklist Details"; }
-<div class="container fs-page"><header class="fs-hero"><div class="fs-kicker">Cleaning checklist</div><h1>Checklist details</h1><p>Configuration and completion history.</p></header>@await Html.PartialAsync("_SectionNav")<div class="row g-3"><section class="col-lg-6"><div class="fs-card"><h2>Checklist information</h2><dl class="row mb-0"><dt class="col-5">Area</dt><dd class="col-7">—</dd><dt class="col-5">Activity</dt><dd class="col-7">—</dd><dt class="col-5">Frequency</dt><dd class="col-7">—</dd><dt class="col-5">Responsible staff</dt><dd class="col-7">—</dd><dt class="col-5">Status</dt><dd class="col-7"><span class="fs-badge fs-pending">Pending</span></dd></dl><a asp-action="ChecklistEdit" asp-route-id="@ViewBag.ChecklistId" class="btn fs-outline mt-3">Edit</a></div></section><section class="col-lg-6"><div class="fs-card"><h2>Checklist history</h2><div class="fs-empty"><i class="bi bi-clock-history"></i>No completion history recorded.</div></div></section></div></div>
+﻿@model HygieneChecklist
+@{
+    ViewData["Title"] = "Checklist Details";
+}
+<div class="container fs-page">
+    @await Html.PartialAsync("_SectionNav")
+    <div class="row g-3">
+        <section class="col-lg-5">
+            <div class="fs-card">
+                <h2>Checklist information</h2>
+                <dl class="row mb-0">
+                    <dt class="col-5">Area</dt>
+                    <dd class="col-7">@Model.Area</dd>
+                    <dt class="col-5">Activity</dt>
+                    <dd class="col-7">@Model.Activity</dd>
+                    <dt class="col-5">Frequency</dt>
+                    <dd class="col-7">@Model.Frequency</dd>
+                    <dt class="col-5">Responsible staff</dt>
+                    <dd class="col-7">@Model.AssignedStaff?.StaffName</dd>
+                    <dt class="col-5">State</dt>
+                    <dd class="col-7">@(Model.IsActive ? "Active" : "Inactive")</dd>
+                    <dt class="col-5">Instructions</dt>
+                    <dd class="col-7">@(Model.Notes ?? "—")</dd>
+                </dl>
+                @if (ViewBag.CanManage)
+                {
+                    <a asp-action="ChecklistEdit" asp-route-id="@Model.ChecklistId" class="btn fs-outline mt-3">Edit</a>
+                }
+            </div>
+        </section>
+        <section class="col-lg-7">
+            <div class="fs-card">
+                <h2>Checklist history</h2>
+                @if (!Model.Executions.Any())
+                {
+                    <div class="fs-empty"><i class="bi bi-clock-history"></i>No completion history recorded.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table fs-table">
+                            <thead><tr><th>Date</th><th>Result</th><th>Recorded by</th><th>Time</th><th>Remarks</th></tr></thead>
+                            <tbody>
+                                @foreach (var e in Model.Executions.OrderByDescending(x => x.ExecutionDate))
+                                {
+                                    <tr><td>@e.ExecutionDate.ToString("dd MMM yyyy")</td><td>@e.Status</td><td>@e.RecordedByUser?.UserName</td><td>@e.RecordedAt.ToString("dd MMM, hh:mm tt")</td><td>@e.Remarks</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+    </div>
+</div>

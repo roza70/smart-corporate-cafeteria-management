@@ -1,0 +1,223 @@
+﻿@model smart_corporate_cafeteria_management.ViewModels.PurchaseInvoiceViewModel
+
+@{
+    ViewData["Title"] = "Purchase Invoice";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold">Purchase Invoice</h2>
+            <p class="text-muted mb-0">Invoice #@Model.InvoiceNumber</p>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary"
+                    onclick="window.print()">
+                <i class="bi bi-printer"></i> Print
+            </button>
+
+            <a asp-action="DownloadPdf"
+               asp-route-id="@Model.PurchaseId"
+               class="btn btn-danger">
+                <i class="bi bi-file-pdf"></i> Download PDF
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm invoice-card">
+        <div class="card-body p-4 p-md-5">
+
+            <div class="row mb-4">
+                <div class="col-md-7">
+                    <h3 class="fw-bold">CAFETERIA PURCHASE</h3>
+                    <p class="text-muted mb-0">Grocery Purchase Invoice</p>
+                </div>
+
+                <div class="col-md-5 text-md-end">
+                    <h5 class="fw-bold">INVOICE</h5>
+                    <p class="mb-1">
+                        <strong>Invoice No:</strong> @Model.InvoiceNumber
+                    </p>
+                    <p class="mb-1">
+                        <strong>Invoice Date:</strong>
+                        @Model.InvoiceDate.ToString("dd MMM yyyy")
+                    </p>
+                    <p class="mb-0">
+                        <strong>Purchase Date:</strong>
+                        @Model.PurchaseDate.ToString("dd MMM yyyy")
+                    </p>
+                </div>
+            </div>
+
+            <hr />
+
+            <div class="row my-4">
+                <div class="col-md-6">
+                    <h6 class="fw-bold text-uppercase">Supplier Details</h6>
+                    <p class="mb-1 fw-semibold">@Model.SupplierName</p>
+                    <p class="mb-1">@Model.ContactPerson</p>
+                    <p class="mb-1">@Model.SupplierPhone</p>
+                    <p class="mb-1">@Model.SupplierEmail</p>
+                    <p class="mb-0">@Model.SupplierAddress</p>
+                </div>
+
+                <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                    <h6 class="fw-bold text-uppercase">Payment Status</h6>
+
+                    @if (Model.IsPaid)
+                    {
+                        <span class="badge bg-success fs-6 px-3 py-2">
+                            PAID
+                        </span>
+
+                        <p class="mt-2 mb-1">
+                            <strong>Payment Date:</strong>
+                            @(Model.PaymentDate?.ToString("dd MMM yyyy hh:mm tt") ?? "N/A")
+                        </p>
+
+                        <p class="mb-1">
+                            <strong>Method:</strong>
+                            @(Model.PaymentMethod ?? "N/A")
+                        </p>
+
+                        <p class="mb-0">
+                            <strong>Transaction ID:</strong>
+                            @(Model.GatewayTransactionId ?? "N/A")
+                        </p>
+                    }
+                    else
+                    {
+                        <span class="badge bg-warning text-dark fs-6 px-3 py-2">
+                            PENDING
+                        </span>
+                        <p class="text-muted mt-2">
+                            Payment has not been verified yet.
+                        </p>
+                    }
+                </div>
+            </div>
+
+            <h6 class="fw-bold text-uppercase mb-3">Purchase Items</h6>
+
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Item</th>
+                            <th>Batch No.</th>
+                            <th>Expiry Date</th>
+                            <th class="text-end">Quantity</th>
+                            <th class="text-end">Unit Price</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Items.Count; i++)
+                        {
+                            var item = Model.Items[i];
+
+                            <tr>
+                                <td>@(i + 1)</td>
+                                <td>
+                                    <strong>@item.ItemName</strong>
+                                    @if (!string.IsNullOrWhiteSpace(item.ItemCode))
+                                    {
+                                        <br />
+                                        <small class="text-muted">@item.ItemCode</small>
+                                    }
+                                </td>
+                                <td>@(item.BatchNumber ?? "N/A")</td>
+                                <td>
+                                    @(item.ExpiryDate?.ToString("dd MMM yyyy") ?? "N/A")
+                                </td>
+                                <td class="text-end">
+                                    @item.Quantity.ToString("0.##") @item.Unit
+                                </td>
+                                <td class="text-end">
+                                    @item.UnitPrice.ToString("N2")
+                                </td>
+                                <td class="text-end">
+                                    @item.TotalPrice.ToString("N2")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="row justify-content-end mt-4">
+                <div class="col-md-5 col-lg-4">
+                    <div class="d-flex justify-content-between border-top pt-3">
+                        <h5 class="fw-bold">Grand Total</h5>
+                        <h5 class="fw-bold">
+                            BDT @Model.TotalAmount.ToString("N2")
+                        </h5>
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.Notes))
+            {
+                <div class="mt-4">
+                    <h6 class="fw-bold">Notes</h6>
+                    <p>@Model.Notes</p>
+                </div>
+            }
+
+            <hr class="mt-5" />
+
+            <div class="text-center text-muted">
+                <p class="mb-1">Thank you.</p>
+                <small>This is a system-generated purchase invoice.</small>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <a asp-controller="GroceryPurchase"
+           asp-action="Details"
+           asp-route-id="@Model.PurchaseId"
+           class="btn btn-outline-secondary">
+            Back to Purchase Details
+        </a>
+    </div>
+</div>
+
+<style>
+    @@media print {
+        body {
+            background: white !important;
+        }
+
+        .invoice-card {
+            border: none !important;
+            box-shadow: none !important;
+        }
+
+        .btn, nav, footer, .sidebar,
+        .navbar, .no-print {
+            display: none !important;
+        }
+
+        .container {
+            max-width: 100% !important;
+            width: 100% !important;
+        }
+
+        .card-body {
+            padding: 0 !important;
+        }
+
+        table {
+            page-break-inside: auto;
+        }
+
+        tr {
+            page-break-inside: avoid;
+        }
+    }
+</style>

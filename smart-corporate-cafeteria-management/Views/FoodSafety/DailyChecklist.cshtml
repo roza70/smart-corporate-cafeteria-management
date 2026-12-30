@@ -1,2 +1,66 @@
-@{ ViewData["Title"] = "Daily Checklist Execution"; }
-<div class="container fs-page"><header class="fs-hero"><div class="fs-kicker">Kitchen hygiene</div><h1>Today's checklist</h1><p>Complete assigned cleaning activities and attach evidence photos.</p></header>@await Html.PartialAsync("_SectionNav")<div class="fs-callout mb-3">Completion records, evidence files, and timestamps require backend integration.</div><form asp-controller="FoodSafety" asp-action="DailyChecklist" method="post" enctype="multipart/form-data"><section class="fs-card"><h2>Assigned activities</h2><div class="fs-empty"><i class="bi bi-list-check"></i>No checklist activities assigned for today.</div><div class="row g-3 mt-2"><div class="col-md-6"><label class="form-label fw-bold">Completion status</label><select name="Status" class="form-select"><option>Pending</option><option>Completed</option><option>Failed</option></select></div><div class="col-md-6"><label class="form-label fw-bold">Evidence photos</label><input name="EvidenceFiles" type="file" accept="image/*" multiple class="form-control" /></div><div class="col-12"><label class="form-label fw-bold">Remarks</label><textarea name="Remarks" rows="3" class="form-control"></textarea></div></div><button class="btn fs-btn mt-3">Save completion</button></section></form></div>
+﻿@using smart_corporate_cafeteria_management.ViewModels
+@model List<ChecklistRow>
+@{
+    ViewData["Title"] = "Cleaning Checklists"; bool canManage = ViewBag.CanManage; string? selected = ViewBag.Status;
+}
+<div class="container-fluid fs-page">
+    @await Html.PartialAsync("_SectionNav")
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    <section class="fs-card">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h2>Checklist register</h2>
+            <div class="d-flex gap-2">
+                <a class="btn fs-outline" asp-action="DailyChecklist">Today's checklist</a>
+                @if (canManage)
+                {
+                    <a class="btn fs-btn" asp-action="ChecklistCreate"><i class="bi bi-plus-lg me-1"></i>Create checklist</a>
+                }
+            </div>
+        </div>
+        <form method="get" asp-action="Checklists" class="row g-2 mb-3">
+            <div class="col-md-5"><input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search area or activity" aria-label="Search checklists" /></div>
+            <div class="col-md-3">
+                <select name="status" class="form-select" aria-label="Status">
+                    <option value="">All statuses</option>
+                    @foreach (var s in new[] { "Pending", "Completed", "Failed" })
+                    {
+                        <option selected="@(selected == s)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2"><button class="btn fs-outline w-100">Filter</button></div>
+        </form>
+        <div class="table-responsive">
+            <table class="table fs-table">
+                <thead><tr><th>Area</th><th>Activity</th><th>Frequency</th><th>Assigned staff</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var row in Model)
+                    {
+                        var c = row.Checklist;
+                        <tr>
+                            <td>@c.Area</td>
+                            <td>@c.Activity</td>
+                            <td>@c.Frequency</td>
+                            <td>@c.AssignedStaff?.StaffName</td>
+                            <td>@(c.IsActive ? row.Status : "Inactive")</td>
+                            <td class="text-nowrap">
+                                <a asp-action="ChecklistDetails" asp-route-id="@c.ChecklistId">Details</a>
+                                @if (canManage)
+                                {
+                                    <a class="ms-2" asp-action="ChecklistEdit" asp-route-id="@c.ChecklistId">Edit</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="6"><div class="fs-empty"><i class="bi bi-clipboard2"></i>No cleaning checklists found.</div></td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>

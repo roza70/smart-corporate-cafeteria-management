@@ -209,7 +209,8 @@
 
     <!-- Grand Total & Payment -->
     <div class="row justify-content-end">
-        <div class="col-md-6 col-lg-4">
+
+        <div class="col-md-6 col-lg-5">
 
             <div class="card border-0 shadow-sm rounded-4"
                  style="background:#FFF8F2;">
@@ -229,6 +230,34 @@
                         <span class="fw-semibold">Grocery Purchase</span>
                     </div>
 
+                    <!-- Invoice Actions -->
+                    <div class="d-grid gap-2 mb-4">
+
+                        <a asp-controller="Invoice"
+                           asp-action="Details"
+                           asp-route-id="@Model.PurchaseId"
+                           class="btn btn-outline-dark fw-semibold">
+
+                            <i class="bi bi-receipt me-2"></i>
+                            View Purchase Invoice
+
+                        </a>
+
+                        <a asp-controller="Invoice"
+                           asp-action="DownloadPdf"
+                           asp-route-id="@Model.PurchaseId"
+                           class="btn btn-outline-danger fw-semibold">
+
+                            <i class="bi bi-file-earmark-pdf me-2"></i>
+                            Download Invoice PDF
+
+                        </a>
+
+                    </div>
+
+                    <hr />
+
+                    <!-- Payment -->
                     @if (User.IsInRole("Admin") || User.IsInRole("Procurement Staff"))
                     {
                         <form asp-controller="Payment"
@@ -245,6 +274,7 @@
 
                                 <i class="bi bi-credit-card me-2"></i>
                                 Pay Now
+
                             </button>
 
                         </form>

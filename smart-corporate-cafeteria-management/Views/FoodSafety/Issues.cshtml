@@ -1,2 +1,14 @@
-@{ ViewData["Title"] = "Food Safety Issues"; }
-<div class="container-fluid fs-page"><header class="fs-hero d-flex justify-content-between flex-wrap gap-2"><div><div class="fs-kicker">Safety issue management</div><h1>Food safety issues</h1><p>Track hazards, severity, ownership, and corrective action status.</p></div><a asp-action="IssueCreate" class="btn btn-light fw-bold">Report issue</a></header>@await Html.PartialAsync("_SectionNav")<form class="row g-2 mb-3"><div class="col-md-4"><input type="search" class="form-control" placeholder="Search title or category" aria-label="Search issues" /></div><div class="col-md-3"><select class="form-select"><option>All severity levels</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></div><div class="col-md-3"><select class="form-select"><option>All statuses</option><option>Open</option><option>Under Investigation</option><option>Corrective Action Required</option><option>Resolved</option><option>Closed</option></select></div><div class="col-md-2"><button class="btn fs-outline w-100">Filter</button></div></form><section class="fs-card"><div class="table-responsive"><table class="table fs-table"><thead><tr><th>Issue</th><th>Category</th><th>Severity</th><th>Reported</th><th>Assigned to</th><th>Status</th><th></th></tr></thead><tbody><tr><td colspan="7"><div class="fs-empty"><i class="bi bi-shield-exclamation"></i>No safety issues reported.</div></td></tr></tbody></table></div></section></div>
+﻿@model List<SafetyIssue>
+<div class="container fs-page">
+@await Html.PartialAsync("_SectionNav")
+<section class="fs-card">
+<h2>Safety issues</h2>
+<a class="btn fs-btn mb-3" asp-action="IssueCreate">Report issue</a>
+<div class="table-responsive"><table class="table fs-table">
+<thead><tr><th>Date</th><th>Issue</th><th>Severity</th><th>Status</th><th>Corrective action</th><th></th></tr></thead>
+<tbody>
+@foreach (var x in Model) { <tr><td>@x.ReportedAt.ToString("dd MMM yyyy")</td><td>@x.Title</td><td>@x.Severity</td><td>@x.Status</td><td>@x.CorrectiveAction</td><td><a asp-action="IssueEdit" asp-route-id="@x.Id">Update</a></td></tr> }
+@if (!Model.Any()) { <tr><td colspan="6">No issues reported.</td></tr> }
+</tbody></table></div>
+</section>
+</div>

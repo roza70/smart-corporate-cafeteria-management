@@ -1,2 +1,14 @@
-@{ ViewData["Title"] = "Handling Inspections"; }
-<div class="container-fluid fs-page"><header class="fs-hero d-flex justify-content-between flex-wrap gap-2"><div><div class="fs-kicker">Food handling hygiene</div><h1>Handling inspections</h1><p>Review staff hygiene checks, observations, and outcomes.</p></div>@if(User.IsInRole("Admin")){<a asp-action="InspectionCreate" class="btn btn-light fw-bold">New inspection</a>}</header>@await Html.PartialAsync("_SectionNav")<form class="row g-2 mb-3"><div class="col-md-3"><input type="date" class="form-control" aria-label="From date" /></div><div class="col-md-3"><input type="date" class="form-control" aria-label="To date" /></div><div class="col-md-3"><select class="form-select"><option>All results</option><option>Passed</option><option>Pending</option><option>Failed</option></select></div><div class="col-md-3"><button class="btn fs-outline w-100">Filter</button></div></form><section class="fs-card"><div class="table-responsive"><table class="table fs-table"><thead><tr><th>Date</th><th>Staff</th><th>Inspector</th><th>Handwashing</th><th>Cross-contamination</th><th>Result</th><th></th></tr></thead><tbody><tr><td colspan="7"><div class="fs-empty"><i class="bi bi-clipboard2-check"></i>No inspections recorded.</div></td></tr></tbody></table></div></section></div>
+﻿@model List<FoodInspection>
+<div class="container fs-page">
+@await Html.PartialAsync("_SectionNav")
+<section class="fs-card">
+<h2>Inspections</h2>
+<a class="btn fs-btn mb-3" asp-action="InspectionCreate">New inspection</a>
+<div class="table-responsive"><table class="table fs-table">
+<thead><tr><th>Date</th><th>Area</th><th>Inspector</th><th>Result</th><th>Remarks</th></tr></thead>
+<tbody>
+@foreach (var x in Model) { <tr><td>@x.InspectedAt.ToString("dd MMM yyyy")</td><td>@x.Area</td><td>@x.Inspector</td><td>@x.Result</td><td>@x.Remarks</td></tr> }
+@if (!Model.Any()) { <tr><td colspan="5">No inspections yet.</td></tr> }
+</tbody></table></div>
+</section>
+</div>

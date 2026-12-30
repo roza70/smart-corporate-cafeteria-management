@@ -1,2 +1,16 @@
-@{ ViewData["Title"] = "New Handling Inspection"; }
-<div class="container fs-page"><header class="fs-hero"><div class="fs-kicker">Food handling hygiene</div><h1>New inspection</h1><p>Record observable hygiene and food-handling practices.</p></header>@await Html.PartialAsync("_SectionNav")<section class="fs-card"><form asp-controller="FoodSafety" asp-action="InspectionCreate" method="post"><div class="row g-3"><div class="col-md-4"><label class="form-label fw-bold">Staff member</label><select name="StaffId" class="form-select"><option value="">Select staff member</option></select></div><div class="col-md-4"><label class="form-label fw-bold">Inspection date</label><input name="InspectionDate" type="date" class="form-control" /></div><div class="col-md-4"><label class="form-label fw-bold">Inspector</label><input class="form-control" value="@User.Identity?.Name" readonly /></div>@foreach(var field in new[]{"Handwashing compliance","Gloves and protective clothing","Hair covering","Personal hygiene","Food handling practices","Cross-contamination prevention"}){<div class="col-md-6"><label class="form-label fw-bold">@field</label><select name="@field" class="form-select"><option>Pending</option><option>Compliant</option><option>Non-compliant</option></select></div>}<div class="col-12"><label class="form-label fw-bold">Inspection remarks</label><textarea name="Remarks" rows="3" class="form-control"></textarea></div><div class="col-md-4"><label class="form-label fw-bold">Overall result</label><select name="Result" class="form-select"><option>Pending</option><option>Passed</option><option>Failed</option></select></div></div><div class="d-flex gap-2 mt-4"><button class="btn fs-btn">Save inspection</button><a asp-action="Inspections" class="btn fs-outline">Cancel</a></div></form></section></div>
+﻿@model FoodInspection
+<div class="container fs-page">
+@await Html.PartialAsync("_SectionNav")
+<section class="fs-card">
+<h2>New inspection</h2>
+<form asp-action="InspectionCreate" method="post">
+<div asp-validation-summary="All" class="text-danger"></div>
+<label class="form-label">Area</label><input asp-for="Area" class="form-control mb-3" />
+<label class="form-label">Inspector name</label><input asp-for="Inspector" class="form-control mb-3" />
+<label class="form-label">Date and time</label><input asp-for="InspectedAt" type="datetime-local" class="form-control mb-3" />
+<label class="form-label">Result</label><select asp-for="Result" class="form-select mb-3"><option>Passed</option><option>Failed</option></select>
+<label class="form-label">Remarks</label><textarea asp-for="Remarks" class="form-control mb-3"></textarea>
+<button class="btn fs-btn">Save</button>
+</form>
+</section>
+</div>

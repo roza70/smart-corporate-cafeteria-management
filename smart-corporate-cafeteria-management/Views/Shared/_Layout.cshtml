@@ -29,6 +29,7 @@
     var isEmployee = User.IsInRole("Employee");
     var isProcurementStaff = User.IsInRole("Procurement Staff");
     var isCook = false;
+
     if (isKitchenStaff)
     {
         var me = await UserManager.GetUserAsync(User);
@@ -38,6 +39,7 @@
                 .Where(a => a.StaffID == me.StaffID)
                 .Join(DbContext.StaffRoles, a => a.RoleID, r => r.RoleID, (a, r) => r.RoleName)
                 .ToListAsync();
+
             isCook = (names.Contains("Chef") || names.Contains("Cook"))
                 && !names.Contains("Cafeteria Manager")
                 && !names.Contains("Meal Collection Operator");
@@ -700,25 +702,25 @@
                 <div class="sidebar-label">Cafeteria Operations</div>
 
                 <nav>
-@if (!isCook)
-{
-                    <a asp-controller="FoodCategory"
-                       asp-action="Index"
-                       class="sidebar-link @(currentController == "FoodCategory" ? "active" : "")">
-                        <i class="bi bi-tags-fill"></i>
-                        Food Categories
-                    </a>
-}
+                    @if (!isCook)
+                    {
+                        <a asp-controller="FoodCategory"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "FoodCategory" ? "active" : "")">
+                            <i class="bi bi-tags-fill"></i>
+                            Food Categories
+                        </a>
+                    }
 
-@if (!isCook)
-{
-                    <a asp-controller="FoodItem"
-                       asp-action="Index"
-                       class="sidebar-link @(currentController == "FoodItem" ? "active" : "")">
-                        <i class="bi bi-egg-fried"></i>
-                        Food Items
-                    </a>
-}
+                    @if (!isCook)
+                    {
+                        <a asp-controller="FoodItem"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "FoodItem" ? "active" : "")">
+                            <i class="bi bi-egg-fried"></i>
+                            Food Items
+                        </a>
+                    }
 
                     @if (isAdmin)
                     {
@@ -746,50 +748,50 @@
                         </a>
                     }
 
-@if (!isCook)
-{
-                    <a asp-controller="MealCollection"
-                       asp-action="Index"
-                       class="sidebar-link @(currentController == "MealCollection" && currentAction != "History" ? "active" : "")">
-                        <i class="bi bi-qr-code-scan"></i>
-                        Meal Collection
-                    </a>
-}
+                    @if (!isCook)
+                    {
+                        <a asp-controller="MealCollection"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "MealCollection" && currentAction != "History" ? "active" : "")">
+                            <i class="bi bi-qr-code-scan"></i>
+                            Meal Collection
+                        </a>
+                    }
 
-@if (!isCook)
-{
-                    <a asp-controller="MealCollection"
-                       asp-action="History"
-                       class="sidebar-link @(currentController == "MealCollection" && currentAction == "History" ? "active" : "")">
-                        <i class="bi bi-clock-history"></i>
-                        Meal Collection History
-                    </a>
-}
+                    @if (!isCook)
+                    {
+                        <a asp-controller="MealCollection"
+                           asp-action="History"
+                           class="sidebar-link @(currentController == "MealCollection" && currentAction == "History" ? "active" : "")">
+                            <i class="bi bi-clock-history"></i>
+                            Meal Collection History
+                        </a>
+                    }
 
-@* demand-admin-only *@
-@if (isAdmin)
-{
-                    <a asp-controller="DailyMealDemand"
-                       asp-action="Index"
-                       class="sidebar-link @(currentController == "DailyMealDemand" && currentAction == "Index" ? "active" : "")">
-                        <i class="bi bi-calendar-check"></i>
-                        Daily Meal Demand
-                    </a>
+                    @* demand-admin-only *@
+                    @if (isAdmin)
+                    {
+                        <a asp-controller="DailyMealDemand"
+                           asp-action="Index"
+                           class="sidebar-link @(currentController == "DailyMealDemand" && currentAction == "Index" ? "active" : "")">
+                            <i class="bi bi-calendar-check"></i>
+                            Daily Meal Demand
+                        </a>
 
-                    <a asp-controller="DailyMealDemand"
-                       asp-action="DailyReport"
-                       class="sidebar-link @(currentController == "DailyMealDemand" && currentAction == "DailyReport" ? "active" : "")">
-                        <i class="bi bi-calendar-day"></i>
-                        Daily Demand Report
-                    </a>
+                        <a asp-controller="DailyMealDemand"
+                           asp-action="DailyReport"
+                           class="sidebar-link @(currentController == "DailyMealDemand" && currentAction == "DailyReport" ? "active" : "")">
+                            <i class="bi bi-calendar-day"></i>
+                            Daily Demand Report
+                        </a>
 
-                    <a asp-controller="DailyMealDemand"
-                       asp-action="WeeklyReport"
-                       class="sidebar-link @(currentController == "DailyMealDemand" && currentAction == "WeeklyReport" ? "active" : "")">
-                        <i class="bi bi-calendar-week"></i>
-                        Weekly Demand Report
-                    </a>
-}
+                        <a asp-controller="DailyMealDemand"
+                           asp-action="WeeklyReport"
+                           class="sidebar-link @(currentController == "DailyMealDemand" && currentAction == "WeeklyReport" ? "active" : "")">
+                            <i class="bi bi-calendar-week"></i>
+                            Weekly Demand Report
+                        </a>
+                    }
 
                     <a asp-controller="Recipe"
                        asp-action="Index"
@@ -960,19 +962,21 @@
                         </a>
                     }
 
-@if (!isCook)
-{
-                    <a asp-controller="MealCollection"
-                       asp-action="History"
-                       class="sidebar-link @(currentController == "MealCollection" && currentAction == "History" ? "active" : "")">
-                        <i class="bi bi-clock-history"></i>
-                        Meal History
-                    </a>
-}
+                    @if (!isCook)
+                    {
+                        <a asp-controller="MealCollection"
+                           asp-action="History"
+                           class="sidebar-link @(currentController == "MealCollection" && currentAction == "History" ? "active" : "")">
+                            <i class="bi bi-clock-history"></i>
+                            Meal History
+                        </a>
+                    }
                 </nav>
             }
 
-            <!-- MANAGEMENT -->
+            @*
+            <!-- MANAGEMENT - TEMPORARILY HIDDEN -->
+
             @if (isAdmin)
             {
                 <div class="sidebar-label">Management</div>
@@ -984,10 +988,9 @@
                         <i class="bi bi-bar-chart-fill"></i>
                         Reports &amp; Analytics
                     </a>
-
-                  
                 </nav>
             }
+            *@
 
             <!-- PROFILE & COMMUNITY FEEDBACK -->
             @if (User.Identity?.IsAuthenticated == true)
@@ -1064,6 +1067,7 @@
                             <i class="bi bi-robot" aria-hidden="true"></i>
                         </a>
                     }
+
                     <div class="profile-pill">
                         <div class="profile-avatar">@avatarInitial</div>
                         <div class="profile-text">
@@ -1111,7 +1115,7 @@
     <script src="~/js/site.js" asp-append-version="true"></script>
 
     <script>
-        (function () {
+        (function() {
             const toggleBtn = document.getElementById('sidebarToggleBtn');
             const closeBtn = document.getElementById('sidebarCloseBtn');
             const backdrop = document.getElementById('sidebarBackdrop');
@@ -1121,10 +1125,11 @@
             }
 
             if (toggleBtn) {
-                toggleBtn.addEventListener('click', function () {
+                toggleBtn.addEventListener('click', function() {
                     document.body.classList.toggle('sidebar-open');
                 });
             }
+
             if (closeBtn) closeBtn.addEventListener('click', closeSidebar);
             if (backdrop) backdrop.addEventListener('click', closeSidebar);
         })();

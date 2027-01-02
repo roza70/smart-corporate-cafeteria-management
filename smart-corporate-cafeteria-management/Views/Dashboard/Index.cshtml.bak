@@ -1,0 +1,326 @@
+﻿@{
+    ViewData["Title"] = "Admin Dashboard";
+
+    DateTime wasteDate = ViewBag.WasteDate is DateTime date
+        ? date
+        : DateTime.Today.AddDays(-1);
+
+    decimal totalWasteGrams = ViewBag.YesterdayTotalWasteGrams == null
+        ? 0m : Convert.ToDecimal(ViewBag.YesterdayTotalWasteGrams);
+
+    decimal edibleSurplusGrams = ViewBag.YesterdayEdibleSurplusGrams == null
+        ? 0m : Convert.ToDecimal(ViewBag.YesterdayEdibleSurplusGrams);
+
+    decimal unsafeWasteGrams = ViewBag.YesterdayUnsafeWasteGrams == null
+        ? 0m : Convert.ToDecimal(ViewBag.YesterdayUnsafeWasteGrams);
+
+    decimal preparedGrams = ViewBag.YesterdayPreparedGrams == null
+        ? 0m : Convert.ToDecimal(ViewBag.YesterdayPreparedGrams);
+
+    decimal servedGrams = ViewBag.YesterdayServedGrams == null
+        ? 0m : Convert.ToDecimal(ViewBag.YesterdayServedGrams);
+
+    decimal servingSizeGrams = ViewBag.ServingSizeGrams == null
+        ? 500m : Convert.ToDecimal(ViewBag.ServingSizeGrams);
+
+    int estimatedPeopleFed = ViewBag.EstimatedPeopleFed == null
+        ? 0 : Convert.ToInt32(ViewBag.EstimatedPeopleFed);
+
+    decimal wastePercentage = preparedGrams > 0
+        ? (totalWasteGrams / preparedGrams) * 100m
+        : 0m;
+}
+
+<!-- HERO PHOTO BANNER -->
+<section class="sc-hero-banner"
+         style="background-image: url('@Url.Content("~/images/banner-admin.jpg")');">
+    <div class="sc-hero-banner__inner">
+        <div>
+            <span class="sc-eyebrow">
+                <i class="bi bi-shield-check"></i>
+                Executive Overview
+            </span>
+            <h2 class="sc-hero-title">Admin Dashboard</h2>
+            <p class="sc-hero-subtitle">
+                Monitor daily cafeteria participation, menus, inventory, procurement,
+                and sustainability impact from one calm command center.
+            </p>
+            <div class="sc-hero-actions">
+                <a asp-controller="DailyMenu" asp-action="Index" class="sc-btn-glass">
+                    <i class="bi bi-calendar3"></i>
+                    Daily Menus
+                </a>
+                <a asp-controller="MealCollection" asp-action="Index" class="sc-btn-glass-outline">
+                    <i class="bi bi-qr-code-scan"></i>
+                    Meal Collection
+                </a>
+                <a asp-controller="Employee" asp-action="Index" class="sc-btn-glass-outline">
+                    <i class="bi bi-people"></i>
+                    Employees
+                </a>
+            </div>
+        </div>
+        <span class="sc-glass-chip">
+            <i class="bi bi-calendar-event"></i>
+            @DateTime.Today.ToString("dd MMM yyyy")
+        </span>
+    </div>
+</section>
+
+<!-- CORE METRICS -->
+<div class="row g-3 g-xl-4 mb-4">
+
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Total Employees</p>
+                <span class="sc-kpi-icon sc-icon-terracotta">
+                    <i class="bi bi-people-fill"></i>
+                </span>
+            </div>
+            <h3 class="sc-kpi-value">@ViewBag.TotalEmployees</h3>
+            <p class="sc-kpi-meta">Registered workforce profiles</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Departments</p>
+                <span class="sc-kpi-icon sc-icon-forest">
+                    <i class="bi bi-diagram-3-fill"></i>
+                </span>
+            </div>
+            <h3 class="sc-kpi-value">@ViewBag.Departments</h3>
+            <p class="sc-kpi-meta">Active corporate teams</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Daily Menus</p>
+                <span class="sc-kpi-icon sc-icon-gold">
+                    <i class="bi bi-journal-text"></i>
+                </span>
+            </div>
+            <h3 class="sc-kpi-value">@ViewBag.DailyMenus</h3>
+            <p class="sc-kpi-meta">Scheduled cafeteria menus</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Meal Collections</p>
+                <span class="sc-kpi-icon sc-icon-success">
+                    <i class="bi bi-qr-code-scan"></i>
+                </span>
+            </div>
+            <h3 class="sc-kpi-value">@ViewBag.MealCollections</h3>
+            <p class="sc-kpi-meta">Total verified meal pickups</p>
+        </div>
+    </div>
+
+</div>
+
+<!-- QUICK ACCESS SHORTCUTS -->
+<div class="mb-5">
+    <div class="sc-section-head">
+        <div>
+            <h3 class="sc-section-title">Quick Actions</h3>
+            <p class="sc-section-sub">Jump directly into everyday cafeteria operations</p>
+        </div>
+    </div>
+    <div class="row g-3">
+        <div class="col-6 col-md-4 col-xl-2">
+            <a asp-controller="DailyMenu" asp-action="Index" class="sc-quick-link">
+                <i class="bi bi-calendar3 fs-5 text-success"></i>
+                <span>Daily Menu</span>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <a asp-controller="Recipe" asp-action="Index" class="sc-quick-link">
+                <i class="bi bi-journal-richtext fs-5" style="color:var(--sc-terracotta);"></i>
+                <span>Recipes</span>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <a asp-controller="NutritionAnalysis" asp-action="Index" class="sc-quick-link">
+                <i class="bi bi-clipboard-data fs-5 text-success"></i>
+                <span>Nutrition</span>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <a asp-controller="Inventory" asp-action="Index" class="sc-quick-link">
+                <i class="bi bi-box-seam fs-5" style="color:var(--sc-warning);"></i>
+                <span>Inventory</span>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <a asp-controller="GroceryPurchase" asp-action="Index" class="sc-quick-link">
+                <i class="bi bi-cart-check fs-5" style="color:var(--sc-terracotta);"></i>
+                <span>Purchases</span>
+            </a>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+            <a asp-controller="FoodWaste" asp-action="Index" class="sc-quick-link">
+                <i class="bi bi-recycle fs-5 text-success"></i>
+                <span>Food Waste</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- FOOD WASTE & SUSTAINABILITY -->
+<div class="sc-section-head">
+    <div>
+        <h3 class="sc-section-title">
+            Food Waste Awareness
+        </h3>
+        <p class="sc-section-sub">
+            Yesterday's snapshot &bull; <strong>@wasteDate.ToString("dd MMM yyyy")</strong>
+            @if (preparedGrams > 0)
+            {
+                <span class="ms-2 sc-badge sc-badge-neutral">
+                    Waste Rate: @wastePercentage.ToString("N1")%
+                </span>
+            }
+        </p>
+    </div>
+    <a asp-controller="FoodWaste" asp-action="Index" class="btn btn-outline-sc-forest btn-sm">
+        Open Waste Log <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+</div>
+
+<div class="row g-3 g-xl-4 mb-4">
+
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Total Food Waste</p>
+                <span class="sc-kpi-icon sc-icon-terracotta">
+                    <i class="bi bi-trash3"></i>
+                </span>
+            </div>
+            <h3 class="sc-kpi-value">@((totalWasteGrams / 1000m).ToString("N2")) kg</h3>
+            <p class="sc-kpi-meta">Edible surplus + unsafe waste</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Edible Surplus</p>
+                <span class="sc-kpi-icon sc-icon-success">
+                    <i class="bi bi-box2-heart"></i>
+                </span>
+            </div>
+            <h3 class="sc-kpi-value" style="color:var(--sc-success);">
+                @((edibleSurplusGrams / 1000m).ToString("N2")) kg
+            </h3>
+            <p class="sc-kpi-meta">Candidate for donation after safety checks</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Unsafe Waste</p>
+                <span class="sc-kpi-icon sc-icon-danger">
+                    <i class="bi bi-exclamation-octagon"></i>
+                </span>
+            </div>
+            <h3 class="sc-kpi-value" style="color:var(--sc-danger);">
+                @((unsafeWasteGrams / 1000m).ToString("N2")) kg
+            </h3>
+            <p class="sc-kpi-meta">Not suitable for donation</p>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-xl-3">
+        <div class="sc-kpi-card">
+            <div class="sc-kpi-top">
+                <p class="sc-kpi-label">Estimated People Fed</p>
+                <span class="sc-kpi-icon sc-icon-gold">
+                    <i class="bi bi-heart-fill"></i>
+                </span>
+            </div>
+            <h3 class="sc-kpi-value" style="color:var(--sc-terracotta);">@estimatedPeopleFed</h3>
+            <p class="sc-kpi-meta">Based on edible surplus only</p>
+        </div>
+    </div>
+
+</div>
+
+<!-- EDITORIAL DONATION AWARENESS CARD -->
+<div class="sc-awareness-card">
+    <div class="sc-awareness-media"
+         style="background-image: url('@Url.Content("~/images/dal-editorial.jpg")');">
+        <div class="sc-awareness-media__caption">
+            <span class="sc-eyebrow mb-1" style="color:#f3c8a9;">Sustainability</span>
+            <h4 class="font-editorial text-white fw-bold mb-1">Every Meal Matters</h4>
+            <p class="small mb-0" style="color:rgba(255,255,255,0.82);">
+                Reduce Waste &bull; Share Hope &bull; Feed Lives
+            </p>
+        </div>
+    </div>
+
+    <div class="sc-awareness-content">
+        <span class="sc-eyebrow sc-eyebrow--dark mb-2">
+            <i class="bi bi-lightbulb"></i>
+            Yesterday's Surplus Insight
+        </span>
+
+        <h4 class="font-editorial fw-bold mb-2" style="color:var(--sc-forest);">
+            Don't Waste Good Food &mdash; Someone Out There Needs It
+        </h4>
+
+        @if (edibleSurplusGrams > 0)
+        {
+            <p class="text-muted mb-3">
+                Yesterday, <strong>@edibleSurplusGrams.ToString("N0") g</strong> of safe edible
+                surplus food was recorded. At <strong>@servingSizeGrams.ToString("N0") g</strong>
+                per serving, that equals roughly
+                <strong>@estimatedPeopleFed @(estimatedPeopleFed == 1 ? "meal" : "meals")</strong>.
+            </p>
+
+            <div class="sc-calc-strip mb-3">
+                <div>
+                    <div class="sc-calc-label">Edible Surplus</div>
+                    <div class="sc-calc-val">@edibleSurplusGrams.ToString("N0") g</div>
+                </div>
+                <div>
+                    <div class="sc-calc-label">Serving Size</div>
+                    <div class="sc-calc-val">@servingSizeGrams.ToString("N0") g</div>
+                </div>
+                <div>
+                    <div class="sc-calc-label">Est. Meals</div>
+                    <div class="sc-calc-val" style="color:var(--sc-terracotta);">
+                        @estimatedPeopleFed
+                        <small class="text-muted fw-normal fs-6">
+                            (@((servingSizeGrams > 0 ? edibleSurplusGrams / servingSizeGrams : 0m).ToString("N2")))
+                        </small>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <p class="text-muted mb-3">
+                No edible surplus food was recorded yesterday. Great work keeping
+                meal planning aligned with actual demand!
+            </p>
+        }
+
+        <div class="sc-safety-note">
+            <i class="bi bi-shield-check fs-5" style="color:var(--sc-forest); flex-shrink:0;"></i>
+            <div>
+                <strong>Food Safety Comes First.</strong>
+                Only food meeting proper storage, temperature, and handling guidelines
+                is suitable for donation. Unsafe food must never be donated. The people-fed
+                figure is an estimate, not a record of actual donations.
+            </div>
+        </div>
+    </div>
+</div>

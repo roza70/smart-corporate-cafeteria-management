@@ -61,6 +61,12 @@ namespace smart_corporate_cafeteria_management.Controllers
                     nameof(feedback.MealDate),
                     "Please select the lunch date you are reviewing.");
             }
+            else if (feedback.MealDate.Value.Date > DateTime.Today)
+            {
+                ModelState.AddModelError(
+                    nameof(feedback.MealDate),
+                    "Future dates are not allowed for feedback.");
+            }
 
             if (!ModelState.IsValid)
                 return View(feedback);
@@ -287,6 +293,12 @@ namespace smart_corporate_cafeteria_management.Controllers
                 ModelState.AddModelError(
                     nameof(model.MealDate),
                     "Please select the lunch date.");
+            }
+            else if (model.MealDate.Value.Date > DateTime.Today)
+            {
+                ModelState.AddModelError(
+                    nameof(model.MealDate),
+                    "Future dates are not allowed for feedback.");
             }
 
             if (!ModelState.IsValid)

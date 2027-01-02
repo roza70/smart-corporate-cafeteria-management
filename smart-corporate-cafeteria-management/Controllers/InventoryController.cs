@@ -1,5 +1,4 @@
-﻿
-using System.Data;
+﻿using System.Data;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -30,6 +29,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             var inventoryItems = await _context.InventoryItems
                 .Include(i => i.InventoryCategory)
                 .Include(i => i.Ingredient)
+                .Include(i => i.InventoryBatches)
                 .OrderBy(i => i.ItemName)
                 .ToListAsync();
 
@@ -194,6 +194,31 @@ namespace smart_corporate_cafeteria_management.Controllers
             return View(inventoryItem);
         }
 
+        // POST: Inventory/SetStatus
+        // Safely activate or deactivate an inventory item.
+        // This preserves existing batches and stock transaction history.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> SetStatus(int id, bool isActive)
+        {
+            var inventoryItem = await _context.InventoryItems
+                .FirstOrDefaultAsync(i => i.InventoryItemId == id);
+
+            if (inventoryItem == null)
+                return NotFound();
+
+            inventoryItem.IsActive = isActive;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = isActive
+                ? "Inventory item activated successfully."
+                : "Inventory item deactivated successfully.";
+
+            return RedirectToAction(nameof(Index));
+        }
+
         // GET: Inventory/Details/5
         [Authorize(Roles = "Admin,Kitchen Staff,Procurement Staff")]
         public async Task<IActionResult> Details(int? id)
@@ -221,12 +246,12 @@ namespace smart_corporate_cafeteria_management.Controllers
 
         // GET: Inventory/StockIn
         [Authorize(Roles = "Admin,Procurement Staff")]
-        public async Task<IActionResult> StockIn()
+        public async Task<IActionResult> StockIn(int? inventoryItemId)
         {
             if (!await CanPerformStockInAsync())
                 return Forbid();
 
-            await LoadStockInDropdownsAsync();
+            await LoadStockInDropdownsAsync(inventoryItemId);
 
             return View();
         }
@@ -325,12 +350,12 @@ namespace smart_corporate_cafeteria_management.Controllers
 
         // GET: Inventory/StockOut
         [Authorize(Roles = "Admin,Procurement Staff,Kitchen Staff")]
-        public async Task<IActionResult> StockOut()
+        public async Task<IActionResult> StockOut(int? inventoryItemId)
         {
             if (!await CanPerformStockOutAsync())
                 return Forbid();
 
-            await LoadStockOutDropdownsAsync();
+            await LoadStockOutDropdownsAsync(inventoryItemId);
 
             return View();
         }

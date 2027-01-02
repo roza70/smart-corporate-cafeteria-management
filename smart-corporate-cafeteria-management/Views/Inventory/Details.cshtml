@@ -11,11 +11,42 @@
         .OrderByDescending(t => t.TransactionDate)
         .ToList() ?? new List<smart_corporate_cafeteria_management.Models.StockTransaction>();
 
-    decimal currentStock = batches.Sum(b => b.RemainingQuantity);
+    var today = DateTime.Today;
+
+    // Total remaining stock from all batches.
+    decimal totalRemainingStock = batches.Sum(b => b.RemainingQuantity);
+
+    // Usable stock excludes expired batches.
+    decimal currentStock = batches
+        .Where(b =>
+            b.RemainingQuantity > 0 &&
+            (!b.ExpiryDate.HasValue || b.ExpiryDate.Value.Date >= today))
+        .Sum(b => b.RemainingQuantity);
+
+    // Total received includes all batches.
     decimal totalReceived = batches.Sum(b => b.ReceivedQuantity);
 
-    bool isLowStock = currentStock <= Model.MinimumStockLevel;
-    bool needsReorder = currentStock <= Model.ReorderLevel;
+    // Remaining stock from expired batches.
+    decimal expiredRemainingStock = batches
+        .Where(b =>
+            b.RemainingQuantity > 0 &&
+            b.ExpiryDate.HasValue &&
+            b.ExpiryDate.Value.Date < today)
+        .Sum(b => b.RemainingQuantity);
+
+    // Stock status priority.
+    bool isOutOfStock = currentStock <= 0;
+
+    bool isLowStock = !isOutOfStock &&
+                      currentStock <= Model.MinimumStockLevel;
+
+    bool needsReorder = !isOutOfStock &&
+                       !isLowStock &&
+                       currentStock <= Model.ReorderLevel;
+
+    bool isNormalStock = !isOutOfStock &&
+                         !isLowStock &&
+                         !needsReorder;
 }
 
 <style>
@@ -58,22 +89,13 @@
         text-decoration: none;
     }
 
-    .btn-orange {
-        background: #A94730;
-        color: white;
-        border: none;
-        border-radius: 8px;
-        padding: 10px 18px;
-        font-weight: 600;
-        text-decoration: none;
-    }
-
-        .btn-orange:hover {
-            background: #783020;
-            color: white;
+        .btn-light-custom:hover {
+            background: #FFF1E8;
+            color: #783020;
         }
 
-    .summary-card, .content-card {
+    .summary-card,
+    .content-card {
         background: white;
         border-radius: 14px;
         padding: 22px;
@@ -130,16 +152,35 @@
         border-radius: 20px;
         font-size: 12px;
         font-weight: 600;
+        display: inline-block;
     }
 
-    .active-badge {
+    .active-badge,
+    .valid-badge {
         background: #E4F6EA;
         color: #218348;
     }
 
-    .inactive-badge {
+    .inactive-badge,
+    .expired-badge,
+    .out-stock-badge {
         background: #FCE8E6;
         color: #B3261E;
+    }
+
+    .low-stock-badge {
+        background: #FCE8E6;
+        color: #B3261E;
+    }
+
+    .reorder-badge {
+        background: #FFF3CD;
+        color: #856404;
+    }
+
+    .normal-stock-badge {
+        background: #E4F6EA;
+        color: #218348;
     }
 
     .low-stock {
@@ -183,6 +224,7 @@
         </div>
 
         <div class="d-flex flex-wrap gap-2">
+
             <a asp-action="Index" class="btn-light-custom">
                 <i class="bi bi-arrow-left"></i> Back to Inventory
             </a>
@@ -199,10 +241,12 @@
             @if (User.IsInRole("Admin") || User.IsInRole("Procurement Staff"))
             {
                 <a asp-action="StockIn"
+                   asp-route-inventoryItemId="@Model.InventoryItemId"
                    class="btn-light-custom">
                     <i class="bi bi-box-arrow-in-down"></i> Stock In
                 </a>
             }
+
         </div>
     </div>
 
@@ -252,12 +296,20 @@
     </div>
 
     <!-- Stock Alert -->
-    @if (isLowStock)
+    @if (isOutOfStock)
+    {
+        <div class="alert alert-danger mb-4">
+            <i class="bi bi-x-circle-fill"></i>
+            <strong>Out of Stock!</strong>
+            This inventory item currently has no usable stock.
+        </div>
+    }
+    else if (isLowStock)
     {
         <div class="alert alert-danger mb-4">
             <i class="bi bi-exclamation-triangle-fill"></i>
             <strong>Low Stock Alert!</strong>
-            Current stock has reached or fallen below the minimum stock level.
+            Current usable stock has reached or fallen below the minimum stock level.
         </div>
     }
     else if (needsReorder)
@@ -265,14 +317,26 @@
         <div class="alert alert-warning mb-4">
             <i class="bi bi-exclamation-circle-fill"></i>
             <strong>Reorder Required!</strong>
-            Current stock has reached the reorder level.
+            Current usable stock has reached the reorder level.
         </div>
     }
     else
     {
         <div class="alert alert-success mb-4">
             <i class="bi bi-check-circle-fill"></i>
-            Stock level is currently normal.
+            <strong>Stock Level Normal!</strong>
+            Current usable stock is above the reorder level.
+        </div>
+    }
+
+    <!-- Expired Stock Warning -->
+    @if (expiredRemainingStock > 0)
+    {
+        <div class="alert alert-warning mb-4">
+            <i class="bi bi-calendar-x-fill"></i>
+            <strong>Expired Stock Warning!</strong>
+            @expiredRemainingStock.ToString("N2") @Model.Unit
+            remaining stock belongs to expired batches and is excluded from Current Stock.
         </div>
     }
 
@@ -281,11 +345,13 @@
         <!-- Item Information -->
         <div class="col-lg-7">
             <div class="content-card">
+
                 <h5 class="section-title">
                     <i class="bi bi-box-seam"></i> Item Information
                 </h5>
 
                 <div class="row">
+
                     <div class="col-md-6">
                         <div class="info-label">Item Name</div>
                         <div class="info-value">@Model.ItemName</div>
@@ -339,6 +405,7 @@
                                 : Model.Description)
                         </div>
                     </div>
+
                 </div>
             </div>
         </div>
@@ -346,15 +413,52 @@
         <!-- Stock Status -->
         <div class="col-lg-5">
             <div class="content-card">
+
                 <h5 class="section-title">
                     <i class="bi bi-clipboard-data"></i> Stock Overview
                 </h5>
 
                 <p class="mb-2">
-                    <strong>Current Stock:</strong>
-                    <span class="@(isLowStock ? "low-stock" : "normal-stock")">
+                    <strong>Current Usable Stock:</strong>
+
+                    @if (isOutOfStock)
+                    {
+                        <span class="status-badge out-stock-badge">Out of Stock</span>
+                    }
+                    else if (isLowStock)
+                    {
+                        <span class="status-badge low-stock-badge">Low Stock</span>
+                    }
+                    else if (needsReorder)
+                    {
+                        <span class="status-badge reorder-badge">Reorder Required</span>
+                    }
+                    else
+                    {
+                        <span class="status-badge normal-stock-badge">In Stock</span>
+                    }
+
+                    <br />
+                    <span class="@(isOutOfStock || isLowStock ? "low-stock" : "normal-stock")">
                         @currentStock.ToString("N2") @Model.Unit
                     </span>
+                </p>
+
+                <p class="mb-2">
+                    <strong>Total Remaining Stock:</strong>
+                    @totalRemainingStock.ToString("N2") @Model.Unit
+                </p>
+
+                <p class="mb-2">
+                    <strong>Expired Remaining Stock:</strong>
+                    <span class="@(expiredRemainingStock > 0 ? "low-stock" : "normal-stock")">
+                        @expiredRemainingStock.ToString("N2") @Model.Unit
+                    </span>
+                </p>
+
+                <p class="mb-2">
+                    <strong>Total Received:</strong>
+                    @totalReceived.ToString("N2") @Model.Unit
                 </p>
 
                 <p class="mb-2">
@@ -370,9 +474,10 @@
                 <hr />
 
                 <p class="text-muted mb-0" style="font-size:13px">
-                    Current stock is calculated from the remaining quantities
-                    of all inventory batches.
+                    Current usable stock includes only positive remaining quantities
+                    from batches that have not expired. Expired batches are excluded.
                 </p>
+
             </div>
         </div>
 
@@ -380,6 +485,7 @@
 
     <!-- Batch History -->
     <div class="content-card mb-4">
+
         <h5 class="section-title">
             <i class="bi bi-boxes"></i> Stock Batch History
         </h5>
@@ -387,7 +493,9 @@
         @if (batches.Any())
         {
             <div class="table-responsive">
+
                 <table class="table table-hover">
+
                     <thead>
                         <tr>
                             <th>Batch Number</th>
@@ -396,24 +504,69 @@
                             <th>Supplier</th>
                             <th>Received Qty</th>
                             <th>Remaining Qty</th>
+                            <th>Batch Status</th>
                         </tr>
                     </thead>
+
                     <tbody>
+
                         @foreach (var batch in batches)
                         {
+                            bool isExpired = batch.ExpiryDate.HasValue &&
+                                             batch.ExpiryDate.Value.Date < today;
+
                             <tr>
+
                                 <td>@(batch.BatchNumber ?? "N/A")</td>
-                                <td>@batch.ReceivedDate.ToString("dd MMM yyyy")</td>
+
+                                <td>
+                                    @batch.ReceivedDate.ToString("dd MMM yyyy")
+                                </td>
+
                                 <td>
                                     @(batch.ExpiryDate?.ToString("dd MMM yyyy") ?? "N/A")
                                 </td>
-                                <td>@(batch.Supplier?.SupplierName ?? "N/A")</td>
-                                <td>@batch.ReceivedQuantity.ToString("N2") @Model.Unit</td>
-                                <td>@batch.RemainingQuantity.ToString("N2") @Model.Unit</td>
+
+                                <td>
+                                    @(batch.Supplier?.SupplierName ?? "N/A")
+                                </td>
+
+                                <td>
+                                    @batch.ReceivedQuantity.ToString("N2") @Model.Unit
+                                </td>
+
+                                <td>
+                                    @batch.RemainingQuantity.ToString("N2") @Model.Unit
+                                </td>
+
+                                <td>
+                                    @if (isExpired)
+                                    {
+                                        <span class="status-badge expired-badge">
+                                            Expired
+                                        </span>
+                                    }
+                                    else if (batch.RemainingQuantity <= 0)
+                                    {
+                                        <span class="status-badge inactive-badge">
+                                            Depleted
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status-badge valid-badge">
+                                            Usable
+                                        </span>
+                                    }
+                                </td>
+
                             </tr>
                         }
+
                     </tbody>
+
                 </table>
+
             </div>
         }
         else
@@ -423,10 +576,12 @@
                 <p class="mb-0 mt-2">No stock batches found.</p>
             </div>
         }
+
     </div>
 
     <!-- Transaction History -->
     <div class="content-card">
+
         <h5 class="section-title">
             <i class="bi bi-clock-history"></i> Stock Transaction History
         </h5>
@@ -434,7 +589,9 @@
         @if (transactions.Any())
         {
             <div class="table-responsive">
+
                 <table class="table table-hover">
+
                     <thead>
                         <tr>
                             <th>Date & Time</th>
@@ -443,24 +600,38 @@
                             <th>Notes</th>
                         </tr>
                     </thead>
+
                     <tbody>
+
                         @foreach (var transaction in transactions)
                         {
                             <tr>
-                                <td>@transaction.TransactionDate.ToString("dd MMM yyyy, hh:mm tt")</td>
+
+                                <td>
+                                    @transaction.TransactionDate.ToString("dd MMM yyyy, hh:mm tt")
+                                </td>
+
                                 <td>
                                     <span class="status-badge active-badge">
                                         @transaction.TransactionType
                                     </span>
                                 </td>
+
                                 <td>
                                     @transaction.Quantity.ToString("N2") @Model.Unit
                                 </td>
-                                <td>@(transaction.Notes ?? "N/A")</td>
+
+                                <td>
+                                    @(transaction.Notes ?? "N/A")
+                                </td>
+
                             </tr>
                         }
+
                     </tbody>
+
                 </table>
+
             </div>
         }
         else
@@ -470,6 +641,7 @@
                 <p class="mb-0 mt-2">No stock transactions found.</p>
             </div>
         }
+
     </div>
 
 </div>

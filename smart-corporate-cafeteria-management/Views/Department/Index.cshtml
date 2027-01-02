@@ -186,35 +186,7 @@
                                     #@department.DepartmentId
                                 </td>
 
-                                <td>
-                                    <div class="d-flex justify-content-center align-items-center gap-2 flex-wrap">
-
-                                        <a asp-action="Details"
-                                           asp-route-id="@department.DepartmentId"
-                                           class="btn btn-sm btn-info text-white"
-                                           title="View Department Details">
-                                            <i class="bi bi-eye me-1"></i>
-                                            Details
-                                        </a>
-
-                                        <a asp-action="Edit"
-                                           asp-route-id="@department.DepartmentId"
-                                           class="btn btn-sm btn-warning"
-                                           title="Edit Department">
-                                            <i class="bi bi-pencil-square me-1"></i>
-                                            Edit
-                                        </a>
-
-                                        <a asp-action="Delete"
-                                           asp-route-id="@department.DepartmentId"
-                                           class="btn btn-sm btn-danger"
-                                           title="Delete Department">
-                                            <i class="bi bi-trash me-1"></i>
-                                            Delete
-                                        </a>
-
-                                    </div>
-                                </td>
+                                <td class="fw-semibold">@department.DepartmentName</td>
 
 
                                 <td>

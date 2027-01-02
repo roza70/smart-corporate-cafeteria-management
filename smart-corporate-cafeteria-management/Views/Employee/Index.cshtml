@@ -11,12 +11,122 @@
         .Select(e => e.Department!.DepartmentId)
         .Distinct()
         .Count();
+
+    var employeeAccountIds =
+        ViewBag.EmployeeAccountIds as HashSet<int>
+        ?? new HashSet<int>();
 }
+
+<style>
+    /* =====================================
+           EMPLOYEE ACTION BUTTONS
+        ===================================== */
+
+    .employee-action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 8px 13px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition: all 0.25s ease;
+        white-space: nowrap;
+    }
+
+        .employee-action-btn i {
+            font-size: 14px;
+        }
+
+    /* Details */
+    .details-btn {
+        color: #287B9B;
+        background: #EAF6FA;
+        border-color: #D1EAF2;
+    }
+
+        .details-btn:hover {
+            color: #fff;
+            background: #287B9B;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(40, 123, 155, 0.2);
+        }
+
+    /* Edit */
+    .edit-btn {
+        color: #A94730;
+        background: #FFF0E9;
+        border-color: #F3D5C9;
+    }
+
+        .edit-btn:hover {
+            color: #fff;
+            background: #A94730;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(169, 71, 48, 0.2);
+        }
+
+    /* Reset Password */
+    .password-btn {
+        color: #98700A;
+        background: #FFF8DF;
+        border-color: #F2E5B7;
+    }
+
+        .password-btn:hover {
+            color: #fff;
+            background: #98700A;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(152, 112, 10, 0.2);
+        }
+
+    /* Delete */
+    .delete-btn {
+        color: #C23B3B;
+        background: #FFF0F0;
+        border-color: #F4D1D1;
+    }
+
+        .delete-btn:hover {
+            color: #fff;
+            background: #C23B3B;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(194, 59, 59, 0.2);
+        }
+
+    .employee-action-btn:active {
+        transform: scale(0.96);
+    }
+
+    /* Search Box */
+    #employeeSearch {
+        border-radius: 10px;
+        padding: 10px 14px;
+    }
+
+        #employeeSearch:focus {
+            border-color: #A94730;
+            box-shadow: 0 0 0 0.2rem rgba(169, 71, 48, 0.12);
+        }
+
+    /* Table */
+    #employeeTable tbody tr {
+        transition: background 0.2s ease;
+    }
+
+        #employeeTable tbody tr:hover {
+            background: #FFF8F2;
+        }
+</style>
 
 <div class="container-fluid py-4">
 
     <!-- Page Header -->
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+
         <div>
             <h2 class="fw-bold mb-1">
                 <i class="bi bi-people-fill text-primary me-2"></i>
@@ -36,6 +146,7 @@
             Add New Employee
 
         </a>
+
     </div>
 
     <!-- Success Message -->
@@ -80,9 +191,11 @@
         <!-- Total Employees -->
         <div class="col-md-4">
             <div class="card border-0 shadow-sm rounded-4 h-100">
+
                 <div class="card-body p-4">
 
                     <div class="d-flex justify-content-between align-items-center">
+
                         <div>
                             <p class="text-muted mb-2">
                                 Total Employees
@@ -99,8 +212,11 @@
 
                         <div class="rounded-3 bg-primary bg-opacity-10
                             text-primary p-3">
+
                             <i class="bi bi-people-fill fs-3"></i>
+
                         </div>
+
                     </div>
 
                 </div>
@@ -110,9 +226,11 @@
         <!-- Departments -->
         <div class="col-md-4">
             <div class="card border-0 shadow-sm rounded-4 h-100">
+
                 <div class="card-body p-4">
 
                     <div class="d-flex justify-content-between align-items-center">
+
                         <div>
                             <p class="text-muted mb-2">
                                 Departments
@@ -129,8 +247,11 @@
 
                         <div class="rounded-3 bg-success bg-opacity-10
                             text-success p-3">
+
                             <i class="bi bi-building fs-3"></i>
+
                         </div>
+
                     </div>
 
                 </div>
@@ -140,9 +261,11 @@
         <!-- Employee Records -->
         <div class="col-md-4">
             <div class="card border-0 shadow-sm rounded-4 h-100">
+
                 <div class="card-body p-4">
 
                     <div class="d-flex justify-content-between align-items-center">
+
                         <div>
                             <p class="text-muted mb-2">
                                 Employee Records
@@ -159,8 +282,11 @@
 
                         <div class="rounded-3 bg-warning bg-opacity-10
                             text-warning p-3">
+
                             <i class="bi bi-card-list fs-3"></i>
+
                         </div>
+
                     </div>
 
                 </div>
@@ -180,8 +306,10 @@
 
                 <div>
                     <h5 class="fw-bold mb-1">
+
                         <i class="bi bi-person-lines-fill me-2 text-primary"></i>
                         Employee Directory
+
                     </h5>
 
                     <p class="text-muted small mb-0">
@@ -190,11 +318,13 @@
                 </div>
 
                 <div class="mt-3 mt-md-0">
+
                     <input type="text"
                            id="employeeSearch"
                            class="form-control"
                            placeholder="Search employees..."
                            style="min-width:250px;" />
+
                 </div>
 
             </div>
@@ -206,6 +336,7 @@
                        id="employeeTable">
 
                     <thead class="table-light">
+
                         <tr>
                             <th>Employee ID</th>
                             <th>Employee</th>
@@ -214,6 +345,7 @@
                             <th>Department</th>
                             <th class="text-center">Actions</th>
                         </tr>
+
                     </thead>
 
                     <tbody>
@@ -233,6 +365,7 @@
 
                                     <!-- Employee Name -->
                                     <td>
+
                                         <div class="d-flex align-items-center">
 
                                             <div class="rounded-circle bg-primary
@@ -253,6 +386,7 @@
                                             </span>
 
                                         </div>
+
                                     </td>
 
                                     <!-- Email -->
@@ -267,47 +401,72 @@
 
                                     <!-- Department -->
                                     <td>
+
                                         <span class="badge bg-light text-primary border">
                                             @(employee.Department?.DepartmentName
                                                 ?? "Unassigned")
                                         </span>
+
                                     </td>
 
                                     <!-- Actions -->
-                                    <td class="text-center text-nowrap">
+                                    <td class="text-center">
 
-                                        <a asp-controller="Employee"
-                                           asp-action="Details"
-                                           asp-route-id="@employee.EmployeeId"
-                                           class="btn btn-sm btn-outline-info me-1"
-                                           title="View Details">
+                                        <div class="d-inline-flex align-items-center
+                                            gap-2 flex-wrap justify-content-center">
 
-                                            <i class="bi bi-eye"></i>
-                                            Details
+                                            <!-- Details Button -->
+                                            <a asp-controller="Employee"
+                                               asp-action="Details"
+                                               asp-route-id="@employee.EmployeeId"
+                                               class="employee-action-btn details-btn"
+                                               title="View Employee Details">
 
-                                        </a>
+                                                <i class="bi bi-eye-fill"></i>
+                                                <span>Details</span>
 
-                                        <a asp-controller="Employee"
-                                           asp-action="Edit"
-                                           asp-route-id="@employee.EmployeeId"
-                                           class="btn btn-sm btn-outline-primary me-1"
-                                           title="Edit Employee">
+                                            </a>
 
-                                            <i class="bi bi-pencil-square"></i>
-                                            Edit
+                                            <!-- Edit Button -->
+                                            <a asp-controller="Employee"
+                                               asp-action="Edit"
+                                               asp-route-id="@employee.EmployeeId"
+                                               class="employee-action-btn edit-btn"
+                                               title="Edit Employee">
 
-                                        </a>
+                                                <i class="bi bi-pencil-square"></i>
+                                                <span>Edit</span>
 
-                                        <a asp-controller="Employee"
-                                           asp-action="Delete"
-                                           asp-route-id="@employee.EmployeeId"
-                                           class="btn btn-sm btn-outline-danger"
-                                           title="Delete Employee">
+                                            </a>
 
-                                            <i class="bi bi-trash"></i>
-                                            Delete
+                                            <!-- Reset Password Button -->
+                                            @if (employeeAccountIds.Contains(employee.EmployeeId))
+                                            {
+                                                <a asp-controller="Employee"
+                                                   asp-action="ResetPassword"
+                                                   asp-route-employeeId="@employee.EmployeeId"
+                                                   class="employee-action-btn password-btn"
+                                                   title="Reset Employee Password">
 
-                                        </a>
+                                                    <i class="bi bi-key-fill"></i>
+                                                    <span>Reset Password</span>
+
+                                                </a>
+                                            }
+
+                                            <!-- Delete Button -->
+                                            <a asp-controller="Employee"
+                                               asp-action="Delete"
+                                               asp-route-id="@employee.EmployeeId"
+                                               class="employee-action-btn delete-btn"
+                                               title="Delete Employee">
+
+                                                <i class="bi bi-trash3-fill"></i>
+                                                <span>Delete</span>
+
+                                            </a>
+
+                                        </div>
 
                                     </td>
 
@@ -317,6 +476,7 @@
                         else
                         {
                             <tr>
+
                                 <td colspan="6" class="text-center py-5">
 
                                     <i class="bi bi-people display-4 text-muted"></i>
@@ -339,6 +499,7 @@
                                     </a>
 
                                 </td>
+
                             </tr>
                         }
 
@@ -367,9 +528,11 @@
         document.addEventListener("DOMContentLoaded", function() {
 
             const searchInput = document.getElementById("employeeSearch");
+
             const tableRows = document.querySelectorAll(
                 "#employeeTable tbody tr"
             );
+
             const noResults = document.getElementById("noSearchResults");
 
             if (!searchInput || !noResults) {

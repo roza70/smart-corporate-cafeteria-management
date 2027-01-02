@@ -52,7 +52,16 @@ namespace smart_corporate_cafeteria_management.Data
                 }
             }
 
-            if (!await userManager.IsInRoleAsync(admin, "Admin"))
+            if (configuration["AdminSeed:Reset"] == "true")
+            {
+                var token = await userManager.GeneratePasswordResetTokenAsync(admin);
+                var reset = await userManager.ResetPasswordAsync(admin, token, password);
+                await userManager.SetLockoutEndDateAsync(admin, null);
+                await userManager.ResetAccessFailedCountAsync(admin);
+                Console.WriteLine(reset.Succeeded
+                    ? "ADMIN PASSWORD RESET OK: " + email
+                    : "RESET FAILED: " + string.Join("; ", reset.Errors.Select(e => e.Description)));
+            }            if (!await userManager.IsInRoleAsync(admin, "Admin"))
             {
                 var roleResult = await userManager.AddToRoleAsync(
                     admin, "Admin");

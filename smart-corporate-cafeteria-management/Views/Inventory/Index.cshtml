@@ -9,6 +9,36 @@
     var activeItems = items.Count(i => i.IsActive);
     var inactiveItems = items.Count(i => !i.IsActive);
     var categoriesCount = items.Select(i => i.InventoryCategoryId).Distinct().Count();
+
+    // Calculate stock status using non-expired remaining batches only.
+    var today = DateTime.Today;
+
+    var outOfStockCount = 0;
+    var lowStockCount = 0;
+    var inStockCount = 0;
+
+    foreach (var item in items)
+    {
+        var currentStock = item.InventoryBatches?
+            .Where(b =>
+                b.RemainingQuantity > 0 &&
+                (!b.ExpiryDate.HasValue ||
+                 b.ExpiryDate.Value.Date >= today))
+            .Sum(b => b.RemainingQuantity) ?? 0;
+
+        if (currentStock <= 0)
+        {
+            outOfStockCount++;
+        }
+        else if (currentStock <= item.ReorderLevel)
+        {
+            lowStockCount++;
+        }
+        else
+        {
+            inStockCount++;
+        }
+    }
 }
 
 <style>
@@ -43,11 +73,13 @@
         font-weight: 700;
         text-decoration: none;
         display: inline-block;
+        transition: all .2s ease;
     }
 
         .inventory-btn:hover {
             background: #fff1e9;
             color: #783020;
+            transform: translateY(-2px);
         }
 
     .stat-card {
@@ -110,6 +142,96 @@
             border-color: #A94730;
             box-shadow: 0 0 0 .18rem rgba(169,71,48,.12);
         }
+
+    /* Stock Alert Quick Filters */
+
+    .stock-quick-section {
+        margin-bottom: 25px;
+    }
+
+    .stock-quick-heading {
+        color: #783020;
+        font-weight: 750;
+        font-size: 17px;
+        margin-bottom: 12px;
+    }
+
+    .stock-quick-card {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        text-align: left;
+        padding: 15px 17px;
+        border: 1px solid #eee2dc;
+        border-radius: 13px;
+        background: white;
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+        .stock-quick-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(80,40,25,.08);
+        }
+
+        .stock-quick-card.active {
+            border: 2px solid #A94730;
+            background: #fff8f4;
+            box-shadow: 0 3px 12px rgba(169,71,48,.10);
+        }
+
+    .quick-icon {
+        width: 43px;
+        height: 43px;
+        min-width: 43px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        font-size: 19px;
+    }
+
+    .quick-icon-all {
+        background: #fff0e9;
+        color: #A94730;
+    }
+
+    .quick-icon-out {
+        background: #fdeaea;
+        color: #b42318;
+    }
+
+    .quick-icon-low {
+        background: #fff4df;
+        color: #946000;
+    }
+
+    .quick-icon-in {
+        background: #e9f7ef;
+        color: #247548;
+    }
+
+    .quick-info {
+        min-width: 0;
+    }
+
+    .quick-label {
+        display: block;
+        color: #806c63;
+        font-size: 12px;
+        font-weight: 650;
+        margin-bottom: 3px;
+    }
+
+    .quick-count {
+        display: block;
+        color: #35241e;
+        font-size: 23px;
+        font-weight: 800;
+        line-height: 1.1;
+    }
 
     .inventory-table {
         vertical-align: middle;
@@ -177,21 +299,134 @@
         font-weight: 700;
     }
 
-    .action-link {
+    .stock-active {
+        background: #e9f7ef;
+        color: #247548;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .stock-low {
+        background: #fff4df;
+        color: #946000;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .stock-out {
+        background: #fdeaea;
+        color: #b42318;
+        padding: 6px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .action-buttons {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 7px;
+        min-width: 230px;
+    }
+
+    .action-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 34px;
-        height: 34px;
+        gap: 6px;
+        padding: 8px 11px;
         border-radius: 8px;
+        font-size: 12px;
+        font-weight: 700;
         text-decoration: none;
-        background: #fff1eb;
-        color: #A94730;
-        margin-right: 4px;
+        border: 1px solid transparent;
+        white-space: nowrap;
+        transition: all .2s ease;
+        cursor: pointer;
+        line-height: 1.2;
     }
 
-        .action-link:hover {
-            background: #A94730;
+        .action-btn i {
+            font-size: 14px;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 8px rgba(0,0,0,.08);
+        }
+
+    .action-details {
+        background: #eef4ff;
+        color: #315b9a;
+        border-color: #dce8fb;
+    }
+
+        .action-details:hover {
+            background: #315b9a;
+            color: white;
+        }
+
+    .action-edit {
+        background: #fff3e8;
+        color: #a9571c;
+        border-color: #f7dfc8;
+    }
+
+        .action-edit:hover {
+            background: #a9571c;
+            color: white;
+        }
+
+    .action-stockin {
+        background: #eaf7ef;
+        color: #237548;
+        border-color: #d7efdf;
+    }
+
+        .action-stockin:hover {
+            background: #237548;
+            color: white;
+        }
+
+    .action-stockout {
+        background: #fff0e9;
+        color: #a94730;
+        border-color: #f3d6cb;
+    }
+
+        .action-stockout:hover {
+            background: #a94730;
+            color: white;
+        }
+
+    .action-activate {
+        background: #eaf7ef;
+        color: #237548;
+        border-color: #d7efdf;
+    }
+
+        .action-activate:hover {
+            background: #237548;
+            color: white;
+        }
+
+    .action-deactivate {
+        background: #f1eeee;
+        color: #786d69;
+        border-color: #e4dddd;
+    }
+
+        .action-deactivate:hover {
+            background: #786d69;
             color: white;
         }
 
@@ -216,6 +451,15 @@
         .inventory-panel {
             padding: 15px;
         }
+
+        .action-buttons {
+            min-width: 190px;
+        }
+
+        .action-btn {
+            padding: 7px 9px;
+            font-size: 11px;
+        }
     }
 </style>
 
@@ -223,13 +467,13 @@
 
     <!-- Header -->
     <div class="inventory-header">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <h2>
                     <i class="bi bi-box-seam me-2"></i>
                     Inventory Management
                 </h2>
-                <p>Manage kitchen ingredients, utensils, equipment and supplies.</p>
+                <p>Manage inventory items, monitor current stock and track stock movement.</p>
             </div>
 
             @if (User.IsInRole("Admin"))
@@ -287,6 +531,87 @@
 
     </div>
 
+    <!-- Stock Alert Quick Filters -->
+    <div class="stock-quick-section">
+
+        <div class="stock-quick-heading">
+            <i class="bi bi-lightning-charge-fill me-2"></i>
+            Stock Alert Quick Filters
+        </div>
+
+        <div class="row g-3">
+
+            <div class="col-6 col-xl-3">
+                <button type="button"
+                        class="stock-quick-card active"
+                        data-quick-stock-filter=""
+                        aria-pressed="true">
+
+                    <span class="quick-icon quick-icon-all">
+                        <i class="bi bi-grid-fill"></i>
+                    </span>
+
+                    <span class="quick-info">
+                        <span class="quick-label">All Items</span>
+                        <span class="quick-count">@totalItems</span>
+                    </span>
+                </button>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <button type="button"
+                        class="stock-quick-card"
+                        data-quick-stock-filter="Out of Stock"
+                        aria-pressed="false">
+
+                    <span class="quick-icon quick-icon-out">
+                        <i class="bi bi-exclamation-octagon-fill"></i>
+                    </span>
+
+                    <span class="quick-info">
+                        <span class="quick-label">Out of Stock</span>
+                        <span class="quick-count">@outOfStockCount</span>
+                    </span>
+                </button>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <button type="button"
+                        class="stock-quick-card"
+                        data-quick-stock-filter="Low Stock"
+                        aria-pressed="false">
+
+                    <span class="quick-icon quick-icon-low">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </span>
+
+                    <span class="quick-info">
+                        <span class="quick-label">Low Stock</span>
+                        <span class="quick-count">@lowStockCount</span>
+                    </span>
+                </button>
+            </div>
+
+            <div class="col-6 col-xl-3">
+                <button type="button"
+                        class="stock-quick-card"
+                        data-quick-stock-filter="In Stock"
+                        aria-pressed="false">
+
+                    <span class="quick-icon quick-icon-in">
+                        <i class="bi bi-check-circle-fill"></i>
+                    </span>
+
+                    <span class="quick-info">
+                        <span class="quick-label">In Stock</span>
+                        <span class="quick-count">@inStockCount</span>
+                    </span>
+                </button>
+            </div>
+
+        </div>
+    </div>
+
     <!-- Inventory Table -->
     <div class="inventory-panel">
 
@@ -296,7 +621,9 @@
                     <i class="bi bi-list-ul me-2"></i>
                     Inventory Items
                 </div>
-                <small class="text-muted">View and manage registered inventory items.</small>
+                <small class="text-muted">
+                    View and manage registered inventory items.
+                </small>
             </div>
 
             <span class="category-badge">
@@ -309,14 +636,18 @@
             <div class="alert alert-success alert-dismissible fade show" role="alert">
                 <i class="bi bi-check-circle-fill me-2"></i>
                 @TempData["SuccessMessage"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert"
+                        aria-label="Close">
+                </button>
             </div>
         }
 
         <!-- Search and Filters -->
         <div class="row g-3 mb-4">
 
-            <div class="col-md-5">
+            <div class="col-md-4">
                 <label class="form-label fw-semibold small">Search Item</label>
                 <input type="text"
                        id="inventorySearch"
@@ -324,10 +655,11 @@
                        placeholder="Search by item name or code..." />
             </div>
 
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <label class="form-label fw-semibold small">Category</label>
                 <select id="categoryFilter" class="form-select filter-control">
                     <option value="">All Categories</option>
+
                     @foreach (var category in items
                         .Where(i => i.InventoryCategory != null)
                         .Select(i => i.InventoryCategory!.CategoryName)
@@ -339,12 +671,22 @@
                 </select>
             </div>
 
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label class="form-label fw-semibold small">Status</label>
                 <select id="statusFilter" class="form-select filter-control">
                     <option value="">All Status</option>
                     <option value="Active">Active</option>
                     <option value="Inactive">Inactive</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label fw-semibold small">Stock Status</label>
+                <select id="stockStatusFilter" class="form-select filter-control">
+                    <option value="">All Stock Status</option>
+                    <option value="In Stock">In Stock</option>
+                    <option value="Low Stock">Low Stock</option>
+                    <option value="Out of Stock">Out of Stock</option>
                 </select>
             </div>
 
@@ -360,6 +702,8 @@
                         <th>Unit</th>
                         <th>Minimum Stock</th>
                         <th>Reorder Level</th>
+                        <th>Current Stock</th>
+                        <th>Stock Status</th>
                         <th>Status</th>
                         <th class="text-center">Actions</th>
                     </tr>
@@ -368,11 +712,25 @@
                 <tbody>
                     @foreach (var item in items)
                     {
+                        var currentStock = item.InventoryBatches?
+                            .Where(b =>
+                                b.RemainingQuantity > 0 &&
+                                (!b.ExpiryDate.HasValue ||
+                                 b.ExpiryDate.Value.Date >= today))
+                            .Sum(b => b.RemainingQuantity) ?? 0;
+
+                        var stockStatus = currentStock <= 0
+                            ? "Out of Stock"
+                            : currentStock <= item.ReorderLevel
+                                ? "Low Stock"
+                                : "In Stock";
+
                         <tr class="inventory-row"
                             data-name="@item.ItemName"
                             data-code="@item.ItemCode"
                             data-category="@(item.InventoryCategory?.CategoryName ?? "")"
-                            data-status="@(item.IsActive ? "Active" : "Inactive")">
+                            data-status="@(item.IsActive ? "Active" : "Inactive")"
+                            data-stock-status="@stockStatus">
 
                             <td>
                                 <div class="d-flex align-items-center gap-3">
@@ -380,8 +738,10 @@
                                          alt="@item.ItemName"
                                          class="sc-item-thumb sc-item-thumb--sm"
                                          loading="lazy" />
+
                                     <div>
                                         <div class="item-name">@item.ItemName</div>
+
                                         <div class="item-code">
                                             @(string.IsNullOrWhiteSpace(item.ItemCode)
                                                 ? "No item code"
@@ -403,6 +763,25 @@
 
                             <td>@item.ReorderLevel.ToString("0.##")</td>
 
+                            <td class="fw-semibold">
+                                @currentStock.ToString("0.##") @item.Unit
+                            </td>
+
+                            <td>
+                                @if (stockStatus == "Out of Stock")
+                                {
+                                    <span class="stock-out">Out of Stock</span>
+                                }
+                                else if (stockStatus == "Low Stock")
+                                {
+                                    <span class="stock-low">Low Stock</span>
+                                }
+                                else
+                                {
+                                    <span class="stock-active">In Stock</span>
+                                }
+                            </td>
+
                             <td>
                                 @if (item.IsActive)
                                 {
@@ -414,34 +793,91 @@
                                 }
                             </td>
 
-                            <td class="text-center">
-                                <a asp-action="Details"
-                                   asp-route-id="@item.InventoryItemId"
-                                   class="action-link"
-                                   title="View Details">
-                                    <i class="bi bi-eye"></i>
-                                </a>
+                            <td>
+                                <div class="action-buttons">
 
-                                @if (User.IsInRole("Admin"))
-                                {
-                                    <a asp-action="Edit"
+                                    <a asp-action="Details"
                                        asp-route-id="@item.InventoryItemId"
-                                       class="action-link"
-                                       title="Edit Item">
-                                        <i class="bi bi-pencil"></i>
+                                       class="action-btn action-details"
+                                       title="View Details">
+                                        <i class="bi bi-eye"></i>
+                                        Details
                                     </a>
-                                }
 
-                                @if (item.IsActive &&
-                                    (User.IsInRole("Admin") ||
-                                     User.IsInRole("Procurement Staff")))
-                                {
-                                    <a asp-action="StockIn"
-                                       class="action-link"
-                                       title="Stock In">
-                                        <i class="bi bi-box-arrow-in-down"></i>
-                                    </a>
-                                }
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <a asp-action="Edit"
+                                           asp-route-id="@item.InventoryItemId"
+                                           class="action-btn action-edit"
+                                           title="Edit Item">
+                                            <i class="bi bi-pencil-square"></i>
+                                            Edit
+                                        </a>
+
+                                        <form asp-action="SetStatus"
+                                              method="post"
+                                              class="d-inline"
+                                              onsubmit="return confirm('@(item.IsActive ? "Are you sure you want to deactivate this inventory item?" : "Are you sure you want to activate this inventory item?")');">
+
+                                            @Html.AntiForgeryToken()
+
+                                            <input type="hidden"
+                                                   name="id"
+                                                   value="@item.InventoryItemId" />
+
+                                            <input type="hidden"
+                                                   name="isActive"
+                                                   value="@(!item.IsActive)" />
+
+                                            @if (item.IsActive)
+                                            {
+                                                <button type="submit"
+                                                        class="action-btn action-deactivate"
+                                                        title="Deactivate Item">
+                                                    <i class="bi bi-pause-circle"></i>
+                                                    Deactivate
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <button type="submit"
+                                                        class="action-btn action-activate"
+                                                        title="Activate Item">
+                                                    <i class="bi bi-check-circle"></i>
+                                                    Activate
+                                                </button>
+                                            }
+                                        </form>
+                                    }
+
+                                    @if (item.IsActive &&
+                                        (User.IsInRole("Admin") ||
+                                         User.IsInRole("Procurement Staff")))
+                                    {
+                                        <a asp-action="StockIn"
+                                           asp-route-inventoryItemId="@item.InventoryItemId"
+                                           class="action-btn action-stockin"
+                                           title="Receive Stock">
+                                            <i class="bi bi-box-arrow-in-down"></i>
+                                            Stock In
+                                        </a>
+                                    }
+
+                                    @if (item.IsActive &&
+                                        (User.IsInRole("Admin") ||
+                                         User.IsInRole("Procurement Staff") ||
+                                         User.IsInRole("Kitchen Staff")))
+                                    {
+                                        <a asp-action="StockOut"
+                                           asp-route-inventoryItemId="@item.InventoryItemId"
+                                           class="action-btn action-stockout"
+                                           title="Issue Stock">
+                                            <i class="bi bi-box-arrow-up"></i>
+                                            Stock Out
+                                        </a>
+                                    }
+
+                                </div>
                             </td>
 
                         </tr>
@@ -485,14 +921,21 @@
             const searchInput = document.getElementById("inventorySearch");
             const categoryFilter = document.getElementById("categoryFilter");
             const statusFilter = document.getElementById("statusFilter");
+            const stockStatusFilter = document.getElementById("stockStatusFilter");
+
             const rows = document.querySelectorAll(".inventory-row");
             const noResults = document.getElementById("noResults");
 
+            const quickFilterButtons =
+                document.querySelectorAll(".stock-quick-card");
+
+            // Apply all filters together.
             function filterInventory() {
 
                 const search = searchInput.value.toLowerCase().trim();
                 const category = categoryFilter.value.toLowerCase();
                 const status = statusFilter.value;
+                const stockStatus = stockStatusFilter.value;
 
                 let visibleCount = 0;
 
@@ -502,6 +945,7 @@
                     const code = (row.dataset.code || "").toLowerCase();
                     const rowCategory = (row.dataset.category || "").toLowerCase();
                     const rowStatus = row.dataset.status;
+                    const rowStockStatus = row.dataset.stockStatus;
 
                     const matchesSearch =
                         name.includes(search) || code.includes(search);
@@ -512,21 +956,71 @@
                     const matchesStatus =
                         status === "" || rowStatus === status;
 
+                    const matchesStockStatus =
+                        stockStatus === "" || rowStockStatus === stockStatus;
+
                     const visible =
-                        matchesSearch && matchesCategory && matchesStatus;
+                        matchesSearch &&
+                        matchesCategory &&
+                        matchesStatus &&
+                        matchesStockStatus;
 
                     row.style.display = visible ? "" : "none";
 
-                    if (visible) visibleCount++;
+                    if (visible) {
+                        visibleCount++;
+                    }
                 });
 
                 noResults.style.display =
                     rows.length > 0 && visibleCount === 0 ? "block" : "none";
             }
 
+            // Highlight the currently selected quick filter.
+            function updateQuickFilterActiveState(selectedValue) {
+
+                quickFilterButtons.forEach(button => {
+
+                    const buttonValue = button.dataset.quickStockFilter;
+
+                    const isActive = buttonValue === selectedValue;
+
+                    button.classList.toggle("active", isActive);
+                    button.setAttribute("aria-pressed", isActive ? "true" : "false");
+                });
+            }
+
+            // Quick filter card click.
+            quickFilterButtons.forEach(button => {
+
+                button.addEventListener("click", function() {
+
+                    const selectedStockStatus =
+                        this.dataset.quickStockFilter;
+
+                    // Reuse the existing Stock Status dropdown.
+                    stockStatusFilter.value = selectedStockStatus;
+
+                    updateQuickFilterActiveState(selectedStockStatus);
+
+                    // Apply quick filter with other selected filters.
+                    filterInventory();
+                });
+            });
+
+            // Existing search and dropdown filters.
             searchInput.addEventListener("input", filterInventory);
             categoryFilter.addEventListener("change", filterInventory);
             statusFilter.addEventListener("change", filterInventory);
+
+            // Keep quick cards synchronized when dropdown changes manually.
+            stockStatusFilter.addEventListener("change", function() {
+
+                updateQuickFilterActiveState(this.value);
+
+                filterInventory();
+            });
+
         });
     </script>
 }

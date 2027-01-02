@@ -195,7 +195,7 @@
 
 <div class="row g-3 g-xl-4 mb-4">
 
-    <div class="col-md-6 col-xl-3">
+    <div class="col-md-4">
         <div class="sc-kpi-card">
             <div class="sc-kpi-top">
                 <p class="sc-kpi-label">Total Food Waste</p>
@@ -203,12 +203,12 @@
                     <i class="bi bi-trash3"></i>
                 </span>
             </div>
-            <h3 class="sc-kpi-value">@((totalWasteGrams / 1000m).ToString("N2")) kg</h3>
-            <p class="sc-kpi-meta">Edible surplus + unsafe waste</p>
+            <h3 class="sc-kpi-value">@((edibleSurplusGrams / 1000m).ToString("N2")) kg</h3>
+            <p class="sc-kpi-meta">Recorded food waste</p>
         </div>
     </div>
 
-    <div class="col-md-6 col-xl-3">
+    <div class="col-md-4">
         <div class="sc-kpi-card">
             <div class="sc-kpi-top">
                 <p class="sc-kpi-label">Edible Surplus</p>
@@ -223,22 +223,9 @@
         </div>
     </div>
 
-    <div class="col-md-6 col-xl-3">
-        <div class="sc-kpi-card">
-            <div class="sc-kpi-top">
-                <p class="sc-kpi-label">Unsafe Waste</p>
-                <span class="sc-kpi-icon sc-icon-danger">
-                    <i class="bi bi-exclamation-octagon"></i>
-                </span>
-            </div>
-            <h3 class="sc-kpi-value" style="color:var(--sc-danger);">
-                @((unsafeWasteGrams / 1000m).ToString("N2")) kg
-            </h3>
-            <p class="sc-kpi-meta">Not suitable for donation</p>
-        </div>
-    </div>
 
-    <div class="col-md-6 col-xl-3">
+
+    <div class="col-md-4">
         <div class="sc-kpi-card">
             <div class="sc-kpi-top">
                 <p class="sc-kpi-label">Estimated People Fed</p>

@@ -27,6 +27,8 @@ namespace smart_corporate_cafeteria_management.ViewModels
 
         public string RecipeName { get; set; } = string.Empty;
 
+        public string? ImagePath { get; set; }
+
         public int ServingSize { get; set; }
 
         public int TotalIngredients { get; set; }

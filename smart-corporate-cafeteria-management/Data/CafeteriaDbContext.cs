@@ -196,6 +196,9 @@ namespace smart_corporate_cafeteria_management.Data
                 entity.Property(e => e.Description)
                     .HasMaxLength(255)
                     .IsUnicode(false);
+
+                entity.Property(e => e.ImagePath)
+                    .HasMaxLength(300);
             });
 
             // FoodItem
@@ -218,6 +221,9 @@ namespace smart_corporate_cafeteria_management.Data
                 entity.Property(e => e.Description)
                     .HasMaxLength(255)
                     .IsUnicode(false);
+
+                entity.Property(e => e.ImagePath)
+                    .HasMaxLength(300);
 
                 entity.Property(e => e.IsActive)
                     .HasDefaultValue(true)
@@ -464,6 +470,9 @@ namespace smart_corporate_cafeteria_management.Data
                     .IsUnicode(false)
                     .IsRequired();
 
+                entity.Property(e => e.ImagePath)
+                    .HasMaxLength(300);
+
                 entity.HasMany(e => e.RecipeIngredients)
                     .WithOne(e => e.Recipe)
                     .HasForeignKey(e => e.RecipeId)
@@ -493,6 +502,9 @@ namespace smart_corporate_cafeteria_management.Data
                 entity.Property(e => e.IsActive)
                     .HasDefaultValue(true)
                     .IsRequired();
+
+                entity.Property(e => e.ImagePath)
+                    .HasMaxLength(300);
 
                 entity.HasIndex(e => e.IngredientName)
                     .IsUnique()

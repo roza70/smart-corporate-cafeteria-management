@@ -65,6 +65,7 @@ builder.Services.AddHttpClient<IFoodDataCentralService, FoodDataCentralService>(
 });
 
 builder.Services.AddScoped<IRecipioCafeteriaContextService, RecipioCafeteriaContextService>();
+builder.Services.AddScoped<IFoodImageStorageService, FoodImageStorageService>();
 
 
 // ==========================================
@@ -200,6 +201,12 @@ if (app.Environment.IsDevelopment())
 await IdentityRoleSeeder.SeedRolesAsync(app.Services);
 
 await IdentityAdminSeeder.SeedAdminAsync(app.Services);
+
+if (app.Environment.IsDevelopment() &&
+    app.Configuration.GetValue<bool>("SampleDataSeed:Enabled"))
+{
+    await SampleDataSeeder.SeedAsync(app.Services);
+}
 
 
 // ==========================================

@@ -85,7 +85,14 @@
                                     <td>@serial</td>
                                     <td>@item.FoodItemID</td>
                                     <td class="fw-semibold">
-                                        @(item.FoodItem?.FoodName ?? "Unknown Food")
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img src="@FoodImageHelper.ResolveFoodImage(item.FoodItem?.ImagePath, item.FoodItem?.FoodName)"
+                                                 onerror="this.onerror=null;this.src='@FoodImageHelper.GetSafeFallback(item.FoodItem?.FoodName, "food")';"
+                                                 alt="@(item.FoodItem?.FoodName ?? "Unknown Food")"
+                                                 class="sc-item-thumb sc-item-thumb--sm"
+                                                 loading="lazy" />
+                                            <span>@(item.FoodItem?.FoodName ?? "Unknown Food")</span>
+                                        </div>
                                     </td>
                                 </tr>
 

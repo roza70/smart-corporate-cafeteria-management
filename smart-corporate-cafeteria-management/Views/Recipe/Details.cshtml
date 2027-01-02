@@ -26,6 +26,12 @@
                 </div>
 
                 <div class="card-body">
+                    <img src="@FoodImageHelper.ResolveRecipeImage(Model.ImagePath, Model.RecipeName)"
+                         onerror="this.onerror=null;this.src='@FoodImageHelper.GetSafeFallback(Model.RecipeName, "recipe")';"
+                         alt="@Model.RecipeName"
+                         class="sc-img-frame mb-3"
+                         loading="lazy" />
+
                     <h4>@Model.RecipeName</h4>
 
                     <p class="text-muted">@Model.Description</p>

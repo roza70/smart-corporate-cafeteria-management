@@ -1,68 +1,164 @@
 namespace smart_corporate_cafeteria_management.Services
 {
     /// <summary>
-    /// Centralized image resolver for dishes, food categories, ingredients,
-    /// inventory items, and cafeteria module rows. Uses local curated assets
-    /// under wwwroot/images/ with targeted external photos only for distinct
-    /// specialty dishes (plus guaranteed local fallback URLs).
+    /// Centralized image resolver for food categories, food items, ingredients,
+    /// recipes, and inventory rows.
+    ///
+    /// Priority:
+    /// 1. Record's own Admin-uploaded ImagePath under /uploads/food/ (or safe local /images/).
+    /// 2. Unambiguous verified local dish photo (strictly never assigning chicken to fish, beef, egg, or salad).
+    /// 3. Item-specific neutral offline SVG placeholder under /images/placeholders/.
+    /// 4. Entity-level neutral offline SVG placeholder.
+    ///
+    /// All four legacy signatures are preserved for full backward compatibility.
     /// </summary>
     public static class FoodImageHelper
     {
+        private const string FoodDefault = "/images/placeholders/food-default.svg";
+        private const string CategoryDefault = "/images/placeholders/category-default.svg";
+        private const string IngredientDefault = "/images/placeholders/ingredient-default.svg";
+        private const string RecipeDefault = "/images/placeholders/recipe-default.svg";
+
+        private const string FishDefault = "/images/placeholders/fish-default.svg";
+        private const string BeefDefault = "/images/placeholders/beef-default.svg";
+        private const string EggDefault = "/images/placeholders/egg-default.svg";
+        private const string SaladDefault = "/images/placeholders/salad-default.svg";
+        private const string OilDefault = "/images/placeholders/oil-default.svg";
+        private const string SpiceDefault = "/images/placeholders/spice-default.svg";
+
+        // ============================================================
+        // NEW DB-FIRST RESOLVERS (UPLOADED IMAGE ALWAYS WINS)
+        // ============================================================
+
+        public static string ResolveFoodImage(
+            string? uploadedImagePath,
+            string? foodName,
+            string? categoryName = null)
+        {
+            if (IsSafeLocalImagePath(uploadedImagePath))
+                return uploadedImagePath!.Trim();
+
+            return GetFoodImage(foodName, categoryName);
+        }
+
+        public static string ResolveCategoryImage(
+            string? uploadedImagePath,
+            string? categoryName)
+        {
+            if (IsSafeLocalImagePath(uploadedImagePath))
+                return uploadedImagePath!.Trim();
+
+            return GetCategoryImage(categoryName);
+        }
+
+        public static string ResolveIngredientImage(
+            string? uploadedImagePath,
+            string? ingredientName,
+            string? categoryName = null)
+        {
+            if (IsSafeLocalImagePath(uploadedImagePath))
+                return uploadedImagePath!.Trim();
+
+            return GetIngredientImage(ingredientName, categoryName);
+        }
+
+        public static string ResolveRecipeImage(
+            string? uploadedImagePath,
+            string? recipeName)
+        {
+            if (IsSafeLocalImagePath(uploadedImagePath))
+                return uploadedImagePath!.Trim();
+
+            string matched = GetFoodImage(recipeName, null);
+            return matched == FoodDefault ? RecipeDefault : matched;
+        }
+
+        public static string GetSafeFallback(string? nameOrCategory, string entityType = "food")
+        {
+            string kind = (entityType ?? "food").Trim().ToLowerInvariant();
+            string text = (nameOrCategory ?? string.Empty).Trim().ToLowerInvariant();
+
+            if (ContainsAny(text, "fish", "salmon", "hilsha", "ilish", "rui", "katla", "tilapia", "pangas", "prawn", "shrimp", "mach", "seafood"))
+                return FishDefault;
+
+            if (ContainsAny(text, "egg", "dim", "omelette", "omelet"))
+                return EggDefault;
+
+            if (ContainsAny(text, "beef", "mutton", "lamb", "goat", "khashi", "gorur"))
+                return BeefDefault;
+
+            if (ContainsAny(text, "salad", "slaw", "raita", "kachumber"))
+                return SaladDefault;
+
+            if (ContainsAny(text, "oil", "soybean", "mustard oil", "ghee"))
+                return OilDefault;
+
+            if (ContainsAny(text, "spice", "masala", "turmeric", "cumin", "chili", "chilli", "coriander", "garlic", "ginger"))
+                return SpiceDefault;
+
+            return kind switch
+            {
+                "category" => CategoryDefault,
+                "ingredient" => IngredientDefault,
+                "recipe" => RecipeDefault,
+                _ => FoodDefault
+            };
+        }
+
+        // ============================================================
+        // BACKWARD-COMPATIBLE EXISTING SIGNATURES (NO BREAKING CHANGES)
+        // ============================================================
+
         public static string GetFoodImage(string? foodName, string? categoryName = null)
         {
             string name = (foodName ?? string.Empty).Trim().ToLowerInvariant();
             string cat = (categoryName ?? string.Empty).Trim().ToLowerInvariant();
 
-            // Specialty rice dishes (distinct real dish photos)
-            if (name.Contains("fried rice") || name.Contains("egg rice"))
-                return "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=480&q=80";
+            // 1. Fish / seafood — checked FIRST, strictly neutral fish SVG (never chicken)
+            if (ContainsAny(name, "fish", "salmon", "hilsha", "ilish", "rui", "katla", "tilapia", "pangas", "prawn", "shrimp", "mach", "seafood"))
+                return FishDefault;
 
-            if (name.Contains("biryani") || name.Contains("biriyani") ||
-                name.Contains("polao") || name.Contains("pulao") ||
-                name.Contains("tehari") || name.Contains("kacchi"))
-                return "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=480&q=80";
+            // 2. Egg — strictly neutral egg SVG (never chicken)
+            if (ContainsAny(name, "egg", "dim", "omelette", "omelet"))
+                return EggDefault;
 
-            if (name.Contains("khichuri") || name.Contains("khichdi"))
-                return "/images/dal-editorial.jpg";
+            // 3. Beef / mutton / lamb — strictly neutral beef SVG (never chicken)
+            if (ContainsAny(name, "beef", "mutton", "lamb", "goat", "khashi", "gorur"))
+                return BeefDefault;
 
-            if (name.Contains("rice") || name.Contains("basmati") || name.Contains("panta") || name.Contains("bhat"))
-                return "/images/menu-rice.jpg";
-
-            // Fish / seafood
-            if (name.Contains("fish") || name.Contains("salmon") || name.Contains("hilsha") ||
-                name.Contains("ilish") || name.Contains("rui") || name.Contains("katla") ||
-                name.Contains("tilapia") || name.Contains("pangas") || name.Contains("prawn") ||
-                name.Contains("shrimp") || name.Contains("mach"))
-                return "https://images.unsplash.com/photo-1567121938596-6d9d015d348b?auto=format&fit=crop&w=480&q=80";
-
-            // Poultry / meat
-            if (name.Contains("chicken") || name.Contains("beef") || name.Contains("mutton") ||
-                name.Contains("lamb") || name.Contains("duck") || name.Contains("roast") ||
-                name.Contains("grill") || name.Contains("kebab") || name.Contains("skewer") ||
-                name.Contains("meat") || name.Contains("egg") || name.Contains("curry"))
-                return "/images/menu-protein.jpg";
-
-            // Dal / lentils / soup
-            if (name.Contains("dal") || name.Contains("lentil") || name.Contains("daal") ||
-                name.Contains("masoor") || name.Contains("mug") || name.Contains("moong") ||
-                name.Contains("soup") || name.Contains("haleem"))
-                return "/images/menu-dal.jpg";
-
-            // Salad / fresh sides
-            if (name.Contains("salad") || name.Contains("cucumber") || name.Contains("raita") ||
-                name.Contains("slaw") || name.Contains("kachumber") || name.Contains("shosha"))
+            // 4. Salads — only cucumber salad uses the cucumber-tomato salad photo; others get neutral salad SVG
+            if (ContainsAny(name, "cucumber salad", "shosha salad", "garden salad"))
                 return "/images/menu-salad.jpg";
 
-            // Vegetables
-            if (name.Contains("veg") || name.Contains("bhaji") || name.Contains("bhorta") ||
-                name.Contains("bortha") || name.Contains("cauliflower") || name.Contains("broccoli") ||
-                name.Contains("carrot") || name.Contains("bean") || name.Contains("cabbage") ||
-                name.Contains("spinach") || name.Contains("shak") || name.Contains("potato") ||
-                name.Contains("alu") || name.Contains("eggplant") || name.Contains("begun") ||
-                name.Contains("okra") || name.Contains("pumpkin") || name.Contains("gourd"))
+            if (ContainsAny(name, "salad", "slaw", "raita", "kachumber", "coleslaw"))
+                return SaladDefault;
+
+            // 5. Rice dishes — fried rice / biryani get neutral food placeholder until Admin uploads a photo
+            if (ContainsAny(name, "fried rice", "egg rice", "biryani", "biriyani", "polao", "pulao", "tehari", "kacchi"))
+                return FoodDefault;
+
+            if (ContainsAny(name, "khichuri", "khichdi"))
+                return "/images/dal-editorial.jpg";
+
+            if (ContainsAny(name, "plain rice", "steamed rice", "white rice", "basmati rice", "bhat") || name == "rice")
+                return "/images/menu-rice.jpg";
+
+            // 6. Chicken — local roasted chicken photo strictly for chicken items only
+            if (ContainsAny(name, "chicken", "murgi", "poultry"))
+                return "/images/menu-protein.jpg";
+
+            // 7. Dal / lentils
+            if (ContainsAny(name, "dal", "daal", "lentil", "masoor", "moong", "mug dal"))
+                return "/images/menu-dal.jpg";
+
+            // 8. Mixed vegetables — avoid assigning generic mixed photo to single unrelated veg if named otherwise
+            if (ContainsAny(name, "mixed veg", "mixed vegetable", "seasonal veg", "vegetable"))
                 return "/images/menu-vegetables.jpg";
 
-            // Fallback based on category
+            if (ContainsAny(name, "bhaji", "bhorta", "bortha", "cauliflower", "broccoli", "carrot", "cabbage", "spinach", "shak", "potato", "alu", "eggplant", "begun", "okra", "pumpkin", "gourd"))
+                return IngredientDefault;
+
+            // 9. Safe category fallback (strictly neutral for ambiguous categories like "Meat and Fish")
             return GetCategoryImage(cat);
         }
 
@@ -70,51 +166,53 @@ namespace smart_corporate_cafeteria_management.Services
         {
             string cat = (categoryName ?? string.Empty).Trim().ToLowerInvariant();
 
-            if (cat.Contains("fried rice") || cat.Contains("biryani") || cat.Contains("polao"))
-                return "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=480&q=80";
+            if (string.IsNullOrWhiteSpace(cat))
+                return CategoryDefault;
 
-            if (cat.Contains("rice") || cat.Contains("grain") || cat.Contains("khichuri"))
-                return "/images/menu-rice.jpg";
+            // Ambiguous combined categories must use neutral category placeholder, never chicken!
+            if (cat.Contains("meat") && cat.Contains("fish"))
+                return CategoryDefault;
 
-            if (cat.Contains("meat") || cat.Contains("fish") || cat.Contains("protein") ||
-                cat.Contains("chicken") || cat.Contains("beef") || cat.Contains("egg"))
+            if (ContainsAny(cat, "fish", "seafood"))
+                return FishDefault;
+
+            if (ContainsAny(cat, "beef", "mutton", "lamb"))
+                return BeefDefault;
+
+            if (ContainsAny(cat, "egg"))
+                return EggDefault;
+
+            if (ContainsAny(cat, "chicken", "poultry"))
                 return "/images/menu-protein.jpg";
 
-            if (cat.Contains("veg") || cat.Contains("side") || cat.Contains("bhaji"))
-                return "/images/menu-vegetables.jpg";
+            if (ContainsAny(cat, "fried rice", "biryani", "polao", "pulao"))
+                return CategoryDefault;
 
-            if (cat.Contains("dal") || cat.Contains("lentil") || cat.Contains("soup"))
+            if (cat == "rice" || ContainsAny(cat, "plain rice", "steamed rice"))
+                return "/images/menu-rice.jpg";
+
+            if (ContainsAny(cat, "dal", "lentil"))
                 return "/images/menu-dal.jpg";
 
-            if (cat.Contains("salad") || cat.Contains("fresh") || cat.Contains("fruit"))
-                return "/images/menu-salad.jpg";
+            if (ContainsAny(cat, "salad"))
+                return SaladDefault;
 
-            if (cat.Contains("spice") || cat.Contains("herb") || cat.Contains("condiment"))
-                return "/images/feature-herbs.jpg";
+            if (ContainsAny(cat, "vegetable", "veg", "bhaji"))
+                return "/images/menu-vegetables.jpg";
 
-            return "/images/feature-bowls.jpg";
+            if (ContainsAny(cat, "oil"))
+                return OilDefault;
+
+            if (ContainsAny(cat, "spice", "herb", "condiment"))
+                return SpiceDefault;
+
+            return CategoryDefault;
         }
 
         public static string GetCategoryFallback(string? categoryName)
         {
-            string cat = (categoryName ?? string.Empty).Trim().ToLowerInvariant();
-
-            if (cat.Contains("rice") || cat.Contains("grain") || cat.Contains("biryani") || cat.Contains("polao"))
-                return "/images/menu-rice.jpg";
-
-            if (cat.Contains("meat") || cat.Contains("fish") || cat.Contains("protein") || cat.Contains("chicken"))
-                return "/images/menu-protein.jpg";
-
-            if (cat.Contains("veg"))
-                return "/images/menu-vegetables.jpg";
-
-            if (cat.Contains("dal") || cat.Contains("lentil"))
-                return "/images/menu-dal.jpg";
-
-            if (cat.Contains("salad") || cat.Contains("fresh"))
-                return "/images/menu-salad.jpg";
-
-            return "/images/feature-bowls.jpg";
+            // Never return chicken for ambiguous or fish/egg/beef/salad categories.
+            return GetCategoryImage(categoryName);
         }
 
         public static string GetIngredientImage(string? ingredientName, string? categoryName = null)
@@ -122,37 +220,66 @@ namespace smart_corporate_cafeteria_management.Services
             string name = (ingredientName ?? string.Empty).Trim().ToLowerInvariant();
             string cat = (categoryName ?? string.Empty).Trim().ToLowerInvariant();
 
-            if (name.Contains("rice") || name.Contains("basmati") || name.Contains("flour") ||
-                name.Contains("atta") || name.Contains("maida") || name.Contains("lentil") ||
-                name.Contains("dal") || name.Contains("pulse") || name.Contains("oat") ||
-                name.Contains("grain") || name.Contains("sugar") || name.Contains("salt") ||
-                cat.Contains("grain") || cat.Contains("dry"))
-                return "/images/feature-grains.jpg";
+            if (ContainsAny(name, "oil", "soybean oil", "mustard oil", "olive oil", "cooking oil", "ghee") ||
+                cat.Contains("oil"))
+                return OilDefault;
 
-            if (name.Contains("herb") || name.Contains("coriander") || name.Contains("cilantro") ||
-                name.Contains("mint") || name.Contains("parsley") || name.Contains("basil") ||
-                name.Contains("asparagus") || name.Contains("zucchini") || name.Contains("oil") ||
-                name.Contains("spice") || name.Contains("masala") || name.Contains("turmeric") ||
-                name.Contains("cumin") || name.Contains("ginger") || name.Contains("garlic") ||
-                cat.Contains("spice") || cat.Contains("herb") || cat.Contains("oil"))
-                return "/images/feature-herbs.jpg";
+            if (ContainsAny(name, "fish", "hilsha", "ilish", "rui", "katla", "tilapia", "prawn", "shrimp", "salmon"))
+                return FishDefault;
 
-            if (name.Contains("chicken") || name.Contains("beef") || name.Contains("mutton") ||
-                name.Contains("fish") || name.Contains("meat") || name.Contains("egg") ||
-                cat.Contains("meat") || cat.Contains("fish") || cat.Contains("protein"))
+            if (ContainsAny(name, "egg", "dim"))
+                return EggDefault;
+
+            if (ContainsAny(name, "beef", "mutton", "lamb", "goat"))
+                return BeefDefault;
+
+            if (ContainsAny(name, "chicken", "murgi", "poultry"))
                 return "/images/menu-protein.jpg";
 
-            if (name.Contains("cucumber") || name.Contains("lettuce") || name.Contains("lime") ||
-                name.Contains("lemon") || name.Contains("salad"))
-                return "/images/menu-salad.jpg";
+            if (ContainsAny(name, "spice", "masala", "turmeric", "holud", "cumin", "jira", "coriander powder",
+                    "chili", "chilli", "morich", "pepper", "cinnamon", "cardamom", "clove", "bay leaf", "salt"))
+                return SpiceDefault;
 
-            if (name.Contains("tomato") || name.Contains("carrot") || name.Contains("onion") ||
-                name.Contains("pepper") || name.Contains("potato") || name.Contains("cabbage") ||
-                name.Contains("cauliflower") || name.Contains("bean") || name.Contains("veg") ||
-                cat.Contains("produce") || cat.Contains("veg"))
-                return "/images/feature-produce.jpg";
+            if (ContainsAny(name, "rice", "basmati", "polao", "lentil", "dal", "daal", "masoor", "moong",
+                    "flour", "atta", "maida", "sugar", "grain", "pulse", "oat"))
+                return "/images/feature-grains.jpg";
 
-            return "/images/feature-produce.jpg";
+            if (ContainsAny(name, "herb", "coriander", "cilantro", "mint", "parsley", "basil", "asparagus", "zucchini"))
+                return "/images/feature-herbs.jpg";
+
+            // Single everyday produce items use neutral ingredient SVG until an exact photo is uploaded
+            if (ContainsAny(name, "onion", "garlic", "ginger", "potato", "alu", "tomato", "carrot",
+                    "cucumber", "lettuce", "cabbage", "cauliflower", "spinach", "lime", "lemon"))
+                return IngredientDefault;
+
+            return IngredientDefault;
+        }
+
+        private static bool IsSafeLocalImagePath(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+                return false;
+
+            string trimmed = path.Trim();
+            if (trimmed.Contains("..") || trimmed.Contains('\\'))
+                return false;
+
+            return trimmed.StartsWith("/uploads/food/", StringComparison.OrdinalIgnoreCase)
+                || trimmed.StartsWith("/images/", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool ContainsAny(string text, params string[] terms)
+        {
+            if (string.IsNullOrEmpty(text))
+                return false;
+
+            foreach (var term in terms)
+            {
+                if (text.Contains(term, StringComparison.Ordinal))
+                    return true;
+            }
+
+            return false;
         }
     }
 }

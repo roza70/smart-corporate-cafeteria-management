@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 using smart_corporate_cafeteria_management.Data;
 using smart_corporate_cafeteria_management.Models;
+using smart_corporate_cafeteria_management.Services;
 using smart_corporate_cafeteria_management.ViewModels;
 
 namespace smart_corporate_cafeteria_management.Controllers
@@ -16,10 +17,14 @@ namespace smart_corporate_cafeteria_management.Controllers
     public class RecipeController : Controller
     {
         private readonly CafeteriaDbContext _context;
+        private readonly IFoodImageStorageService _imageStorage;
 
-        public RecipeController(CafeteriaDbContext context)
+        public RecipeController(
+            CafeteriaDbContext context,
+            IFoodImageStorageService imageStorage)
         {
             _context = context;
+            _imageStorage = imageStorage;
         }
 
         // ============================================
@@ -84,8 +89,31 @@ namespace smart_corporate_cafeteria_management.Controllers
             var ingredients =
                 await ValidateIngredientsAsync(viewModel);
 
+            string? savedImagePath = null;
+
+            if (ModelState.IsValid && viewModel.ImageFile != null && viewModel.ImageFile.Length > 0)
+            {
+                var saveResult = await _imageStorage.SaveImageAsync(
+                    viewModel.ImageFile,
+                    FoodImageFolder.Recipes);
+
+                if (!saveResult.Succeeded)
+                {
+                    ModelState.AddModelError("ImageFile", saveResult.ErrorMessage ?? "Invalid image file.");
+                }
+                else
+                {
+                    savedImagePath = saveResult.RelativePath;
+                }
+            }
+
             if (!ModelState.IsValid)
             {
+                if (savedImagePath != null)
+                {
+                    _imageStorage.TryDeleteImage(savedImagePath, FoodImageFolder.Recipes);
+                }
+
                 await LoadIngredientsAsync(viewModel);
                 return View(viewModel);
             }
@@ -103,7 +131,9 @@ namespace smart_corporate_cafeteria_management.Controllers
                     viewModel.CookingTimeMinutes,
 
                 PreparationInstructions =
-                    viewModel.PreparationInstructions
+                    viewModel.PreparationInstructions,
+
+                ImagePath = savedImagePath
             };
 
             foreach (var item in viewModel.RecipeIngredients)
@@ -125,9 +155,21 @@ namespace smart_corporate_cafeteria_management.Controllers
                     });
             }
 
-            _context.Recipes.Add(recipe);
+            try
+            {
+                _context.Recipes.Add(recipe);
 
-            await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync();
+            }
+            catch
+            {
+                if (savedImagePath != null)
+                {
+                    _imageStorage.TryDeleteImage(savedImagePath, FoodImageFolder.Recipes);
+                }
+
+                throw;
+            }
 
             TempData["SuccessMessage"] =
                 "Recipe created successfully.";
@@ -170,6 +212,9 @@ namespace smart_corporate_cafeteria_management.Controllers
                 PreparationInstructions =
                     recipe.PreparationInstructions,
 
+                CurrentImagePath =
+                    recipe.ImagePath,
+
                 RecipeIngredients =
                     recipe.RecipeIngredients.Select(ri =>
                         new RecipeIngredientInputViewModel
@@ -210,8 +255,42 @@ namespace smart_corporate_cafeteria_management.Controllers
             var ingredients =
                 await ValidateIngredientsAsync(viewModel);
 
+            bool hasNewFile = viewModel.ImageFile != null && viewModel.ImageFile.Length > 0;
+            if (hasNewFile && viewModel.RemoveImage)
+            {
+                ModelState.AddModelError(
+                    "ImageFile",
+                    "Please either upload a replacement image or select remove image, not both.");
+            }
+
+            // Authoritative existing path loaded strictly from DB entity.
+            string? oldImagePath = recipe.ImagePath;
+            string? newImagePath = null;
+
+            if (ModelState.IsValid && hasNewFile)
+            {
+                var saveResult = await _imageStorage.SaveImageAsync(
+                    viewModel.ImageFile!,
+                    FoodImageFolder.Recipes);
+
+                if (!saveResult.Succeeded)
+                {
+                    ModelState.AddModelError("ImageFile", saveResult.ErrorMessage ?? "Invalid image file.");
+                }
+                else
+                {
+                    newImagePath = saveResult.RelativePath;
+                }
+            }
+
             if (!ModelState.IsValid)
             {
+                if (newImagePath != null)
+                {
+                    _imageStorage.TryDeleteImage(newImagePath, FoodImageFolder.Recipes);
+                }
+
+                viewModel.CurrentImagePath = oldImagePath;
                 await LoadIngredientsAsync(viewModel);
                 return View(viewModel);
             }
@@ -228,6 +307,15 @@ namespace smart_corporate_cafeteria_management.Controllers
 
             recipe.PreparationInstructions =
                 viewModel.PreparationInstructions;
+
+            if (newImagePath != null)
+            {
+                recipe.ImagePath = newImagePath;
+            }
+            else if (viewModel.RemoveImage)
+            {
+                recipe.ImagePath = null;
+            }
 
             _context.RecipeIngredients.RemoveRange(
                 recipe.RecipeIngredients);
@@ -255,7 +343,24 @@ namespace smart_corporate_cafeteria_management.Controllers
                     });
             }
 
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch
+            {
+                if (newImagePath != null)
+                {
+                    _imageStorage.TryDeleteImage(newImagePath, FoodImageFolder.Recipes);
+                }
+
+                throw;
+            }
+
+            if ((newImagePath != null || viewModel.RemoveImage) && !string.IsNullOrWhiteSpace(oldImagePath))
+            {
+                _imageStorage.TryDeleteImage(oldImagePath, FoodImageFolder.Recipes);
+            }
 
             TempData["SuccessMessage"] =
                 "Recipe updated successfully.";
@@ -335,9 +440,16 @@ namespace smart_corporate_cafeteria_management.Controllers
             if (recipe == null)
                 return NotFound();
 
+            string? oldImagePath = recipe.ImagePath;
+
             _context.Recipes.Remove(recipe);
 
             await _context.SaveChangesAsync();
+
+            if (!string.IsNullOrWhiteSpace(oldImagePath))
+            {
+                _imageStorage.TryDeleteImage(oldImagePath, FoodImageFolder.Recipes);
+            }
 
             TempData["SuccessMessage"] =
                 "Recipe deleted successfully.";

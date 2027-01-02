@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" rx="28" fill="#f7ece4"/>
+  <path d="M68 124h104c0 28-23 48-52 48s-52-20-52-48z" fill="#b85c38" stroke="#853c20" stroke-width="4"/>
+  <path d="M74 124c8-24 26-34 46-34s38 10 46 34z" fill="#d99443"/>
+  <circle cx="104" cy="112" r="3" fill="#853c20"/>
+  <circle cx="122" cy="104" r="3" fill="#853c20"/>
+  <circle cx="138" cy="114" r="3" fill="#853c20"/>
+  <text x="120" y="216" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="600" fill="#853c20">Spice / Herb</text>
+</svg>

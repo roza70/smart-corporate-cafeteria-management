@@ -52,7 +52,8 @@
 
                     <form asp-action="Edit"
                           asp-route-id="@Model.CategoryID"
-                          method="post">
+                          method="post"
+                          enctype="multipart/form-data">
 
                         <input type="hidden" asp-for="CategoryID" />
 
@@ -89,6 +90,39 @@
                             <span asp-validation-for="Description"
                                   class="text-danger small">
                             </span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="imageFile" class="form-label fw-semibold">
+                                Category Image <span class="text-muted fw-normal small">(Optional)</span>
+                            </label>
+                            <div class="sc-upload-box d-flex align-items-center gap-3 flex-wrap">
+                                <img id="imagePreview"
+                                     src="@FoodImageHelper.ResolveCategoryImage(Model.ImagePath, Model.CategoryName)"
+                                     onerror="this.onerror=null;this.src='@FoodImageHelper.GetSafeFallback(Model.CategoryName, "category")';"
+                                     alt="@Model.CategoryName"
+                                     class="sc-upload-preview" />
+                                <div class="flex-grow-1">
+                                    <input type="file"
+                                           id="imageFile"
+                                           name="imageFile"
+                                           class="form-control"
+                                           accept=".jpg,.jpeg,.png,.webp" />
+                                    <small class="text-muted d-block mt-1">
+                                        Leave empty to keep the current image. Allowed: JPG, JPEG, PNG, WEBP &bull; Max 2 MB.
+                                    </small>
+                                    @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+                                    {
+                                        <div class="form-check mt-2">
+                                            <input class="form-check-input" type="checkbox" id="removeImage" name="removeImage" value="true" />
+                                            <label class="form-check-label small text-danger" for="removeImage">
+                                                Remove current uploaded image
+                                            </label>
+                                        </div>
+                                    }
+                                    @Html.ValidationMessage("imageFile", new { @class = "text-danger small d-block mt-1" })
+                                </div>
+                            </div>
                         </div>
 
                         <hr class="my-4" />
@@ -174,4 +208,18 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        (function () {
+            const input = document.getElementById('imageFile');
+            const preview = document.getElementById('imagePreview');
+            const removeBox = document.getElementById('removeImage');
+            if (!input || !preview) return;
+            input.addEventListener('change', function () {
+                const file = input.files && input.files[0];
+                if (!file) return;
+                preview.src = URL.createObjectURL(file);
+                if (removeBox) removeBox.checked = false;
+            });
+        })();
+    </script>
 }

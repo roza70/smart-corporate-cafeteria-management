@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using smart_corporate_cafeteria_management.Data;
 using smart_corporate_cafeteria_management.Models;
+using smart_corporate_cafeteria_management.Services;
 
 namespace smart_corporate_cafeteria_management.Controllers
 {
@@ -12,10 +13,14 @@ namespace smart_corporate_cafeteria_management.Controllers
     public class FoodCategoryController : Controller
     {
         private readonly CafeteriaDbContext _context;
+        private readonly IFoodImageStorageService _imageStorage;
 
-        public FoodCategoryController(CafeteriaDbContext context)
+        public FoodCategoryController(
+            CafeteriaDbContext context,
+            IFoodImageStorageService imageStorage)
         {
             _context = context;
+            _imageStorage = imageStorage;
         }
 
         // 1. Display all food categories
@@ -66,17 +71,54 @@ namespace smart_corporate_cafeteria_management.Controllers
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Create(
-            [Bind("CategoryName,Description")] FoodCategory category)
+            [Bind("CategoryName,Description")] FoodCategory category,
+            IFormFile? imageFile)
         {
+            string? savedImagePath = null;
+
+            if (ModelState.IsValid && imageFile != null && imageFile.Length > 0)
+            {
+                var saveResult = await _imageStorage.SaveImageAsync(
+                    imageFile,
+                    FoodImageFolder.Categories);
+
+                if (!saveResult.Succeeded)
+                {
+                    ModelState.AddModelError("imageFile", saveResult.ErrorMessage ?? "Invalid image file.");
+                }
+                else
+                {
+                    savedImagePath = saveResult.RelativePath;
+                    category.ImagePath = savedImagePath;
+                }
+            }
+
             if (ModelState.IsValid)
             {
-                _context.FoodCategories.Add(category);
-                await _context.SaveChangesAsync();
+                try
+                {
+                    _context.FoodCategories.Add(category);
+                    await _context.SaveChangesAsync();
+                }
+                catch
+                {
+                    if (savedImagePath != null)
+                    {
+                        _imageStorage.TryDeleteImage(savedImagePath, FoodImageFolder.Categories);
+                    }
+
+                    throw;
+                }
 
                 TempData["SuccessMessage"] =
                     "Food category created successfully.";
 
                 return RedirectToAction(nameof(Index));
+            }
+
+            if (savedImagePath != null)
+            {
+                _imageStorage.TryDeleteImage(savedImagePath, FoodImageFolder.Categories);
             }
 
             return View(category);
@@ -110,19 +152,65 @@ namespace smart_corporate_cafeteria_management.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(
             int id,
-            [Bind("CategoryID,CategoryName,Description")]
-            FoodCategory category)
+            [Bind("CategoryID,CategoryName,Description")] FoodCategory category,
+            IFormFile? imageFile,
+            bool removeImage = false)
         {
             if (id != category.CategoryID)
             {
                 return NotFound();
             }
 
+            // Always load tracked DB entity — never trust any client-supplied ImagePath.
+            var existingCategory = await _context.FoodCategories.FindAsync(id);
+            if (existingCategory == null)
+            {
+                return NotFound();
+            }
+
+            bool hasNewFile = imageFile != null && imageFile.Length > 0;
+            if (hasNewFile && removeImage)
+            {
+                ModelState.AddModelError(
+                    "imageFile",
+                    "Please either upload a replacement image or select remove image, not both.");
+            }
+
+            string? oldImagePath = existingCategory.ImagePath;
+            string? newImagePath = null;
+
+            if (ModelState.IsValid && hasNewFile)
+            {
+                var saveResult = await _imageStorage.SaveImageAsync(
+                    imageFile!,
+                    FoodImageFolder.Categories);
+
+                if (!saveResult.Succeeded)
+                {
+                    ModelState.AddModelError("imageFile", saveResult.ErrorMessage ?? "Invalid image file.");
+                }
+                else
+                {
+                    newImagePath = saveResult.RelativePath;
+                }
+            }
+
             if (ModelState.IsValid)
             {
+                existingCategory.CategoryName = category.CategoryName;
+                existingCategory.Description = category.Description;
+
+                if (newImagePath != null)
+                {
+                    existingCategory.ImagePath = newImagePath;
+                }
+                else if (removeImage)
+                {
+                    existingCategory.ImagePath = null;
+                }
+
                 try
                 {
-                    _context.FoodCategories.Update(category);
                     await _context.SaveChangesAsync();
 
                     TempData["SuccessMessage"] =
@@ -130,6 +218,11 @@ namespace smart_corporate_cafeteria_management.Controllers
                 }
                 catch (DbUpdateConcurrencyException)
                 {
+                    if (newImagePath != null)
+                    {
+                        _imageStorage.TryDeleteImage(newImagePath, FoodImageFolder.Categories);
+                    }
+
                     if (!FoodCategoryExists(category.CategoryID))
                     {
                         return NotFound();
@@ -137,10 +230,31 @@ namespace smart_corporate_cafeteria_management.Controllers
 
                     throw;
                 }
+                catch
+                {
+                    if (newImagePath != null)
+                    {
+                        _imageStorage.TryDeleteImage(newImagePath, FoodImageFolder.Categories);
+                    }
+
+                    throw;
+                }
+
+                if ((newImagePath != null || removeImage) && !string.IsNullOrWhiteSpace(oldImagePath))
+                {
+                    _imageStorage.TryDeleteImage(oldImagePath, FoodImageFolder.Categories);
+                }
 
                 return RedirectToAction(nameof(Index));
             }
 
+            if (newImagePath != null)
+            {
+                _imageStorage.TryDeleteImage(newImagePath, FoodImageFolder.Categories);
+            }
+
+            // Display authoritative DB ImagePath on redisplay.
+            category.ImagePath = oldImagePath;
             return View(category);
         }
 
@@ -192,8 +306,15 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            string? oldImagePath = category.ImagePath;
+
             _context.FoodCategories.Remove(category);
             await _context.SaveChangesAsync();
+
+            if (!string.IsNullOrWhiteSpace(oldImagePath))
+            {
+                _imageStorage.TryDeleteImage(oldImagePath, FoodImageFolder.Categories);
+            }
 
             TempData["SuccessMessage"] =
                 "Food category deleted successfully.";

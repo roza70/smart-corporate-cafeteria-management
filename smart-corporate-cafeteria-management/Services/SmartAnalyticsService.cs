@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using smart_corporate_cafeteria_management.Data;
 using smart_corporate_cafeteria_management.Models;
 using smart_corporate_cafeteria_management.ViewModels;
@@ -617,14 +617,13 @@ namespace smart_corporate_cafeteria_management.Services
                 })
                 .SingleOrDefaultAsync(cancellationToken);
 
-            var dailyTrends = await purchases
+            var dailyTrends = (await purchases
                 .GroupBy(item => item.PurchaseDate.Date)
                 .Select(group => new PurchaseTrendPointViewModel(
                     group.Key,
                     group.Count(),
                     group.Sum(item => item.TotalAmount)))
-                .OrderBy(item => item.PeriodStartDate)
-                .ToListAsync(cancellationToken);
+                .ToListAsync(cancellationToken)).OrderBy(item => item.PeriodStartDate).ToList();
 
             var monthlyRows = await purchases
                 .GroupBy(item => new
@@ -649,7 +648,7 @@ namespace smart_corporate_cafeteria_management.Services
                     item.PurchaseAmount))
                 .ToList();
 
-            var supplierSummaries = await purchases
+            var supplierSummaries = (await purchases
                 .GroupBy(item => new
                 {
                     item.SupplierId,
@@ -662,9 +661,7 @@ namespace smart_corporate_cafeteria_management.Services
                     group.Key.SupplierName,
                     group.Count(),
                     group.Sum(item => item.TotalAmount)))
-                .OrderByDescending(item => item.PurchaseAmount)
-                .ThenBy(item => item.SupplierName)
-                .ToListAsync(cancellationToken);
+                .ToListAsync(cancellationToken)).OrderByDescending(item => item.PurchaseAmount).ThenBy(item => item.SupplierName).ToList();
 
             var paymentRows = await _context.PurchasePayments
                 .AsNoTracking()
@@ -944,7 +941,7 @@ namespace smart_corporate_cafeteria_management.Services
                 .ToList();
 
             const string binaryCollation = "Latin1_General_100_BIN2";
-            var movementTrends = await _context.StockTransactions
+            var movementTrends = (await _context.StockTransactions
                 .AsNoTracking()
                 .Where(transaction =>
                     transaction.InventoryItem != null &&
@@ -973,9 +970,7 @@ namespace smart_corporate_cafeteria_management.Services
                         EF.Functions.Collate(transaction.TransactionType, binaryCollation) == "StockOut"
                             ? transaction.Quantity
                             : 0m)))
-                .OrderBy(item => item.Date)
-                .ThenBy(item => item.ItemName)
-                .ToListAsync(cancellationToken);
+                .ToListAsync(cancellationToken)).OrderBy(item => item.Date).ThenBy(item => item.ItemName).ToList();
 
             int unknownTransactionCount = await _context.StockTransactions
                 .AsNoTracking()

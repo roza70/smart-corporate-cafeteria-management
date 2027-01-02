@@ -22,16 +22,6 @@
         "Dal",
         "Salad"
     };
-
-    string GetCategoryImage(string categoryName) => categoryName switch
-    {
-        "Rice" => "~/images/menu-rice.jpg",
-        "Meat and Fish" => "~/images/menu-protein.jpg",
-        "Vegetables" => "~/images/menu-vegetables.jpg",
-        "Dal" => "~/images/menu-dal.jpg",
-        "Salad" => "~/images/menu-salad.jpg",
-        _ => "~/images/feature-bowls.jpg"
-    };
 }
 
 <!-- PHOTO HERO BANNER -->
@@ -95,8 +85,8 @@
                 <div class="col-12 col-sm-6 col-lg-4">
                     <div class="sc-photo-card">
                         <div class="sc-photo-card__media">
-                            <img src="@FoodImageHelper.GetFoodImage(food.FoodItem!.FoodName, category)"
-                                 onerror="this.onerror=null;this.src='@Url.Content(GetCategoryImage(category))';"
+                            <img src="@FoodImageHelper.ResolveFoodImage(food.FoodItem!.ImagePath, food.FoodItem!.FoodName, category)"
+                                 onerror="this.onerror=null;this.src='@FoodImageHelper.GetSafeFallback(food.FoodItem!.FoodName, "food")';"
                                  alt="@food.FoodItem!.FoodName"
                                  loading="lazy" />
                             <span class="sc-photo-card__chip">@category</span>
@@ -178,7 +168,8 @@ else
                                 <div class="col-12 col-sm-6 col-lg-4">
                                     <div class="sc-op-item py-2 px-3">
                                         <div class="d-flex align-items-center gap-3">
-                                            <img src="@Url.Content(GetCategoryImage(catName))"
+                                            <img src="@FoodImageHelper.ResolveFoodImage(item.FoodItem.ImagePath, item.FoodItem.FoodName, catName)"
+                                                 onerror="this.onerror=null;this.src='@FoodImageHelper.GetSafeFallback(item.FoodItem.FoodName, "food")';"
                                                  alt="@item.FoodItem.FoodName"
                                                  style="width:46px;height:46px;border-radius:10px;object-fit:cover;flex-shrink:0;" />
                                             <div>

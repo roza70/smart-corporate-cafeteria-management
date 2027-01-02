@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" rx="28" fill="#fbf4e4"/>
+  <path d="M120 62c28 0 46 44 46 72 0 26-20 42-46 42s-46-16-46-42c0-28 18-72 46-72z" fill="#fffdf8" stroke="#c9a870" stroke-width="4"/>
+  <circle cx="120" cy="134" r="24" fill="#e5a93b"/>
+  <circle cx="112" cy="126" r="6" fill="#f6d58b"/>
+  <text x="120" y="216" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="600" fill="#8f6b24">Egg</text>
+</svg>

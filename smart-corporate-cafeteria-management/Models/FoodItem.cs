@@ -1,4 +1,5 @@
-﻿
+﻿using System.ComponentModel.DataAnnotations;
+
 namespace smart_corporate_cafeteria_management.Models
 {
     public class FoodItem
@@ -10,6 +11,9 @@ namespace smart_corporate_cafeteria_management.Models
         public int CategoryID { get; set; }
 
         public string? Description { get; set; }
+
+        [StringLength(300)]
+        public string? ImagePath { get; set; }
 
         // Food Item Status
         // New Food Items will be Active by default.

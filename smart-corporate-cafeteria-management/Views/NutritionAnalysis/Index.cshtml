@@ -153,8 +153,8 @@
                    class="recipe-card"
                    data-recipe-name="@recipe.RecipeName">
 
-                    <img src="@FoodImageHelper.GetFoodImage(recipe.RecipeName)"
-                         onerror="this.onerror=null;this.src='@FoodImageHelper.GetCategoryFallback(recipe.RecipeName)';"
+                    <img src="@FoodImageHelper.ResolveRecipeImage(recipe.ImagePath, recipe.RecipeName)"
+                         onerror="this.onerror=null;this.src='@FoodImageHelper.GetSafeFallback(recipe.RecipeName, "recipe")';"
                          alt="@recipe.RecipeName"
                          class="sc-item-thumb sc-item-thumb--lg"
                          loading="lazy" />

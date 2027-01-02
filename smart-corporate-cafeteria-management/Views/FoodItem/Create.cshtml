@@ -92,7 +92,7 @@
                 <!-- FORM BODY -->
                 <div class="p-4">
 
-                    <form asp-action="Create" method="post">
+                    <form asp-action="Create" method="post" enctype="multipart/form-data">
 
                         @Html.AntiForgeryToken()
 
@@ -170,6 +170,32 @@
                                 Optional: Add ingredients or a short food description.
                             </small>
 
+                        </div>
+
+                        <!-- FOOD IMAGE -->
+                        <div class="mb-4">
+                            <label for="imageFile" class="form-label fw-semibold">
+                                <i class="bi bi-image me-2 text-success"></i>
+                                Food Item Image
+                                <span class="text-muted fw-normal small">(Optional)</span>
+                            </label>
+                            <div class="sc-upload-box d-flex align-items-center gap-3 flex-wrap">
+                                <img id="imagePreview"
+                                     src="/images/placeholders/food-default.svg"
+                                     alt="Food item image preview"
+                                     class="sc-upload-preview" />
+                                <div class="flex-grow-1">
+                                    <input type="file"
+                                           id="imageFile"
+                                           name="imageFile"
+                                           class="form-control"
+                                           accept=".jpg,.jpeg,.png,.webp" />
+                                    <small class="text-muted d-block mt-1">
+                                        Upload a real photo for this exact dish. Allowed: JPG, JPEG, PNG, WEBP &bull; Max 2 MB.
+                                    </small>
+                                    @Html.ValidationMessage("imageFile", new { @class = "text-danger small d-block mt-1" })
+                                </div>
+                            </div>
                         </div>
 
                         <!-- ACTIVE STATUS -->
@@ -254,4 +280,16 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const input = document.getElementById('imageFile');
+            const preview = document.getElementById('imagePreview');
+            if (!input || !preview) return;
+            input.addEventListener('change', function () {
+                const file = input.files && input.files[0];
+                if (!file) return;
+                preview.src = URL.createObjectURL(file);
+            });
+        })();
+    </script>
 }

@@ -359,7 +359,8 @@
                             <tr>
                                 <td>
                                     <div class="d-flex align-items-center gap-3">
-                                        <img src="@FoodImageHelper.GetIngredientImage(item.ItemName, item.InventoryCategory?.CategoryName)"
+                                        <img src="@FoodImageHelper.ResolveIngredientImage(item.Ingredient?.ImagePath, item.ItemName, item.InventoryCategory?.CategoryName)"
+                                             onerror="this.onerror=null;this.src='@FoodImageHelper.GetSafeFallback(item.ItemName, "ingredient")';"
                                              alt="@item.ItemName"
                                              class="sc-item-thumb sc-item-thumb--sm"
                                              loading="lazy" />
@@ -416,3 +417,10 @@
     </div>
 
 </div>
+<style>
+/* clean-orange-box */
+.inventory-header, .alert-header { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; min-height: 0 !important; margin-bottom: 1rem !important; text-align: right; }
+.inventory-header :is(h1,h2,h3,h4,h5,p), .alert-header :is(h1,h2,h3,h4,h5,p) { display: none !important; }
+.inventory-header .d-flex, .alert-header .d-flex { justify-content: flex-end !important; }
+.inventory-header a, .alert-header a { background: #2c5b43 !important; color: #fff !important; margin-left: auto; }
+</style>

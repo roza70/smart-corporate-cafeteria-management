@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" rx="28" fill="#eaf1ea"/>
+  <path d="M120 166c0-48 26-84 58-92-8 50-30 84-58 92z" fill="#2c5b43"/>
+  <path d="M120 166c0-42-22-72-50-78 6 42 26 70 50 78z" fill="#6b8f71"/>
+  <line x1="120" y1="168" x2="120" y2="118" stroke="#1f4532" stroke-width="4" stroke-linecap="round"/>
+  <text x="120" y="216" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="600" fill="#1f4532">Ingredient</text>
+</svg>

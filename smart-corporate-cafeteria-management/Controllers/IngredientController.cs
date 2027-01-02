@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using smart_corporate_cafeteria_management.Data;
 using smart_corporate_cafeteria_management.Models;
+using smart_corporate_cafeteria_management.Services;
 
 namespace smart_corporate_cafeteria_management.Controllers
 {
@@ -13,6 +14,7 @@ namespace smart_corporate_cafeteria_management.Controllers
     {
         private readonly CafeteriaDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IFoodImageStorageService _imageStorage;
 
         private static readonly string[] AllowedDesignations =
         {
@@ -23,10 +25,12 @@ namespace smart_corporate_cafeteria_management.Controllers
 
         public IngredientController(
             CafeteriaDbContext context,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            IFoodImageStorageService imageStorage)
         {
             _context = context;
             _userManager = userManager;
+            _imageStorage = imageStorage;
         }
 
         // Checks Admin or approved Kitchen Staff designation.
@@ -89,15 +93,39 @@ namespace smart_corporate_cafeteria_management.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(
-            [Bind("IngredientName,Unit")] Ingredient ingredient)
+            [Bind("IngredientName,Unit")] Ingredient ingredient,
+            IFormFile? imageFile)
         {
             if (!await HasIngredientAccessAsync())
             {
                 return Forbid();
             }
 
+            string? savedImagePath = null;
+
+            if (ModelState.IsValid && imageFile != null && imageFile.Length > 0)
+            {
+                var saveResult = await _imageStorage.SaveImageAsync(
+                    imageFile,
+                    FoodImageFolder.Ingredients);
+
+                if (!saveResult.Succeeded)
+                {
+                    ModelState.AddModelError("imageFile", saveResult.ErrorMessage ?? "Invalid image file.");
+                }
+                else
+                {
+                    savedImagePath = saveResult.RelativePath;
+                }
+            }
+
             if (!ModelState.IsValid)
             {
+                if (savedImagePath != null)
+                {
+                    _imageStorage.TryDeleteImage(savedImagePath, FoodImageFolder.Ingredients);
+                }
+
                 return View(ingredient);
             }
 
@@ -108,10 +136,23 @@ namespace smart_corporate_cafeteria_management.Controllers
                 ingredient.Unit.Trim();
 
             ingredient.IsActive = true;
+            ingredient.ImagePath = savedImagePath;
 
-            _context.Ingredients.Add(ingredient);
+            try
+            {
+                _context.Ingredients.Add(ingredient);
 
-            await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync();
+            }
+            catch
+            {
+                if (savedImagePath != null)
+                {
+                    _imageStorage.TryDeleteImage(savedImagePath, FoodImageFolder.Ingredients);
+                }
+
+                throw;
+            }
 
             TempData["SuccessMessage"] =
                 "Ingredient added successfully!";
@@ -144,18 +185,16 @@ namespace smart_corporate_cafeteria_management.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
             int id,
-            [Bind("IngredientName,Unit")] Ingredient updatedIngredient)
+            [Bind("IngredientName,Unit")] Ingredient updatedIngredient,
+            IFormFile? imageFile,
+            bool removeImage = false)
         {
             if (!await HasIngredientAccessAsync())
             {
                 return Forbid();
             }
 
-            if (!ModelState.IsValid)
-            {
-                return View(updatedIngredient);
-            }
-
+            // Always load tracked DB entity — never trust any client-supplied ImagePath.
             var ingredient = await _context.Ingredients
                 .FindAsync(id);
 
@@ -164,13 +203,78 @@ namespace smart_corporate_cafeteria_management.Controllers
                 return NotFound();
             }
 
+            bool hasNewFile = imageFile != null && imageFile.Length > 0;
+            if (hasNewFile && removeImage)
+            {
+                ModelState.AddModelError(
+                    "imageFile",
+                    "Please either upload a replacement image or select remove image, not both.");
+            }
+
+            string? oldImagePath = ingredient.ImagePath;
+            string? newImagePath = null;
+
+            if (ModelState.IsValid && hasNewFile)
+            {
+                var saveResult = await _imageStorage.SaveImageAsync(
+                    imageFile!,
+                    FoodImageFolder.Ingredients);
+
+                if (!saveResult.Succeeded)
+                {
+                    ModelState.AddModelError("imageFile", saveResult.ErrorMessage ?? "Invalid image file.");
+                }
+                else
+                {
+                    newImagePath = saveResult.RelativePath;
+                }
+            }
+
+            if (!ModelState.IsValid)
+            {
+                if (newImagePath != null)
+                {
+                    _imageStorage.TryDeleteImage(newImagePath, FoodImageFolder.Ingredients);
+                }
+
+                updatedIngredient.IngredientId = ingredient.IngredientId;
+                updatedIngredient.ImagePath = oldImagePath;
+                return View(updatedIngredient);
+            }
+
             ingredient.IngredientName =
                 updatedIngredient.IngredientName.Trim();
 
             ingredient.Unit =
                 updatedIngredient.Unit.Trim();
 
-            await _context.SaveChangesAsync();
+            if (newImagePath != null)
+            {
+                ingredient.ImagePath = newImagePath;
+            }
+            else if (removeImage)
+            {
+                ingredient.ImagePath = null;
+            }
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch
+            {
+                if (newImagePath != null)
+                {
+                    _imageStorage.TryDeleteImage(newImagePath, FoodImageFolder.Ingredients);
+                }
+
+                throw;
+            }
+
+            if ((newImagePath != null || removeImage) && !string.IsNullOrWhiteSpace(oldImagePath))
+            {
+                _imageStorage.TryDeleteImage(oldImagePath, FoodImageFolder.Ingredients);
+            }
 
             TempData["SuccessMessage"] =
                 "Ingredient updated successfully!";

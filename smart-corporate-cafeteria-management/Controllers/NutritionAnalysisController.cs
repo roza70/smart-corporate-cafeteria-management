@@ -45,6 +45,7 @@ namespace smart_corporate_cafeteria_management.Controllers
                 {
                     RecipeId = recipe.RecipeId,
                     RecipeName = recipe.RecipeName,
+                    ImagePath = recipe.ImagePath,
                     ServingSize = recipe.ServingSize,
                     TotalIngredients = recipe.RecipeIngredients.Count
                 };

@@ -39,8 +39,8 @@
 
                     <div class="d-flex align-items-center gap-3 mb-4">
 
-                        <img src="@FoodImageHelper.GetCategoryImage(Model.CategoryName)"
-                             onerror="this.onerror=null;this.src='@FoodImageHelper.GetCategoryFallback(Model.CategoryName)';"
+                        <img src="@FoodImageHelper.ResolveCategoryImage(Model.ImagePath, Model.CategoryName)"
+                             onerror="this.onerror=null;this.src='@FoodImageHelper.GetSafeFallback(Model.CategoryName, "category")';"
                              alt="@Model.CategoryName"
                              class="sc-item-thumb sc-item-thumb--lg"
                              style="width:76px;height:76px;border-radius:18px;" />

@@ -1294,3 +1294,41 @@ tr:hover .sc-item-thumb,
     transform: scale(1.06);
     box-shadow: 0 6px 16px rgba(24, 42, 32, 0.14);
 }
+
+/* =====================================================================
+   FOOD IMAGE UPLOAD & DISPLAY HELPERS (SCOPED)
+   ===================================================================== */
+
+.sc-upload-box {
+    background: var(--sc-cream);
+    border: 1.5px dashed #d3c7b4;
+    border-radius: 14px;
+    padding: 18px 20px;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+    .sc-upload-box:hover {
+        border-color: var(--sc-terracotta);
+        background: #fdf6ee;
+    }
+
+.sc-upload-preview {
+    width: 112px;
+    height: 112px;
+    border-radius: 14px;
+    object-fit: cover;
+    border: 1px solid var(--sc-border);
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(24, 42, 32, 0.08);
+    flex-shrink: 0;
+}
+
+.sc-img-frame {
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    border-radius: 14px;
+    object-fit: cover;
+    border: 1px solid var(--sc-border-soft);
+    background: var(--sc-cream-warm);
+    display: block;
+}

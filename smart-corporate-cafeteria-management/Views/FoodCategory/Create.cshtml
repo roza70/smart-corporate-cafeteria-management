@@ -35,7 +35,7 @@
                         </p>
                     </div>
 
-                    <form asp-action="Create" method="post">
+                    <form asp-action="Create" method="post" enctype="multipart/form-data">
 
                         <div asp-validation-summary="ModelOnly"
                              class="alert alert-danger rounded-3">
@@ -70,6 +70,29 @@
                             <span asp-validation-for="Description"
                                   class="text-danger small">
                             </span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="imageFile" class="form-label fw-semibold">
+                                Category Image <span class="text-muted fw-normal small">(Optional)</span>
+                            </label>
+                            <div class="sc-upload-box d-flex align-items-center gap-3 flex-wrap">
+                                <img id="imagePreview"
+                                     src="/images/placeholders/category-default.svg"
+                                     alt="Category image preview"
+                                     class="sc-upload-preview" />
+                                <div class="flex-grow-1">
+                                    <input type="file"
+                                           id="imageFile"
+                                           name="imageFile"
+                                           class="form-control"
+                                           accept=".jpg,.jpeg,.png,.webp" />
+                                    <small class="text-muted d-block mt-1">
+                                        Allowed: JPG, JPEG, PNG, WEBP &bull; Max 2 MB.
+                                    </small>
+                                    @Html.ValidationMessage("imageFile", new { @class = "text-danger small d-block mt-1" })
+                                </div>
+                            </div>
                         </div>
 
                         <hr class="my-4" />
@@ -146,4 +169,16 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
+    <script>
+        (function () {
+            const input = document.getElementById('imageFile');
+            const preview = document.getElementById('imagePreview');
+            if (!input || !preview) return;
+            input.addEventListener('change', function () {
+                const file = input.files && input.files[0];
+                if (!file) return;
+                preview.src = URL.createObjectURL(file);
+            });
+        })();
+    </script>
 }

@@ -28,6 +28,9 @@ namespace smart_corporate_cafeteria_management.Models
         public string PreparationInstructions { get; set; }
             = string.Empty;
 
+        [StringLength(300)]
+        public string? ImagePath { get; set; }
+
         // One Recipe can contain multiple Ingredients
         public ICollection<RecipeIngredient> RecipeIngredients { get; set; }
             = new List<RecipeIngredient>();

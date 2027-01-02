@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" rx="28" fill="#e6f0f4"/>
+  <path d="M56 122c24-36 74-44 106-8l22-18v52l-22-18c-32 36-82 28-106-8z" fill="#4f839c" stroke="#2c5364" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="88" cy="116" r="5" fill="#fff"/>
+  <path d="M126 108c-6 9-6 19 0 28" fill="none" stroke="#e6f0f4" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M68 172c18-8 36 8 54 0s36 8 54 0" fill="none" stroke="#7fb0c4" stroke-width="4" stroke-linecap="round"/>
+  <text x="120" y="216" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="600" fill="#2c5364">Fish Dish</text>
+</svg>

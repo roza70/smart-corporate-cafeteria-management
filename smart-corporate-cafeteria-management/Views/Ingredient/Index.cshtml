@@ -129,7 +129,8 @@
 
                                 <td>
                                     <div class="d-flex align-items-center gap-3">
-                                        <img src="@FoodImageHelper.GetIngredientImage(ingredient.IngredientName)"
+                                        <img src="@FoodImageHelper.ResolveIngredientImage(ingredient.ImagePath, ingredient.IngredientName)"
+                                             onerror="this.onerror=null;this.src='@FoodImageHelper.GetSafeFallback(ingredient.IngredientName, "ingredient")';"
                                              alt="@ingredient.IngredientName"
                                              class="sc-item-thumb sc-item-thumb--sm"
                                              loading="lazy" />

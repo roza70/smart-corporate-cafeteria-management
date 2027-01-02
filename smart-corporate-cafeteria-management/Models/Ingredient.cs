@@ -17,6 +17,9 @@ namespace smart_corporate_cafeteria_management.Models
 
         public bool IsActive { get; set; } = true;
 
+        [StringLength(300)]
+        public string? ImagePath { get; set; }
+
         public ICollection<RecipeIngredient> RecipeIngredients { get; set; }
             = new List<RecipeIngredient>();
 

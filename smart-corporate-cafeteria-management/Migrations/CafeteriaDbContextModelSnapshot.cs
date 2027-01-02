@@ -837,6 +837,10 @@ namespace smart_corporate_cafeteria_management.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(255)");
 
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.HasKey("CategoryID");
 
                     b.ToTable("FoodCategory", (string)null);
@@ -898,6 +902,10 @@ namespace smart_corporate_cafeteria_management.Migrations
                         .HasMaxLength(150)
                         .IsUnicode(false)
                         .HasColumnType("varchar(150)");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
@@ -1144,6 +1152,10 @@ namespace smart_corporate_cafeteria_management.Migrations
                         .HasColumnName("IngredientID");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("IngredientId"));
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("IngredientName")
                         .IsRequired()
@@ -1677,6 +1689,10 @@ namespace smart_corporate_cafeteria_management.Migrations
                         .HasMaxLength(255)
                         .IsUnicode(false)
                         .HasColumnType("varchar(255)");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("PreparationInstructions")
                         .IsRequired()

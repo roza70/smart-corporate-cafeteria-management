@@ -271,8 +271,8 @@
                             <td>
                                 <div class="food-name-cell">
 
-                                    <img src="@FoodImageHelper.GetFoodImage(item.FoodName, item.FoodCategory?.CategoryName)"
-                                         onerror="this.onerror=null;this.src='@FoodImageHelper.GetCategoryFallback(item.FoodCategory?.CategoryName)';"
+                                    <img src="@FoodImageHelper.ResolveFoodImage(item.ImagePath, item.FoodName, item.FoodCategory?.CategoryName)"
+                                         onerror="this.onerror=null;this.src='@FoodImageHelper.GetSafeFallback(item.FoodName, "food")';"
                                          alt="@item.FoodName"
                                          class="sc-item-thumb"
                                          loading="lazy" />
@@ -282,9 +282,7 @@
                                             @item.FoodName
                                         </div>
 
-                                        <small class="text-muted">
-                                            ID: @item.FoodItemId
-                                        </small>
+
                                     </div>
 
                                 </div>

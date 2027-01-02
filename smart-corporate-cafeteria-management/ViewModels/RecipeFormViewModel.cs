@@ -1,5 +1,7 @@
 ﻿
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace smart_corporate_cafeteria_management.ViewModels
 {
@@ -26,6 +28,14 @@ namespace smart_corporate_cafeteria_management.ViewModels
 
         [Required]
         public string PreparationInstructions { get; set; } = string.Empty;
+
+        // Display-only on GET; never bound or trusted on POST.
+        [BindNever]
+        public string? CurrentImagePath { get; set; }
+
+        public IFormFile? ImageFile { get; set; }
+
+        public bool RemoveImage { get; set; }
 
         public List<RecipeIngredientInputViewModel> RecipeIngredients { get; set; }
             = new List<RecipeIngredientInputViewModel>();

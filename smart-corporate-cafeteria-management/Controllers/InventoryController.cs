@@ -47,6 +47,7 @@ namespace smart_corporate_cafeteria_management.Controllers
             var inventoryItems = await _context.InventoryItems
                 .Where(i => i.IsActive)
                 .Include(i => i.InventoryCategory)
+                .Include(i => i.Ingredient)
                 .Include(i => i.InventoryBatches)
                 .OrderBy(i => i.ItemName)
                 .ToListAsync();

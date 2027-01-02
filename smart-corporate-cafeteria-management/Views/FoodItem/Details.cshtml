@@ -249,8 +249,8 @@
 
                         <div class="d-flex align-items-center gap-3">
 
-                            <img src="@FoodImageHelper.GetFoodImage(Model.FoodName, Model.FoodCategory?.CategoryName)"
-                                 onerror="this.onerror=null;this.src='@FoodImageHelper.GetCategoryFallback(Model.FoodCategory?.CategoryName)';"
+                            <img src="@FoodImageHelper.ResolveFoodImage(Model.ImagePath, Model.FoodName, Model.FoodCategory?.CategoryName)"
+                                 onerror="this.onerror=null;this.src='@FoodImageHelper.GetSafeFallback(Model.FoodName, "food")';"
                                  alt="@Model.FoodName"
                                  class="sc-item-thumb sc-item-thumb--lg"
                                  style="width:74px;height:74px;border-radius:18px;" />
@@ -260,9 +260,7 @@
                                     Food Item Information
                                 </h5>
 
-                                <div class="details-record-label">
-                                    Record ID: #@Model.FoodItemId
-                                </div>
+
                             </div>
 
                         </div>

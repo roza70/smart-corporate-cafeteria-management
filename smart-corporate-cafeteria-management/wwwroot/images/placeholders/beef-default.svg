@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" rx="28" fill="#f5eae7"/>
+  <path d="M74 118c0-26 24-44 52-44 34 0 50 18 50 42 0 28-22 44-52 44-28 0-50-16-50-42z" fill="#a84c3d" stroke="#6f2d23" stroke-width="4"/>
+  <path d="M90 116c0-16 16-28 36-28 22 0 32 10 32 26 0 18-14 28-34 28-18 0-34-10-34-26z" fill="#c97263"/>
+  <ellipse cx="114" cy="116" rx="14" ry="10" fill="#f5eae7" stroke="#e4cdc8" stroke-width="2"/>
+  <text x="120" y="216" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="600" fill="#6f2d23">Beef / Meat</text>
+</svg>

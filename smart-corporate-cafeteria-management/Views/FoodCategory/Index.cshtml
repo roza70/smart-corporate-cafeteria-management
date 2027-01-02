@@ -138,8 +138,8 @@
                             <tr>
                                 <td>
                                     <div class="d-flex align-items-center gap-3">
-                                        <img src="@FoodImageHelper.GetCategoryImage(category.CategoryName)"
-                                             onerror="this.onerror=null;this.src='@FoodImageHelper.GetCategoryFallback(category.CategoryName)';"
+                                        <img src="@FoodImageHelper.ResolveCategoryImage(category.ImagePath, category.CategoryName)"
+                                             onerror="this.onerror=null;this.src='@FoodImageHelper.GetSafeFallback(category.CategoryName, "category")';"
                                              alt="@category.CategoryName"
                                              class="sc-item-thumb"
                                              loading="lazy" />
